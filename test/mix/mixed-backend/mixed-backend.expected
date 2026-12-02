@@ -35,7 +35,7 @@ psearch in LOOP with =>! such that P(q, |0>) .
 Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
 
 states: 4
-Simultation backend is set to mqt.
+Simulation backend is set to mqt.
 ==========================================
 search in LOOP with =>! such that P(q, |0>) .
 

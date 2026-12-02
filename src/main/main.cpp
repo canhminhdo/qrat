@@ -57,7 +57,7 @@ void handlePendingFiles(bool clearMemory) {
         yyparse();
         fclose(yyin);
         if (clearMemory)
-            delete[] pendingFile;
+            free(pendingFile);
     }
     pendingFiles.clear();
 }

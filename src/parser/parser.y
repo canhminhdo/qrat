@@ -2,6 +2,7 @@
 %define parse.error detailed
 %{
 #include <stdio.h>
+#include <cstdlib>
 #include <vector>
 #include "lexer.hpp"
 #include "parser/lexerAux.hpp"
@@ -351,7 +352,14 @@ number      :   INTEGER
                     }
             |   RATIONAL
                     {
-                        $$ = new NumExpNode(NumType::INT, yytext);
+                        char *slash = nullptr;
+                        const long numerator = std::strtol(yytext, &slash, 10);
+                        const long denominator = std::strtol(slash + 1, nullptr, 10);
+                        if (denominator == 0) {
+                            yyerror("Division by zero in a rational number");
+                            YYERROR;
+                        }
+                        $$ = new NumExpNode(static_cast<double>(numerator) / static_cast<double>(denominator));
                     }
             |   REAL
                     {
@@ -554,7 +562,7 @@ loadFile    :   KW_LOAD filePath expectedDot
                         // printFile($2);
                         if (!(yyin = fopen($2, "r"))) {
                             yyerror(("Opening file '" + std::string($2) + "': " + strerror(errno)).c_str());
-                            delete $2;
+                            free($2);
                             YYERROR;
                         }
                         fclose(yyin);
@@ -599,7 +607,7 @@ setRandomSeed   :   KW_SET KW_KET_RANDOM KW_SEED number expectedDot
 setBackend  :   KW_SET KW_BACKEND KW_MQT expectedDot
                     {
                         Configuration::backend = Configuration::SimBackend::MQT;
-                        std::cout << "Simultation backend is set to mqt." << std::endl;
+                        std::cout << "Simulation backend is set to mqt." << std::endl;
                     }
             |   KW_SET KW_BACKEND KW_DW expectedDot
                     {
@@ -851,7 +859,7 @@ showBasisProb   :   KW_SHOW KW_PROB KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE numb
                                 YYERROR;
                             }
                             interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5);
-                            delete $5;
+                            free($5);
                             delete $8;
                         }
                 |   KW_SHOW KW_PROB KW_OF KW_BASIS error expectedDot
@@ -872,7 +880,7 @@ showBasisAmp   :   KW_SHOW KW_AMP KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE number
                                 YYERROR;
                             }
                             interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5, false);
-                            delete $5;
+                            free($5);
                             delete $8;
                         }
                 |   KW_SHOW KW_AMP KW_OF KW_BASIS error expectedDot

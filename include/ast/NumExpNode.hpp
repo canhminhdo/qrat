@@ -19,6 +19,8 @@ class NumExpNode : public ExpNode {
 public:
     NumExpNode(NumType type, const char *valStr);
 
+    explicit NumExpNode(double value);
+
     ~NumExpNode() override = default;
 
     std::size_t getHash() const override;
@@ -29,7 +31,7 @@ public:
 
     int getIntVal() const;
 
-    float getFloatVal() const;
+    double getFloatVal() const;
 
     bool isZeroOrOne() const;
 
@@ -47,7 +49,7 @@ public:
 private:
     union NumVal {
         int intV;
-        float floatV;
+        double floatV;
     };
 
     NumVal val;

@@ -20,13 +20,17 @@ NumExpNode::NumExpNode(NumType numType, const char *valStr) : type(numType) {
     }
 }
 
+NumExpNode::NumExpNode(double value) : type(NumType::REAL) {
+    val.floatV = value;
+}
+
 std::size_t NumExpNode::getHash() const {
     auto hash = HashUtil::combinedHash(seed, std::hash<int>{}(static_cast<int>(type)));
     switch (type) {
         case NumType::INT:
             return HashUtil::combinedHash(hash, std::hash<int>{}(val.intV));
         case NumType::REAL:
-            return HashUtil::combinedHash(hash, std::hash<float>{}(val.floatV));
+            return HashUtil::combinedHash(hash, std::hash<double>{}(val.floatV == 0 ? 0.0 : val.floatV));
         default:
             throw std::invalid_argument("Unsupported NumType");
     }
@@ -44,7 +48,8 @@ bool NumExpNode::isEqual(const Node &other) const {
         case NumType::INT:
             return val.intV == otherNum->val.intV;
         case NumType::REAL:
-            return std::fabs(val.floatV - otherNum->val.floatV) < 1e-6;
+            // return std::fabs(val.floatV - otherNum->val.floatV) < 1e-6;
+            return val.floatV == otherNum->val.floatV;
         default:
             throw std::invalid_argument("Unsupported NumType");
     }
@@ -58,7 +63,7 @@ int NumExpNode::getIntVal() const {
     return val.intV;
 }
 
-float NumExpNode::getFloatVal() const {
+double NumExpNode::getFloatVal() const {
     return val.floatV;
 }
 

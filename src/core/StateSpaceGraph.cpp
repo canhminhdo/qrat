@@ -18,9 +18,9 @@ StateSpaceGraph::StateSpaceGraph(SyntaxProg *currentProg, SimulationBase *ddSim,
 }
 
 StateSpaceGraph::~StateSpaceGraph() {
-    delete[] property;
+    free(property);
     for (auto arg: *args) {
-        delete[] arg;
+        free(arg);
     }
     delete args;
 }
