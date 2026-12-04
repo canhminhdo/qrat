@@ -1,0 +1,60 @@
+set show timing off .
+set random seed 0 .
+
+// Properties are closed subspaces: not = orthocomplement, and = intersection, or = span of the union.
+// ONE reaches |0> (state 0) and |+> (state 1).
+prog ONE is
+var q : qubit;
+init
+    q := |0>;
+begin
+    H[q];
+end
+
+// |+> is not in span{|1>}: no state (state 1 used to match)
+search in ONE with =>* such that not P(q, |0>) .
+// non-diagonal complement: span{|->}^perp = span{|+>}, state 1
+search in ONE with =>* such that not P(q, |->) .
+// span{|0>, |1>} is the whole space: both states (state 1 used to be missed)
+search in ONE with =>* such that P(q, |0>) or P(q, |1>) .
+// no distributivity: |+> and (|0> or |1>) = span{|+>}: state 1
+search in ONE with =>* such that P(q, |+>) and (P(q, |0>) or P(q, |1>)) .
+// complement laws: nothing, then everything
+search in ONE with =>* such that P(q, |0>) and not P(q, |0>) .
+search in ONE with =>* such that P(q, |0>) or not P(q, |0>) .
+// non-commuting operands are rejected with an error for now
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+
+// BELL reaches |00> (state 0), |+0> (state 1) and |phi+> (state 2).
+prog BELL is
+var a, b : qubit;
+init
+    a := |0>;
+    b := |0>;
+begin
+    H[a];
+    CX[a, b];
+end
+
+// span{phi+, phi-} = span{|00>, |11>}: states 0 and 2 (commuting, checked through P_A P_B being Hermitian)
+search in BELL with =>* such that P(a, b, |phi+>) or P(a, b, |phi->) .
+// no state is orthogonal to phi+ (states 0 and 1 used to match)
+search in BELL with =>* such that not P(a, b, |phi+>) .
+// disjoint supports: state 0
+search in BELL with =>* such that P(a, |0>) and P(b, |0>) .
+
+set backend dw .
+
+search in ONE with =>* such that not P(q, |0>) .
+search in ONE with =>* such that not P(q, |->) .
+search in ONE with =>* such that P(q, |0>) or P(q, |1>) .
+search in ONE with =>* such that P(q, |+>) and (P(q, |0>) or P(q, |1>)) .
+search in ONE with =>* such that P(q, |0>) and not P(q, |0>) .
+search in ONE with =>* such that P(q, |0>) or not P(q, |0>) .
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+
+search in BELL with =>* such that P(a, b, |phi+>) or P(a, b, |phi->) .
+search in BELL with =>* such that not P(a, b, |phi+>) .
+search in BELL with =>* such that P(a, |0>) and P(b, |0>) .
+
+quit .

@@ -240,13 +240,52 @@ qc::VectorDD DDSimulation::project(qc::MatrixDD projector, qc::VectorDD v) {
     return dd->multiply(projector, v);
 }
 
-bool DDSimulation::testProp(const QState &v, PropExpNode *propNode) {
-    auto projector = projectorMap[propNode];
-    auto v1 = dd->multiply(projector, v.mqt());
-    if (v.mqt().p == v1.p) {
-        return true;
+QOperator DDSimulation::projAtom(PropExpNode *propNode) {
+    ensureProjector(propNode);
+    return projectorMap[propNode];
+}
+
+QOperator DDSimulation::projIdentity() {
+    return dd->makeIdent();
+}
+
+QOperator DDSimulation::projZero() {
+    return qc::MatrixDD::zero();
+}
+
+QOperator DDSimulation::projMultiply(const QOperator &a, const QOperator &b) {
+    return dd->multiply(a.mqt(), b.mqt());
+}
+
+QOperator DDSimulation::projAdd(const QOperator &a, const QOperator &b) {
+    return dd->add(a.mqt(), b.mqt());
+}
+
+QOperator DDSimulation::projNegate(const QOperator &a) {
+    const auto &e = a.mqt();
+    const auto w = static_cast<dd::ComplexValue>(e.w);
+    return qc::MatrixDD{e.p, dd->cn.lookup(-w.r, -w.i)};
+}
+
+QOperator DDSimulation::projAdjoint(const QOperator &a) {
+    return dd->conjugateTranspose(a.mqt());
+}
+
+bool DDSimulation::projEqual(const QOperator &a, const QOperator &b) {
+    return a.mqt() == b.mqt();
+}
+
+void DDSimulation::keepProjector(const QOperator &p) {
+    dd->incRef(p.mqt());
+}
+
+bool DDSimulation::testProjector(const QState &v, const QOperator &p) {
+    auto v1 = dd->multiply(p.mqt(), v.mqt());
+    if (v1.isZeroTerminal()) {
+        return v.isZeroTerminal();
     }
-    return false;
+    // P·v == c·v forces c = 1 for a projector, so comparing nodes is enough
+    return v.mqt().p == v1.p;
     // todo: should check structure similarity during checking fidelity for fast comparison
     // auto fd = dd->fidelity(v1, v);
     // std::cout << "Fidelity: " << fd << std::endl;

@@ -268,9 +268,50 @@ DwSimulation::mEdge DwSimulation::buildProjectorTwo(PropExpNode *propNode) {
     throw std::runtime_error("Only support projector from |phi+>, |phi->, |psi+>, or |psi->");
 }
 
-bool DwSimulation::testProp(const QState &v, PropExpNode *propNode) {
-    auto projector = projectorMap[propNode];
-    auto v1 = dd->multiply(projector, v.exact());
+QOperator DwSimulation::projAtom(PropExpNode *propNode) {
+    ensureProjector(propNode);
+    return projectorMap[propNode];
+}
+
+QOperator DwSimulation::projIdentity() {
+    return dd->makeIdentity();
+}
+
+QOperator DwSimulation::projZero() {
+    return mEdge::zero();
+}
+
+QOperator DwSimulation::projMultiply(const QOperator &a, const QOperator &b) {
+    return dd->multiply(a.exact(), b.exact());
+}
+
+QOperator DwSimulation::projAdd(const QOperator &a, const QOperator &b) {
+    return dd->add(a.exact(), b.exact());
+}
+
+QOperator DwSimulation::projNegate(const QOperator &a) {
+    const auto &e = a.exact();
+    return mEdge{e.p, -e.w};
+}
+
+QOperator DwSimulation::projAdjoint(const QOperator &a) {
+    return dd->conjugateTranspose(a.exact());
+}
+
+bool DwSimulation::projEqual(const QOperator &a, const QOperator &b) {
+    return a.exact() == b.exact();
+}
+
+void DwSimulation::keepProjector(const QOperator &p) {
+    dd->incRef(p.exact());
+}
+
+bool DwSimulation::testProjector(const QState &v, const QOperator &p) {
+    auto v1 = dd->multiply(p.exact(), v.exact());
+    if (v1.isZeroTerminal()) {
+        return v.isZeroTerminal();
+    }
+    // P·v == c·v forces c = 1 for a projector, so comparing nodes is enough
     return v.exact().p == v1.p;
 }
 

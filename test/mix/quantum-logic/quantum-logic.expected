@@ -1,0 +1,202 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog ONE
+==========================================
+search in ONE with =>* such that  not P(q, |0>) .
+
+No solution.
+states: 2
+==========================================
+search in ONE with =>* such that  not P(q, |->) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |0>) or P(q, |1>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |+>) and P(q, |0>) or P(q, |1>) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |0>) and  not P(q, |0>) .
+
+No solution.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |0>) or  not P(q, |0>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 2
+[31mError: 'or' of non-commuting subspaces is not supported yet (e.g. P(q, |0>) or P(q, |+>))[0m
+[31mError: no simulation available[0m
+==========================================
+prog BELL
+==========================================
+search in BELL with =>* such that P(a, b, |phi+>) or P(a, b, |phi->) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1,0)
+
+Solution 2 (state 2)
+states: 3
+quantum state: 
+00: (0.707,0)
+11: (0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in BELL with =>* such that  not P(a, b, |phi+>) .
+
+No solution.
+states: 3
+==========================================
+search in BELL with =>* such that P(a, |0>) and P(b, |0>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1,0)
+
+No more solutions.
+states: 3
+Simulation backend is set to exact.
+==========================================
+search in ONE with =>* such that  not P(q, |0>) .
+
+No solution.
+states: 2
+==========================================
+search in ONE with =>* such that  not P(q, |->) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |0>) or P(q, |1>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |+>) and P(q, |0>) or P(q, |1>) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |0>) and  not P(q, |0>) .
+
+No solution.
+states: 2
+==========================================
+search in ONE with =>* such that P(q, |0>) or  not P(q, |0>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 2
+[31mError: 'or' of non-commuting subspaces is not supported yet (e.g. P(q, |0>) or P(q, |+>))[0m
+[31mError: no simulation available[0m
+==========================================
+search in BELL with =>* such that P(a, b, |phi+>) or P(a, b, |phi->) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 2)
+states: 3
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in BELL with =>* such that  not P(a, b, |phi+>) .
+
+No solution.
+states: 3
+==========================================
+search in BELL with =>* such that P(a, |0>) and P(b, |0>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 3
+Bye.

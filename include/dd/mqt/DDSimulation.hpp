@@ -126,11 +126,29 @@ public:
 #undef DEFINE_SINGLE_TARGET_OPERATION
 
 protected:
-    void ensureProjector(PropExpNode *propNode) override;
+    QOperator projAtom(PropExpNode *propNode) override;
 
-    bool testProp(const QState &v, PropExpNode *propNode) override;
+    QOperator projIdentity() override;
+
+    QOperator projZero() override;
+
+    QOperator projMultiply(const QOperator &a, const QOperator &b) override;
+
+    QOperator projAdd(const QOperator &a, const QOperator &b) override;
+
+    QOperator projNegate(const QOperator &a) override;
+
+    QOperator projAdjoint(const QOperator &a) override;
+
+    bool projEqual(const QOperator &a, const QOperator &b) override;
+
+    void keepProjector(const QOperator &p) override;
+
+    bool testProjector(const QState &v, const QOperator &p) override;
 
 private:
+    void ensureProjector(PropExpNode *propNode);
+
     // mqt dd package
     using DDPackage = typename dd::Package<DDSimulationPackageConfig>;
     std::unique_ptr<DDPackage> dd;

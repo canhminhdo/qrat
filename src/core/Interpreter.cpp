@@ -48,11 +48,21 @@ void Interpreter::initDDSimulation() {
 }
 
 void Interpreter::initGraphSearch(ExpNode *propExp, Search::Type type, int numSols, int maxDepth, bool probMode) {
-    graphSearch = new StateTransitionGraph(currentProg, ddSim, propExp, type, numSols, maxDepth, probMode);
+    try {
+        graphSearch = new StateTransitionGraph(currentProg, ddSim, propExp, type, numSols, maxDepth, probMode);
+    } catch (const std::exception &e) {
+        std::cout << Tty(Tty::RED) << e.what() << Tty(Tty::RESET) << std::endl;
+        cleanSearch();
+    }
 }
 
 void Interpreter::initGraphSearch(char *property, std::vector<char *> *args) {
-    graphSearch = new StateSpaceGraph(currentProg, ddSim, property, args);
+    try {
+        graphSearch = new StateSpaceGraph(currentProg, ddSim, property, args);
+    } catch (const std::exception &e) {
+        std::cout << Tty(Tty::RED) << e.what() << Tty(Tty::RESET) << std::endl;
+        cleanSearch();
+    }
 }
 
 void Interpreter::execute() {
@@ -87,6 +97,7 @@ void Interpreter::executePCheck() {
         if (Configuration::showTiming) timer.total();
     }
     delete runner;
+    runner = nullptr;
     timer.stop();
 }
 

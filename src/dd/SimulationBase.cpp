@@ -4,10 +4,46 @@
 
 #include "dd/SimulationBase.hpp"
 #include "ast/BoolExpNode.hpp"
+#include "ast/KetExpNode.hpp"
 #include "ast/OpExpNode.hpp"
 #include "core/Token.hpp"
 #include "core/VarSymbol.hpp"
 #include "Configuration.hpp"
+#include <algorithm>
+#include <iterator>
+#include <stdexcept>
+
+namespace {
+    bool isNegationOf(ExpNode *a, ExpNode *b) {
+        auto *op = dynamic_cast<OpExpNode *>(a);
+        return op != nullptr && op->getType() == OpExpType::NOT && op->getRight() == b;
+    }
+
+    bool isDiagonalAtom(PropExpNode *propNode) {
+        auto *ket = dynamic_cast<KetExpNode *>(propNode->getExpr());
+        return propNode->getVars().size() == 1 && ket != nullptr &&
+               (ket->getType() == KetType::KET_ZERO || ket->getType() == KetType::KET_ONE);
+    }
+
+    bool disjoint(const std::vector<int> &a, const std::vector<int> &b) {
+        // both sorted
+        auto i = a.begin();
+        auto j = b.begin();
+        while (i != a.end() && j != b.end()) {
+            if (*i == *j) {
+                return false;
+            }
+            *i < *j ? ++i : ++j;
+        }
+        return true;
+    }
+
+    std::vector<int> unionOf(const std::vector<int> &a, const std::vector<int> &b) {
+        std::vector<int> u;
+        std::set_union(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(u));
+        return u;
+    }
+}// namespace
 
 SimulationBase::SimulationBase(SyntaxProg *prog) : prog{prog}, nqubits{prog->getNqubits()} {
     mt.seed(Configuration::seed);
@@ -54,63 +90,98 @@ qc::Qubit SimulationBase::getQubit(Symbol *symbol) {
 }
 
 void SimulationBase::initProperty(ExpNode *expNode) {
-    if (auto *propNode = dynamic_cast<PropExpNode *>(expNode)) {
-        ensureProjector(propNode);
-        return;
-    }
-    if (auto *opExpNode = dynamic_cast<OpExpNode *>(expNode)) {
-        switch (opExpNode->getType()) {
-            case OpExpType::NOT:
-                initProperty(opExpNode->getRight());
-                break;
-            case OpExpType::AND:
-            case OpExpType::OR:
-                initProperty(opExpNode->getLeft());
-                initProperty(opExpNode->getRight());
-                break;
-            default:
-                throw std::runtime_error("Unsupported property type");
-        }
-    }
+    compile(expNode);
 }
 
 void SimulationBase::initProperty2() {
     for (auto &prop: prog->getPropTab().getPropTab()) {
-        auto *expNode = prop.second;
-        initProperty(expNode);
+        compile(prop.second);
     }
 }
 
 bool SimulationBase::test(const QState &v, ExpNode *expNode) {
+    return testProjector(v, compile(expNode).proj);
+}
+
+// Compiles a formula bottom-up to the projector onto the closed subspace it
+// denotes, memoized per (hash-consed) node:
+//   true -> I, false -> 0, atom -> its projector,
+//   not A -> I - P_A (the orthocomplement, always exact),
+//   A and B / A or B -> P_A P_B / P_A + P_B - P_A P_B, valid when P_A and P_B
+//   commute. Non-commuting operands are rejected for now.
+const SimulationBase::CompiledProp &SimulationBase::compile(ExpNode *expNode) {
+    if (auto it = propCache.find(expNode); it != propCache.end()) {
+        return it->second;
+    }
+    CompiledProp result;
     if (auto *boolExp = dynamic_cast<BoolExpNode *>(expNode)) {
-        if (boolExp->getVal() == BoolType::TRUE) {
-            return true;
-        } else if (boolExp->getVal() == BoolType::FALSE) {
-            return false;
-        } else {
-            throw std::runtime_error("Unsupported boolean expression");
+        switch (boolExp->getVal()) {
+            case BoolType::TRUE:
+                result = {{}, projIdentity(), true};
+                break;
+            case BoolType::FALSE:
+                result = {{}, projZero(), true};
+                break;
+            default:
+                throw std::runtime_error("Unsupported boolean expression");
         }
-    }
-    if (auto *propNode = dynamic_cast<PropExpNode *>(expNode)) {
-        return testProp(v, propNode);
-    }
-    if (auto *opExpNode = dynamic_cast<OpExpNode *>(expNode)) {
+    } else if (auto *propNode = dynamic_cast<PropExpNode *>(expNode)) {
+        std::vector<int> support;
+        for (auto *var: propNode->getVars()) {
+            support.push_back(static_cast<int>(getQubit(var)));
+        }
+        std::sort(support.begin(), support.end());
+        result = {support, projAtom(propNode), isDiagonalAtom(propNode)};
+    } else if (auto *opExpNode = dynamic_cast<OpExpNode *>(expNode)) {
         switch (opExpNode->getType()) {
             case OpExpType::NOT:
-                return not test(v, opExpNode->getRight());
+                result = complement(compile(opExpNode->getRight()));
+                break;
             case OpExpType::AND:
-                if (test(v, opExpNode->getLeft())) {
-                    return test(v, opExpNode->getRight());
+            case OpExpType::OR: {
+                const bool meet = opExpNode->getType() == OpExpType::AND;
+                auto *left = opExpNode->getLeft();
+                auto *right = opExpNode->getRight();
+                // references into an unordered_map stay valid when later inserts rehash it
+                const auto &l = compile(left);
+                const auto &r = compile(right);
+                if (left == right) {
+                    // A and A = A or A = A
+                    result = l;
+                } else if (isNegationOf(left, right) || isNegationOf(right, left)) {
+                    // A and not A = 0, A or not A = I
+                    result = {unionOf(l.support, r.support), meet ? projZero() : projIdentity(), true};
+                } else {
+                    result = meetOrJoin(l, r, meet);
                 }
-                return false;
-            case OpExpType::OR:
-                if (test(v, opExpNode->getLeft())) {
-                    return true;
-                }
-                return test(v, opExpNode->getRight());
+                break;
+            }
             default:
-                throw std::runtime_error("Unsupported property type");
+                throw std::runtime_error("Unsupported property operator");
         }
+    } else {
+        throw std::runtime_error("Unsupported property expression");
     }
-    throw std::runtime_error("Unsupported expression type");
+    keepProjector(result.proj);
+    return propCache.emplace(expNode, std::move(result)).first->second;
+}
+
+SimulationBase::CompiledProp SimulationBase::complement(const CompiledProp &a) {
+    return {a.support, projAdd(projIdentity(), projNegate(a.proj)), a.diagonal};
+}
+
+SimulationBase::CompiledProp SimulationBase::meetOrJoin(const CompiledProp &a, const CompiledProp &b, bool meet) {
+    // Projectors on disjoint qubits, or both diagonal, commute without any DD
+    // work. Otherwise C = P_A P_B commutes iff C is Hermitian, since C^dagger = P_B P_A.
+    auto product = projMultiply(a.proj, b.proj);
+    const bool commute = disjoint(a.support, b.support) || (a.diagonal && b.diagonal) ||
+                         projEqual(product, projAdjoint(product));
+    if (!commute) {
+        throw std::runtime_error(
+            std::string("Error: '") + (meet ? "and" : "or") +
+            "' of non-commuting subspaces is not supported yet "
+            "(e.g. P(q, |0>) " + (meet ? "and" : "or") + " P(q, |+>))");
+    }
+    auto proj = meet ? product : projAdd(projAdd(a.proj, b.proj), projNegate(product));
+    return {unionOf(a.support, b.support), proj, a.diagonal && b.diagonal};
 }

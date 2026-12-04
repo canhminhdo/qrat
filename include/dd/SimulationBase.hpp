@@ -9,11 +9,14 @@
 #include "ast/PropExpNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
 #include "core/SyntaxProg.hpp"
+#include "dd/QOperator.hpp"
 #include "dd/QState.hpp"
 #include "utility/Prob.hpp"
 #include <map>
 #include <random>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 // Abstract quantum-simulation backend. The graph search, interpreter, and
 // model export only talk to this interface; DDSimulation (MQT Core,
@@ -47,10 +50,13 @@ public:
 
     [[nodiscard]] virtual MeasureResult measureWithProb(MeasExpNode *expr, const QState &v) = 0;
 
+    // Compile a property formula into its projector.
     void initProperty(ExpNode *expNode);
 
+    // Compile every named property of the program.
     void initProperty2();
 
+    // v satisfies the formula iff v lies in the subspace the formula denotes.
     bool test(const QState &v, ExpNode *expNode);
 
     virtual void printState(const QState &v) const = 0;
@@ -76,11 +82,27 @@ public:
     };
 
 protected:
-    // Build (and cache) the projector for a named property leaf.
-    virtual void ensureProjector(PropExpNode *propNode) = 0;
+    // --- projector algebra implemented by each backend ---
 
-    // Projector-invariance test P·v == v on a single property leaf.
-    virtual bool testProp(const QState &v, PropExpNode *propNode) = 0;
+    virtual QOperator projAtom(PropExpNode *propNode) = 0;
+
+    virtual QOperator projIdentity() = 0;
+
+    virtual QOperator projZero() = 0;
+
+    virtual QOperator projMultiply(const QOperator &a, const QOperator &b) = 0;
+
+    virtual QOperator projAdd(const QOperator &a, const QOperator &b) = 0;
+
+    virtual QOperator projNegate(const QOperator &a) = 0;
+
+    virtual QOperator projAdjoint(const QOperator &a) = 0;
+
+    virtual bool projEqual(const QOperator &a, const QOperator &b) = 0;
+
+    virtual void keepProjector(const QOperator &p) = 0;
+
+    virtual bool testProjector(const QState &v, const QOperator &p) = 0;
 
     void initQVarMap();
 
@@ -96,5 +118,22 @@ protected:
 
     // for random state generation
     std::mt19937 mt{};
+
+private:
+    // A property formula compiled to the closed subspace it denotes
+    struct CompiledProp {
+        std::vector<int> support;// sorted qubits the projector acts on non-trivially
+        QOperator proj;          // projector onto the subspace, on all qubits
+        bool diagonal;           // proj is diagonal in the computational basis
+    };
+
+    const CompiledProp &compile(ExpNode *expNode);
+
+    CompiledProp complement(const CompiledProp &a);
+
+    CompiledProp meetOrJoin(const CompiledProp &a, const CompiledProp &b, bool meet);
+
+    // mapping from property formula to its compiled projector
+    std::unordered_map<ExpNode *, CompiledProp> propCache;
 };
 #endif//SIMULATIONBASE_HPP

@@ -107,3 +107,8 @@ TEST(ProgTest, basisOrderProg) {
     int res = std::system("bash testScript.sh mix/basis-order");
     EXPECT_EQ(res, 0);
 }
+
+TEST(ProgTest, quantumLogicProg) {
+    int res = std::system("bash testScript.sh mix/quantum-logic");
+    EXPECT_EQ(res, 0);
+}

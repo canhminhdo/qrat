@@ -51,8 +51,9 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in three 
   `redefine-prog` (`show path` after the searched program is redefined) and `empty-prog` (a program with no
   `begin` section) — plus `cfg-demo`, a small program exercising every location kind of the control-flow graph
   (gate, loop, conditional, `skip`, `atomic`) whose ten states were derived by hand, and `repeated-gate`
-  (`H[q]; H[q]; H[q];`: one shared statement node at three locations), and `basis-order` (`show prob|amp`
-  with non-palindromic basis strings under both backends).
+  (`H[q]; H[q]; H[q];`: one shared statement node at three locations), `basis-order` (`show prob|amp`
+  with non-palindromic basis strings under both backends), and `quantum-logic` (`not`/`and`/`or` as
+  orthocomplement/intersection/span under both backends, incl. the non-commuting error path).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -222,7 +223,14 @@ end
 - `proj(q, <basis>)` — projector of qubit `q` onto a basis state, or `init[q]` for its declared initial state
   (`PropExpNode` / `InitExpNode`).
 - `proj(q1, q2, <bellState>)` — two-qubit projector onto a Bell state.
-- Boolean combinators `and`, `or`, `not` compose properties.
+- `and`, `or`, `not` follow **quantum logic** (Birkhoff–von Neumann): a property denotes a closed subspace and a
+  state satisfies it iff it lies in that subspace. `not` is the orthocomplement, `and` the intersection, `or` the
+  span of the union — so `P(q, |0>) or P(q, |1>)` holds in every state, `not P(q, |0>)` means "in span{|1>}"
+  (not "anything but |0>"), and distributivity fails. `SimulationBase::compile()` turns each formula once into
+  one projector (memoized per hash-consed node): `not A` → `I − P_A`; `and`/`or` → `P_A P_B` /
+  `P_A + P_B − P_A P_B`, valid only when the operands commute (disjoint qubits, both diagonal, or `P_A P_B`
+  Hermitian). Non-commuting operands (e.g. `P(q, |0>) or P(q, |+>)`) are rejected with a red error for now;
+  the planned general path is Zassenhaus (exact) / the sine method (MQT). `test()` is then one DD multiply.
 
 **Commands** (REPL / script-level, drive the `Interpreter`): `load <file> .`, `search [bound{, depth}] in <Prog>
 with <arrow> such that <property> .` and `psearch ...` (qualitative vs. probabilistic reachability; `<arrow>` is

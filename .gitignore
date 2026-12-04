@@ -4,3 +4,4 @@ dist*/
 install*/
 package*/
 .DS_Store
+.cache
