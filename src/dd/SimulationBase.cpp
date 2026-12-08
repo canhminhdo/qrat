@@ -105,7 +105,7 @@ bool SimulationBase::test(const QState &v, ExpNode *expNode) {
 
 // Compiles a formula bottom-up to the projector onto the closed subspace it
 // denotes, memoized per (hash-consed) node:
-//   true -> I, false -> 0, atom -> its projector,
+//   true -> I, false -> 0, atom / span -> its projector,
 //   not A -> I - P_A (the orthocomplement, always exact),
 //   A and B / A or B -> P_A P_B / P_A + P_B - P_A P_B, valid when P_A and P_B
 //   commute. Non-commuting operands are rejected for now.
@@ -132,6 +132,13 @@ const SimulationBase::CompiledProp &SimulationBase::compile(ExpNode *expNode) {
         }
         std::sort(support.begin(), support.end());
         result = {support, projAtom(propNode), isDiagonalAtom(propNode)};
+    } else if (auto *spanNode = dynamic_cast<SpanExpNode *>(expNode)) {
+        std::vector<int> support;
+        for (auto *var: spanNode->getVars()) {
+            support.push_back(static_cast<int>(getQubit(var)));
+        }
+        std::sort(support.begin(), support.end());
+        result = {support, projSpan(spanNode), spanNode->isDiagonal()};
     } else if (auto *opExpNode = dynamic_cast<OpExpNode *>(expNode)) {
         switch (opExpNode->getType()) {
             case OpExpType::NOT:

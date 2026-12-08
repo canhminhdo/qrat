@@ -128,6 +128,8 @@ public:
 protected:
     QOperator projAtom(PropExpNode *propNode) override;
 
+    QOperator projSpan(SpanExpNode *spanNode) override;
+
     QOperator projIdentity() override;
 
     QOperator projZero() override;

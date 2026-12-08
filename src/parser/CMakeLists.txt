@@ -56,6 +56,9 @@ add_library(
     ../ast/PropExpNode.cpp
     ../ast/InitExpNode.cpp
     ../ast/BoolExpNode.cpp
+    ../ast/SpanExpNode.cpp
+    ../ast/ProductKetExpNode.cpp
+    ../ast/MathConstExpNode.cpp
     ../utility/Timer.cpp
     ../utility/Tty.cpp
     ../utility/fileReader.cpp

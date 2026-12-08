@@ -31,16 +31,25 @@
 #include "ast/BoolExpNode.hpp"
 #include "ast/InitExpNode.hpp"
 #include "ast/PropExpNode.hpp"
+#include "ast/SpanExpNode.hpp"
+#include "ast/ProductKetExpNode.hpp"
+#include "ast/MathConstExpNode.hpp"
 #include "dd/DDOperation.hpp"
 
 #include "Definitions.hpp"
 #include <vector>
+#include <algorithm>
+#include <string>
 #include "utility/macros.hpp"
 #include "utility/Tty.hpp"
 #include "Configuration.hpp"
 
 // for interpreter and programs
 SyntaxProg *currentSyntaxProg;
+
+// set when a span coefficient was rejected; the span reports it at its closing
+// brace, so error recovery skips to the end of the command
+static bool badSpanCoefficient = false;
 extern DeclMode declFlag;
 
 // for lexer
@@ -77,6 +86,7 @@ extern std::vector<char *> pendingFiles;
     std::pair<int, int> *searchParams;
     char *str;
     std::vector<char *> *args;
+    std::vector<ExpNode *> *exprList;
 }
 
 /* declare tokens */
@@ -107,7 +117,8 @@ extern std::vector<char *> pendingFiles;
 %token <str> FORMULA_STR BASIS_STR
 %token KW_SEARCH KW_PSEARCH KW_IN KW_WITH KW_SUCH KW_THAT KW_BASIS KW_PROB KW_AMP KW_OF KW_STATE
 %token KW_ARROW_ONE KW_ARROW_STAR KW_ARROW_PLUS KW_ARROW_EXCLAMATION
-%token KW_TRUE KW_FALSE KW_AND KW_OR KW_NOT KW_PROJ
+%token KW_TRUE KW_FALSE KW_AND KW_OR KW_NOT KW_PROJ KW_SPAN
+%token <str> KET_STR
 %token KW_SHOW KW_PATH
 %token KW_SET KW_TIMING KW_ON KW_OFF
 %token KW_SEED
@@ -127,6 +138,8 @@ extern std::vector<char *> pendingFiles;
 %nterm <stm> stm stmList unitaryStm condStm loopStm
 */
 %nterm <expr> expression number oneQubit basis bellState measure condExp property basisProp
+%nterm <expr> ketExp ketTerm ketAtom scalar scalarFactor
+%nterm <exprList> ketList
 %nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm
 %nterm <stmSeq> stmList
 %nterm <searchType> arrow
@@ -359,7 +372,7 @@ number      :   INTEGER
                             yyerror("Division by zero in a rational number");
                             YYERROR;
                         }
-                        $$ = new NumExpNode(static_cast<double>(numerator) / static_cast<double>(denominator));
+                        $$ = new NumExpNode(numerator, denominator);
                     }
             |   REAL
                     {
@@ -791,6 +804,48 @@ property    :   '(' property ')'
                         }
                         $$ = currentSyntaxProg->makeNode(new PropExpNode(currentSyntaxProg->lookup($3), currentSyntaxProg->lookup($5), $7));
                     }
+            |   KW_SPAN
+                    {
+                        badSpanCoefficient = false;
+                    }
+                '[' varNameList ']' '{' ketList '}'
+                    {
+                        std::vector<Symbol *> vars;
+                        std::string errMsg;
+                        for (const auto &var: *$4) {
+                            if (!currentSyntaxProg->hasVarSymbol(var)) {
+                                errMsg = "Variable " + std::string(var.name()) + " is undefined";
+                                break;
+                            }
+                            auto *symbol = currentSyntaxProg->lookup(var);
+                            if (std::find(vars.begin(), vars.end(), symbol) != vars.end()) {
+                                errMsg = "Variable " + std::string(var.name()) + " is listed twice in a span";
+                                break;
+                            }
+                            vars.push_back(symbol);
+                        }
+                        for (std::size_t i = 0; errMsg.empty() && i < $7->size(); i++) {
+                            const int width = SpanExpNode::ketWidth($7->at(i));
+                            if (width < 0) {
+                                errMsg = "Ket " + std::to_string(i + 1) + " of a span adds kets on different numbers of qubits";
+                            } else if (static_cast<std::size_t>(width) != vars.size()) {
+                                errMsg = "Ket " + std::to_string(i + 1) + " of a span is on " + std::to_string(width) +
+                                         " qubit(s) but the span lists " + std::to_string(vars.size());
+                            }
+                        }
+                        std::vector<ExpNode *> kets = *$7;
+                        delete $4;
+                        delete $7;
+                        if (badSpanCoefficient) {
+                            // already reported
+                            YYERROR;
+                        }
+                        if (!errMsg.empty()) {
+                            yyerror(errMsg.c_str());
+                            YYERROR;
+                        }
+                        $$ = currentSyntaxProg->makeNode(new SpanExpNode(vars, kets));
+                    }
             |   property KW_AND property
                     {
                         $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::AND, $1, $3));
@@ -804,6 +859,106 @@ property    :   '(' property ')'
                         $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::NOT, nullptr, $2));
                     }
             ;
+
+/* kets of a span: linear combinations of product kets */
+ketList :   ketExp
+                {
+                    $$ = new std::vector<ExpNode *>();
+                    $$->push_back($1);
+                }
+        |   ketList ',' ketExp
+                {
+                    $1->push_back($3);
+                    $$ = $1;
+                }
+        ;
+
+ketExp  :   ketTerm
+        |   ketExp '+' ketTerm
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::ADD, $1, $3));
+                }
+        |   ketExp '-' ketTerm
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::SUB, $1, $3));
+                }
+        |   '-' ketTerm
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2));
+                }
+        ;
+
+ketTerm :   ketAtom
+        |   '(' ketExp ')'
+                {
+                    $$ = $2;
+                }
+        |   scalarFactor '.' ketAtom
+                {
+                    $$ = currentSyntaxProg->makeNode(new QubitExpNode($1, $3));
+                }
+        |   scalarFactor '.' '(' ketExp ')'
+                {
+                    $$ = currentSyntaxProg->makeNode(new QubitExpNode($1, $4));
+                }
+        ;
+
+ketAtom :   KET_STR
+                {
+                    $$ = currentSyntaxProg->makeNode(new ProductKetExpNode($1));
+                    free($1);
+                }
+        |   KW_KET_ZERO     { $$ = currentSyntaxProg->makeNode(new ProductKetExpNode("0")); }
+        |   KW_KET_ONE      { $$ = currentSyntaxProg->makeNode(new ProductKetExpNode("1")); }
+        |   KW_KET_PLUS     { $$ = currentSyntaxProg->makeNode(new ProductKetExpNode("+")); }
+        |   KW_KET_MINUS    { $$ = currentSyntaxProg->makeNode(new ProductKetExpNode("-")); }
+        |   bellState
+        ;
+
+/* coefficients of kets: exact in the dw backend unless a decimal is used */
+scalar  :   scalarFactor
+        |   scalar '+' scalar
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::ADD, $1, $3));
+                }
+        |   scalar '-' scalar
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::SUB, $1, $3));
+                }
+        |   scalar '*' scalar
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MUL, $1, $3));
+                }
+        |   scalar '/' scalar
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, $1, $3));
+                }
+        |   '-' scalar  %prec UMINUS
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2));
+                }
+        ;
+
+scalarFactor    :   number
+                        {
+                            $$ = currentSyntaxProg->makeNode($1);
+                        }
+                |   IDENTIFIER
+                        {
+                            MathConstType type;
+                            if (MathConstExpNode::fromName($1.name(), type)) {
+                                $$ = currentSyntaxProg->makeNode(new MathConstExpNode(type));
+                            } else {
+                                yyerror(("Unknown coefficient " + std::string($1.name()) + " (use i, omega or sqrt2)").c_str());
+                                badSpanCoefficient = true;
+                                $$ = currentSyntaxProg->makeNode(new NumExpNode(0, 1));
+                            }
+                        }
+                |   '(' scalar ')'
+                        {
+                            $$ = $2;
+                        }
+                ;
 
 basisProp   :   basis
             |   KW_INIT '[' varName ']'

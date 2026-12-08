@@ -12,6 +12,7 @@
 #include "core/Token.hpp"
 #include "core/VarSymbol.hpp"
 #include "dd/exact/DwGateMatrixDefinitions.hpp"
+#include "dd/SubspaceAlgebra.hpp"
 #include <set>
 #include <sstream>
 
@@ -271,6 +272,30 @@ DwSimulation::mEdge DwSimulation::buildProjectorTwo(PropExpNode *propNode) {
 QOperator DwSimulation::projAtom(PropExpNode *propNode) {
     ensureProjector(propNode);
     return projectorMap[propNode];
+}
+
+QOperator DwSimulation::projSpan(SpanExpNode *spanNode) {
+    struct Ops {
+        dd::exact::DwPackage &pkg;
+        mEdge zero() { return mEdge::zero(); }
+        bool isZero(const mEdge &m) { return m.w.isZero(); }
+        mEdge scaledIdentity(const Dw &c) {
+            auto id = pkg.makeIdentity();
+            return mEdge{id.p, id.w * c};
+        }
+        mEdge matrixUnit(std::size_t q, int a, int b) {
+            std::array<Dw, 4> unit{Dw::zero(), Dw::zero(), Dw::zero(), Dw::zero()};
+            unit[2 * a + b] = Dw::one();
+            return pkg.makeSingleQubitGateDD(q, unit);
+        }
+        mEdge multiply(const mEdge &x, const mEdge &y) { return pkg.multiply(x, y); }
+        mEdge add(const mEdge &x, const mEdge &y) { return pkg.add(x, y); }
+    } ops{*dd};
+    std::vector<std::size_t> qubits;
+    for (auto *var: spanNode->getVars()) {
+        qubits.push_back(getQubit(var));
+    }
+    return subspace::liftLocalOperator(qubits, subspace::spanProjector<Dw>(spanNode), ops);
 }
 
 QOperator DwSimulation::projIdentity() {

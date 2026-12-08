@@ -1,0 +1,470 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog PHASE
+==========================================
+prog ORDER
+==========================================
+prog GHZ
+==========================================
+search in PHASE with =>* such that span[q]{|0> + omega . |1>} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (0.5,0.5)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0> + i . |1>} .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+0: (0.707,0)
+1: (0,0.707)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0> + (omega * omega) . |1>} .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+0: (0.707,0)
+1: (0,0.707)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{sqrt2 . |+> - |1>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{1/2 . |0> + 1/2 . |1>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0> + 1/3 . |1>, 1/3 . |0> - |1>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (0.5,0.5)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+0: (0.707,0)
+1: (0,0.707)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0>, |1>, |+>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (0.5,0.5)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+0: (0.707,0)
+1: (0,0.707)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|+>, |0> + |1>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|+>} or span[q]{|->} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (0.5,0.5)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+0: (0.707,0)
+1: (0,0.707)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that not (span[q]{|0>} or span[q]{|1>}) .
+
+No solution.
+states: 4
+==========================================
+search in ORDER with =>* such that span[a, b]{|10>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+01: (1,0)
+
+No more solutions.
+states: 2
+==========================================
+search in ORDER with =>* such that span[b, a]{|10>} .
+
+No solution.
+states: 2
+==========================================
+search in ORDER with =>* such that span[b, a]{|01>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+01: (1,0)
+
+No more solutions.
+states: 2
+==========================================
+search in GHZ with =>* such that span[a, c]{|00> + |11>} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+000: (0.707,0)
+101: (0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in GHZ with =>* such that span[c, a]{|phi+>} and not P(a, c, |phi+>) .
+
+No solution.
+states: 3
+==========================================
+search in GHZ with =>* such that span[a, b, c]{|000>, |101>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+000: (1,0)
+
+Solution 2 (state 2)
+states: 3
+quantum state: 
+000: (0.707,0)
+101: (0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in GHZ with =>* such that span[a, c]{|00>, |11>} and not span[a, c]{|00> + |11>} .
+
+No solution.
+states: 3
+==========================================
+search in PHASE with =>* such that span[q]{0.5 . |0> + 0.5 . |1>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 4
+[31mError: Ket 1 of a span is on 1 qubit(s) but the span lists 2 at line 68[0m
+[31mError: Variable a is listed twice in a span at line 69[0m
+[31mError: Variable d is undefined at line 70[0m
+[31mError: Unknown coefficient x (use i, omega or sqrt2) at line 71[0m
+[31mError: Ket 1 of a span adds kets on different numbers of qubits at line 72[0m
+==========================================
+search in GHZ with =>* such that span[a]{|0>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+000: (1,0)
+
+No more solutions.
+states: 3
+Simulation backend is set to exact.
+==========================================
+search in PHASE with =>* such that span[q]{|0> + omega . |1>} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0> + i . |1>} .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0> + (omega * omega) . |1>} .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{sqrt2 . |+> - |1>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{1/2 . |0> + 1/2 . |1>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0> + 1/3 . |1>, 1/3 . |0> - |1>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|0>, |1>, |+>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|+>, |0> + |1>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that span[q]{|+>} or span[q]{|->} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (0 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in PHASE with =>* such that not (span[q]{|0>} or span[q]{|1>}) .
+
+No solution.
+states: 4
+==========================================
+search in ORDER with =>* such that span[a, b]{|10>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in ORDER with =>* such that span[b, a]{|10>} .
+
+No solution.
+states: 2
+==========================================
+search in ORDER with =>* such that span[b, a]{|01>} .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in GHZ with =>* such that span[a, c]{|00> + |11>} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+000: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+101: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in GHZ with =>* such that span[c, a]{|phi+>} and not P(a, c, |phi+>) .
+
+No solution.
+states: 3
+==========================================
+search in GHZ with =>* such that span[a, b, c]{|000>, |101>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+000: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 2)
+states: 3
+quantum state: 
+000: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+101: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in GHZ with =>* such that span[a, c]{|00>, |11>} and not span[a, c]{|00> + |11>} .
+
+No solution.
+states: 3
+[31mError: the exact backend cannot represent the decimal coefficient 0.5 exactly; write it as a fraction such as 1/2[0m
+[31mError: no simulation available[0m
+qrat> 

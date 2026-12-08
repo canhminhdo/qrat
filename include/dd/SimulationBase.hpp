@@ -7,6 +7,7 @@
 
 #include "ast/MeasExpNode.hpp"
 #include "ast/PropExpNode.hpp"
+#include "ast/SpanExpNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
 #include "core/SyntaxProg.hpp"
 #include "dd/QOperator.hpp"
@@ -85,6 +86,9 @@ protected:
     // --- projector algebra implemented by each backend ---
 
     virtual QOperator projAtom(PropExpNode *propNode) = 0;
+
+    // projector onto span[...]{...}, tensored with the identity on the other qubits
+    virtual QOperator projSpan(SpanExpNode *spanNode) = 0;
 
     virtual QOperator projIdentity() = 0;
 

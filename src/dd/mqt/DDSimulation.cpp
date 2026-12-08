@@ -14,6 +14,7 @@
 #include "dd/Operations.hpp"
 #include "dd/Package.hpp"
 #include "dd/mqt/GateMatrixDefinitionExt.hpp"
+#include "dd/SubspaceAlgebra.hpp"
 #include <sstream>
 
 // using DDPackage = typename dd::Package<DDSimulationPackageConfig>;
@@ -243,6 +244,28 @@ qc::VectorDD DDSimulation::project(qc::MatrixDD projector, qc::VectorDD v) {
 QOperator DDSimulation::projAtom(PropExpNode *propNode) {
     ensureProjector(propNode);
     return projectorMap[propNode];
+}
+
+QOperator DDSimulation::projSpan(SpanExpNode *spanNode) {
+    using C = std::complex<double>;
+    struct Ops {
+        DDPackage &pkg;
+        qc::MatrixDD zero() { return qc::MatrixDD::zero(); }
+        bool isZero(const qc::MatrixDD &m) { return m.w.exactlyZero(); }
+        qc::MatrixDD scaledIdentity(const C &c) { return qc::MatrixDD::terminal(pkg.cn.lookup(c)); }
+        qc::MatrixDD matrixUnit(std::size_t q, int a, int b) {
+            dd::GateMatrix unit{};
+            unit[2 * a + b] = 1.0;
+            return pkg.makeGateDD(unit, static_cast<qc::Qubit>(q));
+        }
+        qc::MatrixDD multiply(const qc::MatrixDD &x, const qc::MatrixDD &y) { return pkg.multiply(x, y); }
+        qc::MatrixDD add(const qc::MatrixDD &x, const qc::MatrixDD &y) { return pkg.add(x, y); }
+    } ops{*dd};
+    std::vector<std::size_t> qubits;
+    for (auto *var: spanNode->getVars()) {
+        qubits.push_back(getQubit(var));
+    }
+    return subspace::liftLocalOperator(qubits, subspace::spanProjector<C>(spanNode), ops);
 }
 
 QOperator DDSimulation::projIdentity() {

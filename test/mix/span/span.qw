@@ -1,0 +1,102 @@
+set show timing off .
+set random seed 0 .
+
+// span[q1, ..., qk]{k1, ..., km} is the subspace spanned by the kets on the listed qubits.
+// Character i of a product ket such as |01> is the i-th listed qubit.
+
+// PHASE reaches |0> (state 0), |+> (state 1), |0> + omega|1> (state 2) and |0> + i|1> (state 3), unnormalized.
+prog PHASE is
+var q : qubit;
+init
+    q := |0>;
+begin
+    H[q];
+    T[q];
+    T[q];
+end
+
+// ORDER reaches a = 0, b = 0 (state 0) and a = 1, b = 0 (state 1).
+prog ORDER is
+var a, b : qubit;
+init
+    a := |0>;
+    b := |0>;
+begin
+    X[a];
+end
+
+// GHZ entangles the non-adjacent qubits a and c: |000> (state 0), |+00> (state 1), |000> + |101> (state 2).
+prog GHZ is
+var a, b, c : qubit;
+init
+    a := |0>;
+    b := |0>;
+    c := |0>;
+begin
+    H[a];
+    CX[a, c];
+end
+
+// coefficients i, omega and sqrt2 are exact in Q[omega]: states 2, 3, 3, 0
+search in PHASE with =>* such that span[q]{|0> + omega . |1>} .
+search in PHASE with =>* such that span[q]{|0> + i . |1>} .
+search in PHASE with =>* such that span[q]{|0> + (omega * omega) . |1>} .
+search in PHASE with =>* such that span[q]{sqrt2 . |+> - |1>} .
+// rationals: state 1; the 1/3 vectors span the whole space: every state
+search in PHASE with =>* such that span[q]{1/2 . |0> + 1/2 . |1>} .
+search in PHASE with =>* such that span[q]{|0> + 1/3 . |1>, 1/3 . |0> - |1>} .
+// a dependent spanning set: {|0>, |1>, |+>} spans everything, {|+>, |0> + |1>} only |+> (state 1)
+search in PHASE with =>* such that span[q]{|0>, |1>, |+>} .
+search in PHASE with =>* such that span[q]{|+>, |0> + |1>} .
+// spans combine with quantum logic: everything, then nothing
+search in PHASE with =>* such that span[q]{|+>} or span[q]{|->} .
+search in PHASE with =>* such that not (span[q]{|0>} or span[q]{|1>}) .
+// bit order follows the listed qubits: state 1, nothing, state 1
+search in ORDER with =>* such that span[a, b]{|10>} .
+search in ORDER with =>* such that span[b, a]{|10>} .
+search in ORDER with =>* such that span[b, a]{|01>} .
+// non-adjacent qubits: state 2; the span equals P(a, c, |phi+>), so nothing
+search in GHZ with =>* such that span[a, c]{|00> + |11>} .
+search in GHZ with =>* such that span[c, a]{|phi+>} and not P(a, c, |phi+>) .
+// three qubits: states 0 and 2; span{|00>, |11>} minus phi+ is phi-: nothing
+search in GHZ with =>* such that span[a, b, c]{|000>, |101>} .
+search in GHZ with =>* such that span[a, c]{|00>, |11>} and not span[a, c]{|00> + |11>} .
+// a decimal coefficient is fine in floating point: state 1
+search in PHASE with =>* such that span[q]{0.5 . |0> + 0.5 . |1>} .
+
+// malformed spans are rejected at parse time, and the next command still runs
+search in GHZ with =>* such that span[a, b]{|0>} .
+search in GHZ with =>* such that span[a, a]{|00>} .
+search in GHZ with =>* such that span[a, d]{|00>} .
+search in GHZ with =>* such that span[a]{x . |0>} .
+search in GHZ with =>* such that span[a, b]{|00> + |1>} .
+search in GHZ with =>* such that span[a]{|0>} .
+
+set backend dw .
+
+// coefficients i, omega and sqrt2 are exact in Q[omega]: states 2, 3, 3, 0
+search in PHASE with =>* such that span[q]{|0> + omega . |1>} .
+search in PHASE with =>* such that span[q]{|0> + i . |1>} .
+search in PHASE with =>* such that span[q]{|0> + (omega * omega) . |1>} .
+search in PHASE with =>* such that span[q]{sqrt2 . |+> - |1>} .
+// rationals: state 1; the 1/3 vectors span the whole space: every state
+search in PHASE with =>* such that span[q]{1/2 . |0> + 1/2 . |1>} .
+search in PHASE with =>* such that span[q]{|0> + 1/3 . |1>, 1/3 . |0> - |1>} .
+// a dependent spanning set: {|0>, |1>, |+>} spans everything, {|+>, |0> + |1>} only |+> (state 1)
+search in PHASE with =>* such that span[q]{|0>, |1>, |+>} .
+search in PHASE with =>* such that span[q]{|+>, |0> + |1>} .
+// spans combine with quantum logic: everything, then nothing
+search in PHASE with =>* such that span[q]{|+>} or span[q]{|->} .
+search in PHASE with =>* such that not (span[q]{|0>} or span[q]{|1>}) .
+// bit order follows the listed qubits: state 1, nothing, state 1
+search in ORDER with =>* such that span[a, b]{|10>} .
+search in ORDER with =>* such that span[b, a]{|10>} .
+search in ORDER with =>* such that span[b, a]{|01>} .
+// non-adjacent qubits: state 2; the span equals P(a, c, |phi+>), so nothing
+search in GHZ with =>* such that span[a, c]{|00> + |11>} .
+search in GHZ with =>* such that span[c, a]{|phi+>} and not P(a, c, |phi+>) .
+// three qubits: states 0 and 2; span{|00>, |11>} minus phi+ is phi-: nothing
+search in GHZ with =>* such that span[a, b, c]{|000>, |101>} .
+search in GHZ with =>* such that span[a, c]{|00>, |11>} and not span[a, c]{|00> + |11>} .
+// a decimal coefficient is not exact: rejected with an error
+search in PHASE with =>* such that span[q]{0.5 . |0> + 0.5 . |1>} .

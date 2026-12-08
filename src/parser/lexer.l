@@ -28,6 +28,7 @@
 #include "ast/BoolExpNode.hpp"
 #include "ast/InitExpNode.hpp"
 #include "ast/PropExpNode.hpp"
+#include "ast/SpanExpNode.hpp"
 #include "dd/DDOperation.hpp"
 
 #include "Definitions.hpp"
@@ -103,6 +104,7 @@ TwoTargetOpWithTwoParam         XXminusYY|XXplusYY
 "true"      { return KW_TRUE; }
 "false"     { return KW_FALSE; }
 "P"         { return KW_PROJ; }
+"span"      { return KW_SPAN; }
 "not"       { return KW_NOT; }
 "and"       { return KW_AND; }
 "or"        { return KW_OR; }
@@ -166,6 +168,9 @@ e         { return KW_E; }
 ("|phi->"|"|PHI->") { return KW_KET_PHI_MINUS; }
 ("|psi+>"|"|PSI+>") { return KW_KET_PSI_PLUS; }
 ("|psi->"|"|PSI->") { return KW_KET_PSI_MINUS; }
+"|"[01+\-]+">"      {   /* product ket such as |01+->; |0>, |1>, |+>, |-> match the earlier rules */
+                        yylval.str = strndup(yytext + 1, yyleng - 2); return KET_STR;
+                    }
 
 "--backend="(PRISM|Storm)   { yylval.str = strdup(yytext); return KW_ARGUMENT; }
 "--save-model="(true|false)  { yylval.str = strdup(yytext); return KW_ARGUMENT; }

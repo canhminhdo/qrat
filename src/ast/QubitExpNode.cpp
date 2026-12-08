@@ -3,6 +3,7 @@
 //
 
 #include "ast/QubitExpNode.hpp"
+#include "ast/OpExpNode.hpp"
 #include <iostream>
 
 #include "utility/HashUtil.hpp"
@@ -43,11 +44,18 @@ void QubitExpNode::dump(bool recursive) {
 }
 
 void QubitExpNode::info() {
+    // a compound coefficient or ket needs parentheses around it
+    auto printPart = [](ExpNode *part) {
+        const bool paren = dynamic_cast<OpExpNode *>(part) != nullptr;
+        std::cout << (paren ? "(" : "");
+        part->info();
+        std::cout << (paren ? ")" : "");
+    };
     if (exp != nullptr) {
-        exp->info();
+        printPart(exp);
     }
     std::cout << " . ";
     if (ket != nullptr) {
-        ket->info();
+        printPart(ket);
     }
 }

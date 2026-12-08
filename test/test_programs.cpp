@@ -112,3 +112,7 @@ TEST(ProgTest, quantumLogicProg) {
     int res = std::system("bash testScript.sh mix/quantum-logic");
     EXPECT_EQ(res, 0);
 }
+
+TEST(ProgTest, spanProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/span"), 0);
+}

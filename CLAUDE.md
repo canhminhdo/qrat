@@ -53,7 +53,9 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in three 
   (gate, loop, conditional, `skip`, `atomic`) whose ten states were derived by hand, and `repeated-gate`
   (`H[q]; H[q]; H[q];`: one shared statement node at three locations), `basis-order` (`show prob|amp`
   with non-palindromic basis strings under both backends), and `quantum-logic` (`not`/`and`/`or` as
-  orthocomplement/intersection/span under both backends, incl. the non-commuting error path).
+  orthocomplement/intersection/span under both backends, incl. the non-commuting error path), and `span`
+  (`span[...]{...}` subspaces: exact coefficients, dependent spanning sets, bit order, non-adjacent qubits, the
+  parse-time errors, and the decimal-coefficient error under `dw`).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -99,7 +101,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
 2. **AST** (`src/ast/`, `include/ast/`) — statement/expression node hierarchy (`StmNode`, `ExpNode` base classes;
    `UnitaryStmNode`, `CondStmNode`, `WhileStmNode`, `AtomicStmNode`, `SkipStmNode`, `MeasExpNode`,
    `PropExpNode`, `KetExpNode`, `QubitExpNode`, `CondExpNode`, `BoolExpNode`, `OpExpNode`, `NumExpNode`,
-   `ConstExpNode`, `InitExpNode`, `CachedNode`, `StmSeq`). A `StmSeq` is a plain
+   `ConstExpNode`, `InitExpNode`, `SpanExpNode`, `ProductKetExpNode`, `MathConstExpNode`, `CachedNode`,
+   `StmSeq`). A `StmSeq` is a plain
    `std::vector<StmNode *>` in program order; statements carry no link to their successor, and the search does
    not walk the lists (see the control-flow graph below). Equal nodes are represented once through the program's
    `CachedNode`, which stores any `Node` by content (`Node::getHash()`/`isEqual()`): all expressions
@@ -223,6 +226,16 @@ end
 - `proj(q, <basis>)` — projector of qubit `q` onto a basis state, or `init[q]` for its declared initial state
   (`PropExpNode` / `InitExpNode`).
 - `proj(q1, q2, <bellState>)` — two-qubit projector onto a Bell state.
+- `span[q1, ..., qk]{<ket>, ...}` — the subspace spanned by the kets on the listed qubits (`SpanExpNode`; any
+  qubits, adjacent or not). Kets need not be normalized or independent. A ket is a linear combination (`+`, `-`,
+  parentheses, `<coeff> . <ket>`) of product kets `|01+->` (`ProductKetExpNode`; character i is the i-th
+  *listed* qubit) and Bell kets. A coefficient is a single number, `i`, `omega` or `sqrt2`
+  (`MathConstExpNode`), or a parenthesized `+ - * /` expression of those: `(1 + i) . |1>`. Integer and rational
+  literals are exact (`NumType::RATIONAL` keeps numerator/denominator); decimals are rejected under `dw`.
+  Width, duplicate and undefined qubits and unknown coefficient names are parse errors. Note `-1` lexes as one
+  number, so write `|0> - 1 . |1>` with spaces. Each backend's `projSpan()` evaluates the kets, orthogonalizes
+  them (unnormalized Gram–Schmidt, exact over Q[ω]) and lifts `Σ|b⟩⟨b|/⟨b|b⟩` to a DD (templates in
+  `include/dd/SubspaceAlgebra.hpp`; the local matrix is dense, 4^k entries).
 - `and`, `or`, `not` follow **quantum logic** (Birkhoff–von Neumann): a property denotes a closed subspace and a
   state satisfies it iff it lies in that subspace. `not` is the orthocomplement, `and` the intersection, `or` the
   span of the union — so `P(q, |0>) or P(q, |1>)` holds in every state, `not P(q, |0>)` means "in span{|1>}"
@@ -231,6 +244,7 @@ end
   `P_A + P_B − P_A P_B`, valid only when the operands commute (disjoint qubits, both diagonal, or `P_A P_B`
   Hermitian). Non-commuting operands (e.g. `P(q, |0>) or P(q, |+>)`) are rejected with a red error for now;
   the planned general path is Zassenhaus (exact) / the sine method (MQT). `test()` is then one DD multiply.
+  The command echo (`OpExpNode::info()`) prints the parentheses the formula tree needs.
 
 **Commands** (REPL / script-level, drive the `Interpreter`): `load <file> .`, `search [bound{, depth}] in <Prog>
 with <arrow> such that <property> .` and `psearch ...` (qualitative vs. probabilistic reachability; `<arrow>` is

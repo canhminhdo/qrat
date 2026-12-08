@@ -11,7 +11,8 @@
 
 enum class NumType {
     INT,
-    REAL
+    REAL,
+    RATIONAL// exact numerator / denominator, also kept as a double
     // todo: need to support Cpx
 };
 
@@ -21,6 +22,9 @@ public:
 
     explicit NumExpNode(double value);
 
+    // exact rational num/den in lowest terms with den > 0
+    NumExpNode(long num, long den);
+
     ~NumExpNode() override = default;
 
     std::size_t getHash() const override;
@@ -29,9 +33,15 @@ public:
 
     bool isInt();
 
+    NumType getType() const;
+
     int getIntVal() const;
 
     double getFloatVal() const;
+
+    long getNumerator() const;
+
+    long getDenominator() const;
 
     bool isZeroOrOne() const;
 
@@ -54,6 +64,9 @@ private:
 
     NumVal val;
     NumType type;
+    // only for NumType::RATIONAL
+    long num{0};
+    long den{1};
 };
 
 #endif //NUMEXPNODE_HPP
