@@ -246,7 +246,7 @@ QOperator DDSimulation::projAtom(PropExpNode *propNode) {
     return projectorMap[propNode];
 }
 
-QOperator DDSimulation::projSpan(SpanExpNode *spanNode) {
+qc::MatrixDD DDSimulation::liftLocal(const std::vector<std::size_t> &qubits, const std::vector<std::complex<double>> &mat) {
     using C = std::complex<double>;
     struct Ops {
         DDPackage &pkg;
@@ -261,11 +261,51 @@ QOperator DDSimulation::projSpan(SpanExpNode *spanNode) {
         qc::MatrixDD multiply(const qc::MatrixDD &x, const qc::MatrixDD &y) { return pkg.multiply(x, y); }
         qc::MatrixDD add(const qc::MatrixDD &x, const qc::MatrixDD &y) { return pkg.add(x, y); }
     } ops{*dd};
+    return subspace::liftLocalOperator(qubits, mat, ops);
+}
+
+std::vector<std::complex<double>> DDSimulation::readLocal(const qc::MatrixDD &op, const std::vector<std::size_t> &qubits) {
+    // op = P (x) I with P on the listed qubits: P[r][c] is the entry of op at
+    // the global indices of r and c, every other qubit |0>
+    const std::size_t k = qubits.size();
+    const std::size_t d = std::size_t{1} << k;
+    // index[a]: global basis index of local index a (qubits[0] = most significant bit)
+    std::vector<std::size_t> index(d, 0);
+    for (std::size_t a = 0; a < d; a++) {
+        for (std::size_t j = 0; j < k; j++) {
+            if (((a >> (k - 1 - j)) & 1U) != 0U) {
+                index[a] |= std::size_t{1} << qubits[j];
+            }
+        }
+    }
+    std::vector<std::complex<double>> mat(d * d);
+    for (std::size_t r = 0; r < d; r++) {
+        for (std::size_t c = 0; c < d; c++) {
+            mat[r * d + c] = matrixEntryByIndex(op, index[r], index[c]);
+        }
+    }
+    return mat;
+}
+
+std::complex<double> DDSimulation::matrixEntryByIndex(const qc::MatrixDD &op, std::size_t row, std::size_t col) const {
+    if (op.isTerminal()) {
+        return row == col ? static_cast<std::complex<double>>(op.w) : std::complex<double>{};
+    }
+    return op.getValueByIndex(nqubits, row, col);
+}
+
+QOperator DDSimulation::projSpan(SpanExpNode *spanNode) {
     std::vector<std::size_t> qubits;
     for (auto *var: spanNode->getVars()) {
         qubits.push_back(getQubit(var));
     }
-    return subspace::liftLocalOperator(qubits, subspace::spanProjector<C>(spanNode), ops);
+    return liftLocal(qubits, subspace::spanProjector<std::complex<double>>(spanNode));
+}
+
+QOperator DDSimulation::projGeneral(const QOperator &a, const QOperator &b, const std::vector<int> &support, bool meet) {
+    const std::vector<std::size_t> qubits(support.begin(), support.end());
+    const std::size_t d = std::size_t{1} << qubits.size();
+    return liftLocal(qubits, subspace::meetOrJoinLocal(readLocal(a.mqt(), qubits), readLocal(b.mqt(), qubits), d, meet));
 }
 
 QOperator DDSimulation::projIdentity() {

@@ -8,10 +8,12 @@
 #include "ast/OpExpNode.hpp"
 #include "core/Token.hpp"
 #include "core/VarSymbol.hpp"
+#include "dd/SubspaceAlgebra.hpp"
 #include "Configuration.hpp"
 #include <algorithm>
 #include <iterator>
 #include <stdexcept>
+#include <string>
 
 namespace {
     bool isNegationOf(ExpNode *a, ExpNode *b) {
@@ -107,8 +109,10 @@ bool SimulationBase::test(const QState &v, ExpNode *expNode) {
 // denotes, memoized per (hash-consed) node:
 //   true -> I, false -> 0, atom / span -> its projector,
 //   not A -> I - P_A (the orthocomplement, always exact),
-//   A and B / A or B -> P_A P_B / P_A + P_B - P_A P_B, valid when P_A and P_B
-//   commute. Non-commuting operands are rejected for now.
+//   A and B / A or B -> P_A P_B / P_A + P_B - P_A P_B when P_A and P_B
+//   commute; otherwise the backend's projGeneral computes the meet / join on
+//   the local space of the union support (Zassenhaus when exact, the sine
+//   method in floating point).
 const SimulationBase::CompiledProp &SimulationBase::compile(ExpNode *expNode) {
     if (auto it = propCache.find(expNode); it != propCache.end()) {
         return it->second;
@@ -184,10 +188,15 @@ SimulationBase::CompiledProp SimulationBase::meetOrJoin(const CompiledProp &a, c
     const bool commute = disjoint(a.support, b.support) || (a.diagonal && b.diagonal) ||
                          projEqual(product, projAdjoint(product));
     if (!commute) {
-        throw std::runtime_error(
-            std::string("Error: '") + (meet ? "and" : "or") +
-            "' of non-commuting subspaces is not supported yet "
-            "(e.g. P(q, |0>) " + (meet ? "and" : "or") + " P(q, |+>))");
+        // the general path: linear algebra on the local space of the union support
+        auto support = unionOf(a.support, b.support);
+        if (support.size() > subspace::maxDenseSupport) {
+            throw std::runtime_error(
+                std::string("Error: '") + (meet ? "and" : "or") + "' of non-commuting subspaces on " +
+                std::to_string(support.size()) + " qubits exceeds the dense limit of " +
+                std::to_string(subspace::maxDenseSupport));
+        }
+        return {support, projGeneral(a.proj, b.proj, support, meet), false};
     }
     auto proj = meet ? product : projAdd(projAdd(a.proj, b.proj), projNegate(product));
     return {unionOf(a.support, b.support), proj, a.diagonal && b.diagonal};

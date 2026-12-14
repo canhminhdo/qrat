@@ -12,6 +12,7 @@
 #include <random>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 // Exact simulation backend on top of exact-dd's DwPackage: amplitudes are
 // exact elements of Q[w] (w = e^{i*pi/4}), so only Clifford+T gates are
@@ -55,6 +56,8 @@ protected:
 
     QOperator projSpan(SpanExpNode *spanNode) override;
 
+    QOperator projGeneral(const QOperator &a, const QOperator &b, const std::vector<int> &support, bool meet) override;
+
     QOperator projIdentity() override;
 
     QOperator projZero() override;
@@ -80,6 +83,12 @@ private:
 
     void ensureProjector(PropExpNode *propNode);
 
+    // dense local operator on the listed qubits, tensored with the identity on the others
+    mEdge liftLocal(const std::vector<std::size_t> &qubits, const std::vector<Dw> &mat);
+
+    // local matrix of an operator that acts as the identity outside qubits
+    std::vector<Dw> readLocal(const mEdge &op, const std::vector<std::size_t> &qubits);
+
     void validateProgram();
 
     void validateStmSeq(StmSeq *seq);
@@ -98,7 +107,7 @@ private:
     void initQState();
 
     // basis[0] refers to the highest qubit (as in MQT's getValueByPath);
-    // exact-dd's amplitude() takes bits[i] = qubit i.
+    // exact-dd's vectorEntry() takes bits[i] = qubit i.
     std::vector<bool> basisToBits(const std::string &basis) const;
 
     // exact dd package

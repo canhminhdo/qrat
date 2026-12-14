@@ -1,0 +1,389 @@
+Show timing is off.
+==========================================
+prog ONE
+==========================================
+prog BELL
+==========================================
+prog TRIPLE
+==========================================
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |0>) and P(q, |+>) .
+
+No solution.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |+>) and (P(q, |0>) or P(q, |->)) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that not (P(q, |0>) and P(q, |+>)) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that not P(q, |0>) or not P(q, |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that not (P(q, |0>) or P(q, |+>)) .
+
+No solution.
+states: 3
+==========================================
+search in ONE with =>* such that not P(q, |0>) and not P(q, |+>) .
+
+No solution.
+states: 3
+==========================================
+search in BELL with =>* such that span[a, b]{|00>, |11>} and span[a, b]{|phi+>, |+0>} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+00: (0.707,0)
+11: (0.707,0)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that not span[a, b]{|11>} and span[a, b]{|00>, |++>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1,0)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that not span[a, b]{|11>} and not span[a, b]{|1->} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1,0)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that not span[a, b]{|00>} or not span[a, b]{|0+>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+00: (0.707,0)
+01: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+00: (0.707,0)
+11: (0.707,0)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+00: (0.5,0)
+01: (0.5,0)
+10: (0.5,0)
+11: (-0.5,0)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that span[a, b]{|00> + |11>} or P(b, |+>) .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+00: (0.707,0)
+11: (0.707,0)
+
+No more solutions.
+states: 4
+==========================================
+search in TRIPLE with =>* such that span[a, c]{|00>, |11>} and span[a, c]{|phi+>, |+0>} .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+010: (0.707,0)
+111: (0.707,0)
+
+No more solutions.
+states: 4
+==========================================
+search in TRIPLE with =>* such that not span[a, c]{|11>} and span[a, c]{|00>, |++>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+000: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+010: (1,0)
+
+No more solutions.
+states: 4
+Simulation backend is set to exact.
+==========================================
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |0>) and P(q, |+>) .
+
+No solution.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |+>) and (P(q, |0>) or P(q, |->)) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that not (P(q, |0>) and P(q, |+>)) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that not P(q, |0>) or not P(q, |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that not (P(q, |0>) or P(q, |+>)) .
+
+No solution.
+states: 3
+==========================================
+search in ONE with =>* such that not P(q, |0>) and not P(q, |+>) .
+
+No solution.
+states: 3
+==========================================
+search in BELL with =>* such that span[a, b]{|00>, |11>} and span[a, b]{|phi+>, |+0>} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that not span[a, b]{|11>} and span[a, b]{|00>, |++>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that not span[a, b]{|11>} and not span[a, b]{|1->} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that not span[a, b]{|00>} or not span[a, b]{|0+>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 4 (state 3)
+states: 4
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+11: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in BELL with =>* such that span[a, b]{|00> + |11>} or P(b, |+>) .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in TRIPLE with =>* such that span[a, c]{|00>, |11>} and span[a, c]{|phi+>, |+0>} .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+010: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+111: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in TRIPLE with =>* such that not span[a, c]{|11>} and span[a, c]{|00>, |++>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+000: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+010: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 4
+Bye.

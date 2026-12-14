@@ -1,0 +1,91 @@
+// 'and' / 'or' of non-commuting subspaces (meet / join in quantum logic),
+// computed by Zassenhaus' algorithm under dw and the sine method under mqt.
+// Every answer below was derived by hand; both backends must agree.
+
+set show timing off .
+
+// ONE reaches |0> (state 0), |+> (state 1) and |-> (state 2).
+prog ONE is
+var q : qubit;
+init
+    q := |0>;
+begin
+    H[q];
+    Z[q];
+end
+
+// BELL reaches |00> (state 0), |+0> (state 1), |phi+> (state 2) and
+// (|00> + |01> + |10> - |11>)/2 (state 3); kets list a first, then b.
+prog BELL is
+var a, b : qubit;
+init
+    a := |0>;
+    b := |0>;
+begin
+    H[a];
+    CX[a, b];
+    H[b];
+end
+
+// TRIPLE reaches |000> (state 0), b = |1> (state 1), |+> on a with b = |1>
+// (state 2) and |phi+> on a, c with b = |1> (state 3). The supports {a, c}
+// below skip b, so the local matrices are read past an unlisted qubit.
+prog TRIPLE is
+var a, b, c : qubit;
+init
+    a := |0>;
+    b := |0>;
+    c := |0>;
+begin
+    X[b];
+    H[a];
+    CX[a, c];
+end
+
+// span{|0>, |+>} is the whole space: states 0, 1 and 2
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+// |0> and |+> only meet in 0: no solution
+search in ONE with =>* such that P(q, |0>) and P(q, |+>) .
+// no distributivity: |+> and (|0> or |->) = |+> and everything: state 1
+search in ONE with =>* such that P(q, |+>) and (P(q, |0>) or P(q, |->)) .
+// De Morgan: both mean the whole space: states 0, 1 and 2
+search in ONE with =>* such that not (P(q, |0>) and P(q, |+>)) .
+search in ONE with =>* such that not P(q, |0>) or not P(q, |+>) .
+// De Morgan: both mean {0}: no solution
+search in ONE with =>* such that not (P(q, |0>) or P(q, |+>)) .
+search in ONE with =>* such that not P(q, |0>) and not P(q, |+>) .
+
+// two planes meeting in the line |phi+>: state 2
+search in BELL with =>* such that span[a, b]{|00>, |11>} and span[a, b]{|phi+>, |+0>} .
+// a rank-3 subspace (stored by its complement |11>) met with span{|00>, |++>}: |00>, state 0
+search in BELL with =>* such that not span[a, b]{|11>} and span[a, b]{|00>, |++>} .
+// two rank-3 subspaces: (span{|11>, |1->})^perp = span{|00>, |01>}: state 0
+search in BELL with =>* such that not span[a, b]{|11>} and not span[a, b]{|1->} .
+// complements of two different lines span everything: states 0 to 3
+search in BELL with =>* such that not span[a, b]{|00>} or not span[a, b]{|0+>} .
+// different supports: span{|phi+>} + (anything on a) (x) |+> on b is |+->^perp: state 2
+search in BELL with =>* such that span[a, b]{|00> + |11>} or P(b, |+>) .
+
+// the meet above on a, c, identity on b: |phi+> on a, c, state 3
+search in TRIPLE with =>* such that span[a, c]{|00>, |11>} and span[a, c]{|phi+>, |+0>} .
+// |00> on a, c, identity on b: states 0 and 1 (b = |1> in state 1)
+search in TRIPLE with =>* such that not span[a, c]{|11>} and span[a, c]{|00>, |++>} .
+
+set backend dw .
+
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+search in ONE with =>* such that P(q, |0>) and P(q, |+>) .
+search in ONE with =>* such that P(q, |+>) and (P(q, |0>) or P(q, |->)) .
+search in ONE with =>* such that not (P(q, |0>) and P(q, |+>)) .
+search in ONE with =>* such that not P(q, |0>) or not P(q, |+>) .
+search in ONE with =>* such that not (P(q, |0>) or P(q, |+>)) .
+search in ONE with =>* such that not P(q, |0>) and not P(q, |+>) .
+search in BELL with =>* such that span[a, b]{|00>, |11>} and span[a, b]{|phi+>, |+0>} .
+search in BELL with =>* such that not span[a, b]{|11>} and span[a, b]{|00>, |++>} .
+search in BELL with =>* such that not span[a, b]{|11>} and not span[a, b]{|1->} .
+search in BELL with =>* such that not span[a, b]{|00>} or not span[a, b]{|0+>} .
+search in BELL with =>* such that span[a, b]{|00> + |11>} or P(b, |+>) .
+search in TRIPLE with =>* such that span[a, c]{|00>, |11>} and span[a, c]{|phi+>, |+0>} .
+search in TRIPLE with =>* such that not span[a, c]{|11>} and span[a, c]{|00>, |++>} .
+
+quit .

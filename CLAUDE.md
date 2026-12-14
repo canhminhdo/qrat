@@ -53,9 +53,12 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in three 
   (gate, loop, conditional, `skip`, `atomic`) whose ten states were derived by hand, and `repeated-gate`
   (`H[q]; H[q]; H[q];`: one shared statement node at three locations), `basis-order` (`show prob|amp`
   with non-palindromic basis strings under both backends), and `quantum-logic` (`not`/`and`/`or` as
-  orthocomplement/intersection/span under both backends, incl. the non-commuting error path), and `span`
+  orthocomplement/intersection/span under both backends), `span`
   (`span[...]{...}` subspaces: exact coefficients, dependent spanning sets, bit order, non-adjacent qubits, the
-  parse-time errors, and the decimal-coefficient error under `dw`).
+  parse-time errors, and the decimal-coefficient error under `dw`), `noncommuting` (`and`/`or` of
+  non-commuting subspaces under both backends, covering every RANGE/KERNEL combination, De Morgan and a
+  failure of distributivity), and `near-dependent` (spanning sets and joins with directions 1e-9 apart, a ket
+  of length 1e-12 and a zero ket, under both backends; `mqt` must give the same states as `dw`).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -234,16 +237,24 @@ end
   literals are exact (`NumType::RATIONAL` keeps numerator/denominator); decimals are rejected under `dw`.
   Width, duplicate and undefined qubits and unknown coefficient names are parse errors. Note `-1` lexes as one
   number, so write `|0> - 1 . |1>` with spaces. Each backend's `projSpan()` evaluates the kets, orthogonalizes
-  them (unnormalized Gram–Schmidt, exact over Q[ω]) and lifts `Σ|b⟩⟨b|/⟨b|b⟩` to a DD (templates in
-  `include/dd/SubspaceAlgebra.hpp`; the local matrix is dense, 4^k entries).
+  them (`pivotedBasis`: Gram–Schmidt that always continues with the largest remaining residual, exact over
+  Q[ω]; under `mqt` the kets are first scaled to unit length, the tolerance is absolute (1e-10) and each basis
+  vector is orthogonalized twice) and lifts `Σ|b⟩⟨b|/⟨b|b⟩` to a DD (templates in
+  `include/dd/SubspaceAlgebra.hpp`; the local matrix is dense, 4^k entries). The meet/join code below uses
+  the same `pivotedBasis`.
 - `and`, `or`, `not` follow **quantum logic** (Birkhoff–von Neumann): a property denotes a closed subspace and a
   state satisfies it iff it lies in that subspace. `not` is the orthocomplement, `and` the intersection, `or` the
   span of the union — so `P(q, |0>) or P(q, |1>)` holds in every state, `not P(q, |0>)` means "in span{|1>}"
   (not "anything but |0>"), and distributivity fails. `SimulationBase::compile()` turns each formula once into
   one projector (memoized per hash-consed node): `not A` → `I − P_A`; `and`/`or` → `P_A P_B` /
   `P_A + P_B − P_A P_B`, valid only when the operands commute (disjoint qubits, both diagonal, or `P_A P_B`
-  Hermitian). Non-commuting operands (e.g. `P(q, |0>) or P(q, |+>)`) are rejected with a red error for now;
-  the planned general path is Zassenhaus (exact) / the sine method (MQT). `test()` is then one DD multiply.
+  Hermitian). Otherwise (e.g. `P(q, |0>) or P(q, |+>)`) the backend's `projGeneral()` works on the local space
+  of the union support (`readLocal()` reads both projectors as dense 2^k × 2^k matrices, `liftLocal()` lifts the
+  result back): each operand is stored by the smaller of its range and its orthocomplement (RANGE/KERNEL), the
+  meet is computed by Zassenhaus (exact) or the sine method with a one-sided Jacobi SVD (MQT, tolerance 1e-10),
+  and a join is the dual meet `(A^⊥ ∧ B^⊥)^⊥`, which only flips the forms (`meetOrJoinLocal()` in
+  `include/dd/SubspaceAlgebra.hpp`). Supports over `subspace::maxDenseSupport` = 10 qubits are rejected with a
+  red error. `test()` is then one DD multiply.
   The command echo (`OpExpNode::info()`) prints the parentheses the formula tree needs.
 
 **Commands** (REPL / script-level, drive the `Interpreter`): `load <file> .`, `search [bound{, depth}] in <Prog>

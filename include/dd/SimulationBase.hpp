@@ -90,6 +90,9 @@ protected:
     // projector onto span[...]{...}, tensored with the identity on the other qubits
     virtual QOperator projSpan(SpanExpNode *spanNode) = 0;
 
+    // projector onto the meet (and) or join (or) of two projectors that act only on support
+    virtual QOperator projGeneral(const QOperator &a, const QOperator &b, const std::vector<int> &support, bool meet) = 0;
+
     virtual QOperator projIdentity() = 0;
 
     virtual QOperator projZero() = 0;

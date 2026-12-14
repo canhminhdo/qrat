@@ -14,7 +14,9 @@
 #include "dd/Package_fwd.hpp"
 #include "dd/SimulationBase.hpp"
 #include "ir/QuantumComputation.hpp"
+#include <complex>
 #include <unordered_map>
+#include <vector>
 
 using qc::Control;
 using qc::Controls;
@@ -130,6 +132,8 @@ protected:
 
     QOperator projSpan(SpanExpNode *spanNode) override;
 
+    QOperator projGeneral(const QOperator &a, const QOperator &b, const std::vector<int> &support, bool meet) override;
+
     QOperator projIdentity() override;
 
     QOperator projZero() override;
@@ -150,6 +154,15 @@ protected:
 
 private:
     void ensureProjector(PropExpNode *propNode);
+
+    // dense local operator on the listed qubits, tensored with the identity on the others
+    qc::MatrixDD liftLocal(const std::vector<std::size_t> &qubits, const std::vector<std::complex<double>> &mat);
+
+    // local matrix of an operator that acts as the identity outside qubits
+    std::vector<std::complex<double>> readLocal(const qc::MatrixDD &op, const std::vector<std::size_t> &qubits);
+
+    // entry (row, col) of op by basis index
+    std::complex<double> matrixEntryByIndex(const qc::MatrixDD &op, std::size_t row, std::size_t col) const;
 
     // mqt dd package
     using DDPackage = typename dd::Package<DDSimulationPackageConfig>;

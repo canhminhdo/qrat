@@ -224,8 +224,8 @@ DwSimulation::mEdge DwSimulation::buildProjectorOne(PropExpNode *propNode) {
         std::vector<bool> bits0(nqubits, false);
         std::vector<bool> bits1(nqubits, false);
         bits1[initQubit] = true;
-        auto a = dd->amplitude(init, bits0);
-        auto b = dd->amplitude(init, bits1);
+        auto a = dd->vectorEntry(init, bits0);
+        auto b = dd->vectorEntry(init, bits1);
         return dd->makeSingleQubitGateDD(target, {a * a.conjugate(), a * b.conjugate(),
                                                    b * a.conjugate(), b * b.conjugate()});
     }
@@ -274,7 +274,7 @@ QOperator DwSimulation::projAtom(PropExpNode *propNode) {
     return projectorMap[propNode];
 }
 
-QOperator DwSimulation::projSpan(SpanExpNode *spanNode) {
+DwSimulation::mEdge DwSimulation::liftLocal(const std::vector<std::size_t> &qubits, const std::vector<Dw> &mat) {
     struct Ops {
         dd::exact::DwPackage &pkg;
         mEdge zero() { return mEdge::zero(); }
@@ -291,11 +291,44 @@ QOperator DwSimulation::projSpan(SpanExpNode *spanNode) {
         mEdge multiply(const mEdge &x, const mEdge &y) { return pkg.multiply(x, y); }
         mEdge add(const mEdge &x, const mEdge &y) { return pkg.add(x, y); }
     } ops{*dd};
+    return subspace::liftLocalOperator(qubits, mat, ops);
+}
+
+std::vector<DwSimulation::Dw> DwSimulation::readLocal(const mEdge &op, const std::vector<std::size_t> &qubits) {
+    // op = P (x) I with P on the listed qubits: P[r][c] is the entry of op at
+    // the global indices of r and c, every other qubit |0>
+    const std::size_t k = qubits.size();
+    const std::size_t d = std::size_t{1} << k;
+    // index[a]: global basis index of local index a (qubits[0] = most significant bit)
+    std::vector<std::size_t> index(d, 0);
+    for (std::size_t a = 0; a < d; a++) {
+        for (std::size_t j = 0; j < k; j++) {
+            if (((a >> (k - 1 - j)) & 1U) != 0U) {
+                index[a] |= std::size_t{1} << qubits[j];
+            }
+        }
+    }
+    std::vector<Dw> mat(d * d);
+    for (std::size_t r = 0; r < d; r++) {
+        for (std::size_t c = 0; c < d; c++) {
+            mat[r * d + c] = dd->matrixEntryByIndex(op, index[r], index[c]);
+        }
+    }
+    return mat;
+}
+
+QOperator DwSimulation::projSpan(SpanExpNode *spanNode) {
     std::vector<std::size_t> qubits;
     for (auto *var: spanNode->getVars()) {
         qubits.push_back(getQubit(var));
     }
-    return subspace::liftLocalOperator(qubits, subspace::spanProjector<Dw>(spanNode), ops);
+    return liftLocal(qubits, subspace::spanProjector<Dw>(spanNode));
+}
+
+QOperator DwSimulation::projGeneral(const QOperator &a, const QOperator &b, const std::vector<int> &support, bool meet) {
+    const std::vector<std::size_t> qubits(support.begin(), support.end());
+    const std::size_t d = std::size_t{1} << qubits.size();
+    return liftLocal(qubits, subspace::meetOrJoinLocal(readLocal(a.exact(), qubits), readLocal(b.exact(), qubits), d, meet));
 }
 
 QOperator DwSimulation::projIdentity() {
@@ -366,7 +399,7 @@ std::string DwSimulation::basisProb(const QState &v, const std::string &basis) c
     } catch (const std::exception &e) {
         return e.what();
     }
-    auto amp = dd->amplitude(v.exact(), bits);
+    auto amp = dd->vectorEntry(v.exact(), bits);
     auto norm = dd->innerProduct(v.exact(), v.exact());
     auto p = amp.normSquared() * norm.inverse();
     std::ostringstream os;
@@ -381,7 +414,7 @@ std::string DwSimulation::basisAmplitude(const QState &v, const std::string &bas
     } catch (const std::exception &e) {
         return e.what();
     }
-    auto amp = dd->amplitude(v.exact(), bits);
+    auto amp = dd->vectorEntry(v.exact(), bits);
     auto norm = dd->innerProduct(v.exact(), v.exact());
     std::ostringstream os;
     os << amp.toString() << " (of unnormalized state; squared norm = " << norm.toString() << ")";

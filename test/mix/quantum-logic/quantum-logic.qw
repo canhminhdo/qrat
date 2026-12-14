@@ -22,7 +22,7 @@ search in ONE with =>* such that P(q, |+>) and (P(q, |0>) or P(q, |1>)) .
 // complement laws: nothing, then everything
 search in ONE with =>* such that P(q, |0>) and not P(q, |0>) .
 search in ONE with =>* such that P(q, |0>) or not P(q, |0>) .
-// non-commuting operands are rejected with an error for now
+// non-commuting operands: span{|0>, |+>} is the whole space, states 0 and 1
 search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
 
 // BELL reaches |00> (state 0), |+0> (state 1) and |phi+> (state 2).

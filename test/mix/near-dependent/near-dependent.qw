@@ -1,0 +1,38 @@
+// Spanning sets and joins with directions 1e-9 apart, a ket of length 1e-12
+// and a zero ket. Under mqt, rounding must neither add a spurious basis vector
+// nor leave a join short of the identity, a short ket still spans its line,
+// and a zero ket spans nothing. Every answer below was derived by hand; both
+// backends must agree.
+
+set show timing off .
+
+// ONE reaches |0> (state 0), |+> (state 1) and |-> (state 2).
+prog ONE is
+var q : qubit;
+init
+    q := |0>;
+begin
+    H[q];
+    Z[q];
+end
+
+// the second ket lies 1e-9 from the first and |1> completes the space: states 0, 1 and 2
+search in ONE with =>* such that span[q]{|0> + omega . |1>, |0> + (omega + 1/1000000000) . |1>, |1>} .
+// two lines 1e-9 apart span the whole space: states 0, 1 and 2
+search in ONE with =>* such that P(q, |+>) or span[q]{|+> + 1/1000000000 . |->} .
+// ... and meet only in 0: no solution
+search in ONE with =>* such that P(q, |+>) and span[q]{|+> + 1/1000000000 . |->} .
+// a ket of length 1e-12 still spans its line: state 0
+search in ONE with =>* such that span[q]{1/1000000000000 . |0>} .
+// a zero ket spans nothing and must not hide the ket after it: state 2
+search in ONE with =>* such that span[q]{|0> - |0>, |->} .
+
+set backend dw .
+
+search in ONE with =>* such that span[q]{|0> + omega . |1>, |0> + (omega + 1/1000000000) . |1>, |1>} .
+search in ONE with =>* such that P(q, |+>) or span[q]{|+> + 1/1000000000 . |->} .
+search in ONE with =>* such that P(q, |+>) and span[q]{|+> + 1/1000000000 . |->} .
+search in ONE with =>* such that span[q]{1/1000000000000 . |0>} .
+search in ONE with =>* such that span[q]{|0> - |0>, |->} .
+
+quit .

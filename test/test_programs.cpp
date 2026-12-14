@@ -116,3 +116,11 @@ TEST(ProgTest, quantumLogicProg) {
 TEST(ProgTest, spanProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/span"), 0);
 }
+
+TEST(ProgTest, noncommutingProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/noncommuting"), 0);
+}
+
+TEST(ProgTest, nearDependentProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/near-dependent"), 0);
+}

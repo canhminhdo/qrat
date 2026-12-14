@@ -1,0 +1,145 @@
+Show timing is off.
+==========================================
+prog ONE
+==========================================
+search in ONE with =>* such that span[q]{|0> + omega . |1>, |0> + (omega + 1/1000000000) . |1>, |1>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |+>) or span[q]{|+> + 1/1000000000 . |->} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |+>) and span[q]{|+> + 1/1000000000 . |->} .
+
+No solution.
+states: 3
+==========================================
+search in ONE with =>* such that span[q]{1/1000000000000 . |0>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that span[q]{|0> - |0>, |->} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 3
+Simulation backend is set to exact.
+==========================================
+search in ONE with =>* such that span[q]{|0> + omega . |1>, |0> + (omega + 1/1000000000) . |1>, |1>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |+>) or span[q]{|+> + 1/1000000000 . |->} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 3 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that P(q, |+>) and span[q]{|+> + 1/1000000000 . |->} .
+
+No solution.
+states: 3
+==========================================
+search in ONE with =>* such that span[q]{1/1000000000000 . |0>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 3
+==========================================
+search in ONE with =>* such that span[q]{|0> - |0>, |->} .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+Bye.

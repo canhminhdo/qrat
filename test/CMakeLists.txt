@@ -23,3 +23,8 @@ package_add_tests(
     ${PROJECT_NAME}_test ""
     test_programs.cpp
 )
+# unit tests of the dense subspace algebra behind span[...] and quantum-logic and / or
+package_add_tests(
+    ${PROJECT_NAME}_subspace_test Parser
+    test_subspace.cpp
+)

@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 // Dense linear algebra on the local space of a span[...] property, shared by
@@ -30,9 +31,22 @@ namespace subspace {
     template<class T>
     struct ScalarTraits;
 
+    // Largest support (in qubits) on which 'and' / 'or' of non-commuting
+    // subspaces is computed; the local matrices have 4^k entries.
+    constexpr std::size_t maxDenseSupport = 10;
+
     template<>
     struct ScalarTraits<std::complex<double>> {
         using T = std::complex<double>;
+
+        static constexpr bool exact = false;
+
+        // singular values (sines of principal angles) and vector norms at or
+        // below this count as zero
+        static constexpr double tolerance = 1e-10;
+
+        // a squared norm that is not rounding noise
+        static bool significant(const T &norm2) { return norm2.real() > tolerance * tolerance; }
 
         static T fromRational(long num, long den) { return {static_cast<double>(num) / static_cast<double>(den), 0.0}; }
 
@@ -55,16 +69,15 @@ namespace subspace {
         static bool isZero(const T &x) { return x == T{0.0, 0.0}; }
 
         static T divide(const T &a, const T &b) { return a / b; }
-
-        // residual of Gram-Schmidt, relative to the vector it came from
-        static bool negligible(const T &residualNorm2, const T &originalNorm2) {
-            return residualNorm2.real() <= 1e-20 * originalNorm2.real();
-        }
     };
 
     template<>
     struct ScalarTraits<dd::exact::Dw> {
         using T = dd::exact::Dw;
+
+        static constexpr bool exact = true;
+
+        static bool significant(const T &norm2) { return !norm2.isZero(); }
 
         static T fromRational(long num, long den) { return T{num} * T{den}.inverse(); }
 
@@ -92,8 +105,6 @@ namespace subspace {
         static bool isZero(const T &x) { return x.isZero(); }
 
         static T divide(const T &a, const T &b) { return a * b.inverse(); }
-
-        static bool negligible(const T &residualNorm2, const T & /*originalNorm2*/) { return residualNorm2.isZero(); }
     };
 
     template<class T>
@@ -218,28 +229,64 @@ namespace subspace {
         return r;
     }
 
-    // Unnormalized (modified) Gram-Schmidt: an orthogonal basis of span(vs),
-    // dropping vectors that depend on earlier ones. Only field operations, so
-    // it is exact over Q[omega].
+    // Rank-revealing Gram-Schmidt: an orthogonal basis of span(rest) that
+    // always continues with the remaining vector of largest residual (any
+    // nonzero one when exact), so rounding noise is what is left over and
+    // dropped. Exact results use field operations only, over Q[omega]. In
+    // floating point the tolerance is absolute, so the inputs must be at unit
+    // scale (projector columns, normalized vectors); the results are
+    // normalized, and each is orthogonalized twice.
     template<class T>
-    std::vector<std::vector<T>> orthogonalBasis(const std::vector<std::vector<T>> &vs) {
+    std::vector<std::vector<T>> pivotedBasis(std::vector<std::vector<T>> rest) {
         using Tr = ScalarTraits<T>;
         std::vector<std::vector<T>> basis;
-        std::vector<T> norms;// <b|b> of each basis vector
-        for (const auto &v: vs) {
-            auto b = v;
-            for (std::size_t j = 0; j < basis.size(); j++) {
-                const T c = Tr::divide(inner(basis[j], b), norms[j]);
-                for (std::size_t i = 0; i < b.size(); i++) {
-                    b[i] = b[i] - c * basis[j][i];
+        while (!rest.empty()) {
+            std::size_t best = rest.size();
+            T bestNorm{};
+            for (std::size_t i = 0; i < rest.size(); i++) {
+                const T norm = inner(rest[i], rest[i]);
+                if constexpr (Tr::exact) {
+                    if (!Tr::isZero(norm)) {
+                        best = i;
+                        bestNorm = norm;
+                        break;
+                    }
+                } else {
+                    if (best == rest.size() || norm.real() > bestNorm.real()) {
+                        best = i;
+                        bestNorm = norm;
+                    }
                 }
             }
-            const T norm = inner(b, b);
-            if (Tr::isZero(norm) || Tr::negligible(norm, inner(v, v))) {
-                continue;
+            if (best == rest.size() || !Tr::significant(bestNorm)) {
+                break;
+            }
+            auto b = std::move(rest[best]);
+            rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(best));
+            if constexpr (!Tr::exact) {
+                for (const auto &q: basis) {
+                    const T c = inner(q, b);
+                    for (std::size_t i = 0; i < b.size(); i++) {
+                        b[i] = b[i] - c * q[i];
+                    }
+                }
+                bestNorm = inner(b, b);
+                if (!Tr::significant(bestNorm)) {
+                    continue;// its residual was rounding error after all
+                }
+                const double scale = 1.0 / std::sqrt(bestNorm.real());
+                for (auto &x: b) {
+                    x *= scale;
+                }
+                bestNorm = 1.0;
+            }
+            for (auto &v: rest) {
+                const T c = Tr::divide(inner(b, v), bestNorm);
+                for (std::size_t i = 0; i < v.size(); i++) {
+                    v[i] = v[i] - c * b[i];
+                }
             }
             basis.push_back(std::move(b));
-            norms.push_back(norm);
         }
         return basis;
     }
@@ -267,12 +314,346 @@ namespace subspace {
     // local projector of span[...]{...} on its listed qubits
     template<class T>
     std::vector<T> spanProjector(SpanExpNode *span) {
+        using Tr = ScalarTraits<T>;
         const std::size_t d = std::size_t{1} << span->getVars().size();
         std::vector<std::vector<T>> vs;
         for (auto *ket: span->getKets()) {
-            vs.push_back(evalKet<T>(ket));
+            auto v = evalKet<T>(ket);
+            if constexpr (!Tr::exact) {
+                const T norm = inner(v, v);
+                if (Tr::isZero(norm)) {
+                    continue;
+                }
+                const double scale = 1.0 / std::sqrt(norm.real());
+                for (auto &x: v) {
+                    x *= scale;
+                }
+            }
+            vs.push_back(std::move(v));
         }
-        return projectorMatrix(orthogonalBasis(vs), d);
+        return projectorMatrix(pivotedBasis(std::move(vs)), d);
+    }
+
+    // ---- meet and join of closed subspaces on a local space ----
+
+    // A subspace stored by the smaller of its two descriptions: the span of
+    // vecs (RANGE), or the orthocomplement of that span (KERNEL). The vectors
+    // are pairwise orthogonal, and normalized in floating point.
+    template<class T>
+    struct LocalSubspace {
+        bool kernel{false};
+        std::vector<std::vector<T>> vecs;
+    };
+
+    // columns of a row-major d x d matrix
+    template<class T>
+    std::vector<std::vector<T>> columnsOf(const std::vector<T> &m, std::size_t d) {
+        std::vector<std::vector<T>> cols(d, std::vector<T>(d));
+        for (std::size_t r = 0; r < d; r++) {
+            for (std::size_t c = 0; c < d; c++) {
+                cols[c][r] = m[r * d + c];
+            }
+        }
+        return cols;
+    }
+
+    // I - m for a row-major d x d matrix
+    template<class T>
+    std::vector<T> identityMinus(const std::vector<T> &m, std::size_t d) {
+        const T one = ScalarTraits<T>::fromRational(1, 1);
+        std::vector<T> r(d * d);
+        for (std::size_t i = 0; i < d * d; i++) {
+            r[i] = (i % (d + 1) == 0 ? one : T{}) - m[i];
+        }
+        return r;
+    }
+
+    // the subspace a local projector projects onto, in its smaller form
+    template<class T>
+    LocalSubspace<T> subspaceOf(const std::vector<T> &p, std::size_t d) {
+        auto range = pivotedBasis(columnsOf(p, d));
+        if (2 * range.size() <= d) {
+            return {false, std::move(range)};
+        }
+        return {true, pivotedBasis(columnsOf(identityMinus(p, d), d))};
+    }
+
+    template<class T>
+    std::vector<T> projectorOf(const LocalSubspace<T> &s, std::size_t d) {
+        auto p = projectorMatrix(s.vecs, d);
+        return s.kernel ? identityMinus(p, d) : p;
+    }
+
+    // sum_i coeffs[i] * vs[i]
+    template<class T>
+    std::vector<T> combine(const std::vector<std::vector<T>> &vs, const std::vector<T> &coeffs, std::size_t d) {
+        std::vector<T> r(d);
+        for (std::size_t i = 0; i < vs.size(); i++) {
+            if (ScalarTraits<T>::isZero(coeffs[i])) {
+                continue;
+            }
+            for (std::size_t j = 0; j < d; j++) {
+                r[j] = r[j] + coeffs[i] * vs[i][j];
+            }
+        }
+        return r;
+    }
+
+    // Null space of the m x n matrix given by its rows, by reduced row
+    // echelon form; exact field arithmetic only.
+    template<class T>
+    std::vector<std::vector<T>> exactNullSpace(std::vector<std::vector<T>> rows, std::size_t n) {
+        using Tr = ScalarTraits<T>;
+        const T one = Tr::fromRational(1, 1);
+        std::vector<std::size_t> pivotCols;
+        std::size_t r = 0;
+        for (std::size_t c = 0; c < n && r < rows.size(); c++) {
+            std::size_t p = r;
+            while (p < rows.size() && Tr::isZero(rows[p][c])) {
+                p++;
+            }
+            if (p == rows.size()) {
+                continue;
+            }
+            std::swap(rows[r], rows[p]);
+            const T inv = Tr::divide(one, rows[r][c]);
+            for (auto &x: rows[r]) {
+                x = x * inv;
+            }
+            for (std::size_t i = 0; i < rows.size(); i++) {
+                if (i == r || Tr::isZero(rows[i][c])) {
+                    continue;
+                }
+                const T f = rows[i][c];
+                for (std::size_t j = 0; j < n; j++) {
+                    rows[i][j] = rows[i][j] - f * rows[r][j];
+                }
+            }
+            pivotCols.push_back(c);
+            r++;
+        }
+        std::vector<std::vector<T>> nulls;
+        for (std::size_t f = 0, k = 0; f < n; f++) {
+            if (k < pivotCols.size() && pivotCols[k] == f) {
+                k++;
+                continue;
+            }
+            std::vector<T> x(n);
+            x[f] = one;
+            for (std::size_t i = 0; i < pivotCols.size(); i++) {
+                x[pivotCols[i]] = T{} - rows[i][f];
+            }
+            nulls.push_back(std::move(x));
+        }
+        return nulls;
+    }
+
+    // One-sided Jacobi SVD (Hestenes): rotates the columns of w until they are
+    // pairwise orthogonal, applying the same rotations to v (starting from I),
+    // so that w_final = w_initial * v. The singular values are the final
+    // column norms.
+    inline void jacobiSvd(std::vector<std::vector<std::complex<double>>> &w,
+                          std::vector<std::vector<std::complex<double>>> &v) {
+        using C = std::complex<double>;
+        const std::size_t m = w.size();
+        v.assign(m, std::vector<C>(m));
+        for (std::size_t i = 0; i < m; i++) {
+            v[i][i] = 1.0;
+        }
+        auto rotate = [](std::vector<C> &xp, std::vector<C> &xq, double c, double s, C phase) {
+            for (std::size_t i = 0; i < xp.size(); i++) {
+                const C a = xp[i];
+                const C b = std::conj(phase) * xq[i];
+                xp[i] = c * a - s * b;
+                xq[i] = s * a + c * b;
+            }
+        };
+        for (int sweep = 0; sweep < 100; sweep++) {
+            bool rotated = false;
+            for (std::size_t p = 0; p < m; p++) {
+                for (std::size_t q = p + 1; q < m; q++) {
+                    const double alpha = inner(w[p], w[p]).real();
+                    const double beta = inner(w[q], w[q]).real();
+                    const C gamma = inner(w[p], w[q]);
+                    const double g = std::abs(gamma);
+                    if (g == 0.0 || g <= 1e-15 * std::sqrt(alpha * beta)) {
+                        continue;
+                    }
+                    rotated = true;
+                    // with x_q multiplied by conj(phase), <x_p|x_q> = g is real
+                    const C phase = gamma / g;
+                    const double zeta = (beta - alpha) / (2.0 * g);
+                    const double t = (zeta >= 0.0 ? 1.0 : -1.0) / (std::abs(zeta) + std::sqrt(1.0 + zeta * zeta));
+                    const double c = 1.0 / std::sqrt(1.0 + t * t);
+                    const double s = c * t;
+                    rotate(w[p], w[q], c, s, phase);
+                    rotate(v[p], v[q], c, s, phase);
+                }
+            }
+            if (!rotated) {
+                break;
+            }
+        }
+    }
+
+    // Coefficient vectors n with sum_i n_i cols[i] = 0, where cols are the
+    // columns of a matrix with `n` columns.
+    template<class T>
+    std::vector<std::vector<T>> nullSpaceOfColumns(const std::vector<std::vector<T>> &cols) {
+        if constexpr (ScalarTraits<T>::exact) {
+            const std::size_t m = cols.empty() ? 0 : cols[0].size();
+            std::vector<std::vector<T>> rows(m, std::vector<T>(cols.size()));
+            for (std::size_t j = 0; j < cols.size(); j++) {
+                for (std::size_t i = 0; i < m; i++) {
+                    rows[i][j] = cols[j][i];
+                }
+            }
+            return exactNullSpace(rows, cols.size());
+        } else {
+            auto w = cols;
+            std::vector<std::vector<T>> v;
+            jacobiSvd(w, v);
+            std::vector<std::vector<T>> nulls;
+            for (std::size_t j = 0; j < w.size(); j++) {
+                if (std::sqrt(inner(w[j], w[j]).real()) <= ScalarTraits<T>::tolerance) {
+                    nulls.push_back(v[j]);
+                }
+            }
+            return nulls;
+        }
+    }
+
+    // A ∩ B for subspaces given by spanning sets, by Zassenhaus' algorithm:
+    // row-reduce [a | a] and [b | 0] on the left half; the right halves of
+    // the rows whose left half vanished span A ∩ B. Field operations only.
+    template<class T>
+    std::vector<std::vector<T>> zassenhausMeet(const std::vector<std::vector<T>> &as,
+                                               const std::vector<std::vector<T>> &bs, std::size_t d) {
+        using Tr = ScalarTraits<T>;
+        std::vector<std::vector<T>> rows;
+        for (const auto &a: as) {
+            auto row = a;
+            row.insert(row.end(), a.begin(), a.end());
+            rows.push_back(std::move(row));
+        }
+        for (const auto &b: bs) {
+            auto row = b;
+            row.resize(2 * d);
+            rows.push_back(std::move(row));
+        }
+        std::size_t r = 0;
+        for (std::size_t c = 0; c < d && r < rows.size(); c++) {
+            std::size_t p = r;
+            while (p < rows.size() && Tr::isZero(rows[p][c])) {
+                p++;
+            }
+            if (p == rows.size()) {
+                continue;
+            }
+            std::swap(rows[r], rows[p]);
+            for (std::size_t i = r + 1; i < rows.size(); i++) {
+                if (Tr::isZero(rows[i][c])) {
+                    continue;
+                }
+                const T f = Tr::divide(rows[i][c], rows[r][c]);
+                for (std::size_t j = c; j < 2 * d; j++) {
+                    rows[i][j] = rows[i][j] - f * rows[r][j];
+                }
+            }
+            r++;
+        }
+        std::vector<std::vector<T>> meet;
+        for (std::size_t i = r; i < rows.size(); i++) {
+            meet.emplace_back(rows[i].begin() + static_cast<std::ptrdiff_t>(d), rows[i].end());
+        }
+        return pivotedBasis(std::move(meet));
+    }
+
+    // A ∩ B for orthonormal bases qa, qb, by the sine method: the singular
+    // values of R = qb - qa (qa^† qb) are the sines of the principal angles
+    // between A and B, and the right singular vectors with sine 0 give
+    // A ∩ B = span{qb v}. Sines, unlike cosines, keep tiny angles apart.
+    inline std::vector<std::vector<std::complex<double>>> sineMeet(const std::vector<std::vector<std::complex<double>>> &qa,
+                                                                   const std::vector<std::vector<std::complex<double>>> &qb,
+                                                                   std::size_t d) {
+        using C = std::complex<double>;
+        auto r = qb;
+        for (auto &col: r) {
+            for (const auto &a: qa) {
+                const C c = inner(a, col);
+                for (std::size_t i = 0; i < d; i++) {
+                    col[i] -= c * a[i];
+                }
+            }
+        }
+        std::vector<std::vector<C>> v;
+        jacobiSvd(r, v);
+        std::vector<std::vector<C>> meet;
+        for (std::size_t j = 0; j < r.size(); j++) {
+            if (std::sqrt(inner(r[j], r[j]).real()) <= ScalarTraits<C>::tolerance) {
+                meet.push_back(combine(qb, v[j], d));
+            }
+        }
+        return pivotedBasis(std::move(meet));
+    }
+
+    // A ∩ B with A = span(qa) and B = span(kb)^⊥: x = qa n with kb^† qa n = 0
+    template<class T>
+    std::vector<std::vector<T>> rangeMeetKernel(const std::vector<std::vector<T>> &qa,
+                                                const std::vector<std::vector<T>> &kb, std::size_t d) {
+        std::vector<std::vector<T>> cols;// column i is kb^† qa_i
+        for (const auto &a: qa) {
+            std::vector<T> col;
+            for (const auto &k: kb) {
+                col.push_back(inner(k, a));
+            }
+            cols.push_back(std::move(col));
+        }
+        std::vector<std::vector<T>> meet;
+        for (const auto &n: nullSpaceOfColumns(cols)) {
+            meet.push_back(combine(qa, n, d));
+        }
+        return pivotedBasis(std::move(meet));
+    }
+
+    // A ∩ B, working only on the stored (smaller) side of each operand
+    template<class T>
+    LocalSubspace<T> meetLocal(LocalSubspace<T> a, LocalSubspace<T> b, std::size_t d) {
+        if (!a.kernel && !b.kernel) {
+            if constexpr (ScalarTraits<T>::exact) {
+                return {false, zassenhausMeet(a.vecs, b.vecs, d)};
+            } else {
+                return {false, sineMeet(a.vecs, b.vecs, d)};
+            }
+        }
+        if (a.kernel && b.kernel) {
+            // (A^⊥ + B^⊥)^⊥
+            auto all = a.vecs;
+            all.insert(all.end(), b.vecs.begin(), b.vecs.end());
+            return {true, pivotedBasis(std::move(all))};
+        }
+        if (a.kernel) {
+            std::swap(a, b);
+        }
+        return {false, rangeMeetKernel(a.vecs, b.vecs, d)};
+    }
+
+    // Projector onto the meet (A ∩ B) or join (A + B) of the subspaces of two
+    // local d x d projectors. The join is the dual meet
+    // (A^⊥ ∩ B^⊥)^⊥, and taking ^⊥ only flips RANGE / KERNEL.
+    template<class T>
+    std::vector<T> meetOrJoinLocal(const std::vector<T> &pa, const std::vector<T> &pb, std::size_t d, bool meet) {
+        auto a = subspaceOf(pa, d);
+        auto b = subspaceOf(pb, d);
+        if (!meet) {
+            a.kernel = !a.kernel;
+            b.kernel = !b.kernel;
+        }
+        auto result = meetLocal(std::move(a), std::move(b), d);
+        if (!meet) {
+            result.kernel = !result.kernel;
+        }
+        return projectorOf(result, d);
     }
 
     // Lifts a dense local operator on the listed DD qubits to a DD on all

@@ -66,8 +66,22 @@ quantum state:
 
 No more solutions.
 states: 2
-[31mError: 'or' of non-commuting subspaces is not supported yet (e.g. P(q, |0>) or P(q, |+>))[0m
-[31mError: no simulation available[0m
+==========================================
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 2
 ==========================================
 prog BELL
 ==========================================
@@ -166,8 +180,22 @@ quantum state:
 
 No more solutions.
 states: 2
-[31mError: 'or' of non-commuting subspaces is not supported yet (e.g. P(q, |0>) or P(q, |+>))[0m
-[31mError: no simulation available[0m
+==========================================
+search in ONE with =>* such that P(q, |0>) or P(q, |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 2
 ==========================================
 search in BELL with =>* such that P(a, b, |phi+>) or P(a, b, |phi->) .
 
