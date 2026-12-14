@@ -1,0 +1,152 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog COEF
+==========================================
+prog NESTED
+==========================================
+prog SCALED
+==========================================
+prog COPY
+==========================================
+prog ZERO
+==========================================
+prog DEC
+[31mError: The initial value of q is on 2 qubits; an initializer sets one qubit at line 72[0m
+[31mError: The initial value of q is on 2 qubits; an initializer sets one qubit at line 80[0m
+[31mError: The initial value of q adds kets on different numbers of qubits at line 88[0m
+[31mError: Unknown coefficient x (use i, omega or sqrt2) at line 96[0m
+[31mError: syntax error, unexpected KW_KET_RANDOM at line 104[0m
+==========================================
+search in COEF with =>* such that true .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (0.577,0.577)
+1: (0.577,0)
+[33mProbability of basis state |0> in state 0 is 0.666667[0m
+==========================================
+search in NESTED with =>* such that true .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (0.131,0.447)
+1: (0.763,0.447)
+[33mProbability of basis state |0> in state 0 is 0.217157[0m
+==========================================
+search in SCALED with =>* such that true .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+[33mProbability of basis state |0> in state 0 is 1[0m
+==========================================
+search in COPY with =>* such that P(r, init[q]) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+00: (0.5,0)
+01: (0.5,0)
+10: (0.5,0)
+11: (0.5,0)
+
+No more solutions.
+states: 2
+==========================================
+search in COPY with =>* such that P(q, init[q]) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (0.707,0)
+01: (0.707,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+00: (0.5,0)
+01: (0.5,0)
+10: (0.5,0)
+11: (0.5,0)
+
+No more solutions.
+states: 2
+[31mError: the initial value of a qubit is the zero ket[0m
+[31mError: no simulation available[0m
+==========================================
+search in DEC with =>* such that true .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1,0)
+Simulation backend is set to exact.
+==========================================
+search in COEF with =>* such that true .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+[33mProbability of basis state |0> in state 0 is (2 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 3) (approx. 0.666667)[0m
+[33mAmplitude of basis state |0> in state 0 is (1 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (of unnormalized state; squared norm = (3 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1))[0m
+==========================================
+search in NESTED with =>* such that true .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (-1 + 2*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+1: (1 + 2*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+[33mProbability of basis state |0> in state 0 is (5 + -2*w + 0*w^2 + 2*w^3) / (sqrt(2)^2 * 5) (approx. 0.217157)[0m
+==========================================
+search in SCALED with =>* such that true .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+[33mProbability of basis state |0> in state 0 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)[0m
+[33mAmplitude of basis state |0> in state 0 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (of unnormalized state; squared norm = (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^4 * 1))[0m
+==========================================
+search in COPY with =>* such that P(r, init[q]) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in COPY with =>* such that P(q, init[q]) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+
+No more solutions.
+states: 2
+[31mError: the initial value of a qubit is the zero ket[0m
+[31mError: no simulation available[0m
+[31mError: the exact backend cannot represent the decimal coefficient 0.5 exactly; write it as a fraction such as 1/2[0m
+[31mError: no simulation available[0m
+Bye.

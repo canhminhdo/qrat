@@ -57,8 +57,10 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in three 
   (`span[...]{...}` subspaces: exact coefficients, dependent spanning sets, bit order, non-adjacent qubits, the
   parse-time errors, and the decimal-coefficient error under `dw`), `noncommuting` (`and`/`or` of
   non-commuting subspaces under both backends, covering every RANGE/KERNEL combination, De Morgan and a
-  failure of distributivity), and `near-dependent` (spanning sets and joins with directions 1e-9 apart, a ket
-  of length 1e-12 and a zero ket, under both backends; `mqt` must give the same states as `dw`).
+  failure of distributivity), `near-dependent` (spanning sets and joins with directions 1e-9 apart, a ket
+  of length 1e-12 and a zero ket, under both backends; `mqt` must give the same states as `dw`), and `init-ket`
+  (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
+  the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -144,8 +146,9 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
      gates at construction by throwing, which `initDDSimulation()` catches. Post-measurement states stay
      **unnormalized** (1/√p is not exact); `measureWithProb` returns exact conditional probabilities ⟨Pv|Pv⟩/⟨v|v⟩,
      dividing by the input state's squared norm at every measurement so consecutive measurements stay correct.
-     `init[q]` projectors relocate the stored 1-qubit init state to the property's target qubit by rebuilding
-     |v⟩⟨v| from its two exact amplitudes.
+     Initial values are kept exactly as written, so they may be unnormalized too. `init[q]` projectors relocate
+     the stored 1-qubit init state to the property's target qubit by rebuilding |v⟩⟨v|/⟨v|v⟩ from its two exact
+     amplitudes.
 5. **Control-flow graph** (`include/core/ControlFlowGraph.hpp`, `src/core/ControlFlowGraph.cpp`) — built once per
    program by `SyntaxProg::addStmSeq()` and owned by the `SyntaxProg` (`getCfg()`). It is a
    `std::vector<Location>`; a location is identified by its index in that vector, and that integer is the
@@ -217,12 +220,15 @@ end
   parse time) since atomicity only makes sense for a straight-line sequence of unitaries.
 
 **Expressions:**
-- Qubit bases: `|0>`, `|1>`, `|+>`, `|->`, `random` (`KetExpNode`), optionally scaled by a coefficient expression:
-  `<expr> . <basis>` (`QubitExpNode`) — used in `init` assignments, e.g. `q0 := random;`, `q1 := |0>;`.
-  Bell states `|phi+>`, `|phi->`, `|psi+>`, `|psi->` are available for use in properties (see below).
+- Initial values (`init` assignments, one qubit each): `random` (`KetExpNode`), or a one-qubit ket written as
+  in a span (see `span` below), e.g. `q0 := random;`, `q1 := |0>;`, `q2 := (1 + i) . |0> + omega . |1>;`.
+  Both backends evaluate the ket with `subspace::initAmplitudes()`; `mqt` scales it to unit length, `dw` keeps
+  it exactly as written. A ket on another number of qubits or an unknown coefficient is a parse error; a zero
+  ket (and, under `dw`, a decimal coefficient) is rejected when the simulation is built. A qubit without an
+  initializer starts in `|0>`.
+- Qubit bases for properties: `|0>`, `|1>`, `|+>`, `|->` (`KetExpNode`). Bell states `|phi+>`, `|phi->`, `|psi+>`, `|psi->` are available for use in properties (see below).
   `M[q]` (`MeasExpNode`) is a measurement expression, valid only as one side of `M[q] = 0|1` in a `condStm`/`loopStm` guard.
-- Arithmetic over declared `const`s and numeric literals: `+ - * /`, unary `-`, parentheses (`OpExpNode`,
-  `ConstExpNode`, `NumExpNode`).
+- Constants can still be declared (`const`/`where`, `ConstExpNode`), but no expression refers to them yet.
 
 **Properties** (named via `prop`, or written inline for `search`/`psearch`/reused by `pcheck`):
 - `true` / `false` (`BoolExpNode`).

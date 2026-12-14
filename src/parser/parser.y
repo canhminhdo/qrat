@@ -47,9 +47,8 @@
 // for interpreter and programs
 SyntaxProg *currentSyntaxProg;
 
-// set when a span coefficient was rejected; the span reports it at its closing
-// brace, so error recovery skips to the end of the command
-static bool badSpanCoefficient = false;
+// set when a ket coefficient was invalid in the enclosing span or initializer
+static bool badKetCoefficient = false;
 extern DeclMode declFlag;
 
 // for lexer
@@ -133,11 +132,7 @@ extern std::vector<char *> pendingFiles;
 %nterm <type> typeName
 %nterm <gateInfo> operation operationWithParams
 %nterm <yyTokenList> varNameList
-/*
-%nterm <expr> expression number oneQubit basis measure condExp
-%nterm <stm> stm stmList unitaryStm condStm loopStm
-*/
-%nterm <expr> expression number oneQubit basis bellState measure condExp property basisProp
+%nterm <expr> number basis bellState measure condExp property basisProp initValue
 %nterm <expr> ketExp ketTerm ketAtom scalar scalarFactor
 %nterm <exprList> ketList
 %nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm
@@ -263,20 +258,40 @@ startInit   :   /* empty */
 initList    :   init
             |   initList init
             ;
-init    :   varName KW_ASSIGN expression expectedSemi
+
+init    :   varName KW_ASSIGN
                 {
-                    currentSyntaxProg->addInit($1, $3);
+                    badKetCoefficient = false;
+                }
+            initValue expectedSemi
+                {
+                    if (badKetCoefficient) {
+                        // already reported
+                        YYERROR;
+                    }
+                    if (auto *ket = dynamic_cast<KetExpNode *>($4); ket == nullptr || ket->getType() != KetType::KET_RANDOM) {
+                        const int width = SpanExpNode::ketWidth($4);
+                        if (width < 0) {
+                            yyerror(("The initial value of " + std::string($1.name()) + " adds kets on different numbers of qubits").c_str());
+                            YYERROR;
+                        }
+                        if (width != 1) {
+                            yyerror(("The initial value of " + std::string($1.name()) + " is on " + std::to_string(width) +
+                                     " qubits; an initializer sets one qubit").c_str());
+                            YYERROR;
+                        }
+                    }
+                    currentSyntaxProg->addInit($1, $4);
                 }
             ;
-oneQubit    :   expression '.' basis
+
+initValue   :   KW_KET_RANDOM
                     {
-                        $$ = currentSyntaxProg->makeNode(new QubitExpNode($1, $3));
+                        $$ = currentSyntaxProg->makeNode(new KetExpNode(KetType::KET_RANDOM));
                     }
-            |   basis
-                    {
-                        $$ = $1; // new QubitExpNode(nullptr, $1);
-                    }
+            |   ketExp
             ;
+
 basis   :   KW_KET_ZERO
                 {
                     $$ = currentSyntaxProg->makeNode(new KetExpNode(KetType::KET_ZERO));
@@ -314,48 +329,6 @@ bellState   :   KW_KET_PHI_PLUS
             |   KW_KET_PSI_MINUS
                     {
                         $$ = currentSyntaxProg->makeNode(new KetExpNode(KetType::KET_PSI_MINUS));
-                    }
-            ;
-
-expression  :   '(' expression ')'
-                    {
-                        $$ = $2;
-                    }
-            |   expression '+' expression
-                    {
-                        $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::ADD, $1, $3));
-                    }
-            |   expression '-' expression
-                    {
-                        $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::SUB, $1, $3));
-                    }
-            |   expression '*' expression
-                    {
-                        $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MUL, $1, $3));
-                    }
-            |   expression '/' expression
-                    {
-                        $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, $1, $3));
-                    }
-            |   '-' expression  %prec UMINUS
-                    {
-                        $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2));
-                    }
-            |   IDENTIFIER
-                    {
-                        if (!currentSyntaxProg->hasConstSymbol($1)) {
-                            yyerror((std::string($1.name()) + " is not declared as a constant").c_str());
-                            YYERROR;
-                        }
-                        $$ = currentSyntaxProg->makeNode(new ConstExpNode(currentSyntaxProg->lookup($1)));
-                    }
-            |   number
-                    {
-                        $$ = currentSyntaxProg->makeNode($1);
-                    }
-            |   oneQubit
-                    {
-                        $$ = $1;
                     }
             ;
 
@@ -806,7 +779,7 @@ property    :   '(' property ')'
                     }
             |   KW_SPAN
                     {
-                        badSpanCoefficient = false;
+                        badKetCoefficient = false;
                     }
                 '[' varNameList ']' '{' ketList '}'
                     {
@@ -836,7 +809,7 @@ property    :   '(' property ')'
                         std::vector<ExpNode *> kets = *$7;
                         delete $4;
                         delete $7;
-                        if (badSpanCoefficient) {
+                        if (badKetCoefficient) {
                             // already reported
                             YYERROR;
                         }
@@ -950,7 +923,7 @@ scalarFactor    :   number
                                 $$ = currentSyntaxProg->makeNode(new MathConstExpNode(type));
                             } else {
                                 yyerror(("Unknown coefficient " + std::string($1.name()) + " (use i, omega or sqrt2)").c_str());
-                                badSpanCoefficient = true;
+                                badKetCoefficient = true;
                                 $$ = currentSyntaxProg->makeNode(new NumExpNode(0, 1));
                             }
                         }

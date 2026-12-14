@@ -146,28 +146,13 @@ void DDSimulation::initQState() {
     std::vector<VarSymbol *> vars = prog->getVars();
     for (const auto &var: vars) {
         if (Node *node = var->getValue(); node != nullptr) {
-            if (auto *ketNode = dynamic_cast<KetExpNode *>(node); ketNode != nullptr) {
-                switch (ketNode->getType()) {
-                    case KetType::KET_ZERO:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<bool>{false});
-                        break;
-                    case KetType::KET_ONE:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<bool>{true});
-                        break;
-                    case KetType::KET_PLUS:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::plus});
-                        break;
-                    case KetType::KET_MINUS:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::minus});
-                        break;
-                    case KetType::KET_RANDOM:
-                        initStateMap[var->getName()] = generateRandomState();
-                        // if (initStateMap[var->getName()].p->ref == 0)
-                        //     dd->incRef(initStateMap[var->getName()]);
-                        break;
-                    default:
-                        throw std::runtime_error("Only support initialization with |0>, |1> or random state");
-                }
+            auto *ketNode = dynamic_cast<KetExpNode *>(node);
+            if (ketNode != nullptr && ketNode->getType() == KetType::KET_RANDOM) {
+                initStateMap[var->getName()] = generateRandomState();
+            } else {
+                // a one-qubit ket expression, scaled to unit length
+                const auto amps = subspace::initAmplitudes<std::complex<double>>(dynamic_cast<ExpNode *>(node));
+                initStateMap[var->getName()] = dd->makeStateFromVector(dd::CVec{amps[0], amps[1]});
             }
         } else {
             // not initialized, then set to |0> as default

@@ -74,26 +74,21 @@ void DwSimulation::initQState() {
     for (const auto &var: vars) {
         auto qubit = static_cast<std::size_t>(qVarMap[var->getName()]);
         if (Node *node = var->getValue(); node != nullptr) {
-            if (auto *ketNode = dynamic_cast<KetExpNode *>(node); ketNode != nullptr) {
-                switch (ketNode->getType()) {
-                    case KetType::KET_ZERO:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<bool>{false}, qubit);
-                        break;
-                    case KetType::KET_ONE:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<bool>{true}, qubit);
-                        break;
-                    case KetType::KET_PLUS:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<dd::exact::BasisState>{dd::exact::BasisState::Plus}, qubit);
-                        break;
-                    case KetType::KET_MINUS:
-                        initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<dd::exact::BasisState>{dd::exact::BasisState::Minus}, qubit);
-                        break;
-                    case KetType::KET_RANDOM:
-                        initStateMap[var->getName()] = dd->makeRandomSingleQubitState(mt, 10, qubit);
-                        break;
-                    default:
-                        throw std::runtime_error("Only support initialization with |0>, |1>, |+>, |->, or random state");
+            auto *ketNode = dynamic_cast<KetExpNode *>(node);
+            if (ketNode != nullptr && ketNode->getType() == KetType::KET_RANDOM) {
+                initStateMap[var->getName()] = dd->makeRandomSingleQubitState(mt, 10, qubit);
+            } else {
+                // a|0> + b|1> at this qubit, exactly as written (not normalized)
+                const auto amps = subspace::initAmplitudes<Dw>(dynamic_cast<ExpNode *>(node));
+                vEdge state = vEdge::zero();
+                for (std::size_t bit = 0; bit < 2; bit++) {
+                    if (amps[bit].isZero()) {
+                        continue;
+                    }
+                    const vEdge basis = dd->makeBasisState(1, std::vector<bool>{bit == 1}, qubit);
+                    state = dd->add(state, vEdge{basis.p, amps[bit] * basis.w});
                 }
+                initStateMap[var->getName()] = state;
             }
         } else {
             // not initialized, then set to |0> as default
@@ -218,7 +213,8 @@ DwSimulation::mEdge DwSimulation::buildProjectorOne(PropExpNode *propNode) {
         throw std::runtime_error("Only support initialization with |0>, |1>, |+>, |->, or initial state");
     }
     if (auto *initNode = dynamic_cast<InitExpNode *>(propNode->getExpr())) {
-        // |v><v| of the (exactly normalized) initial single-qubit state of the referenced variable
+        // |v><v| / <v|v> of the initial single-qubit state of the referenced
+        // variable, which is kept as written and so may be unnormalized
         const auto &init = initStateMap[initNode->getVar()->getName()];
         auto initQubit = static_cast<std::size_t>(qVarMap[initNode->getVar()->getName()]);
         std::vector<bool> bits0(nqubits, false);
@@ -226,8 +222,9 @@ DwSimulation::mEdge DwSimulation::buildProjectorOne(PropExpNode *propNode) {
         bits1[initQubit] = true;
         auto a = dd->vectorEntry(init, bits0);
         auto b = dd->vectorEntry(init, bits1);
-        return dd->makeSingleQubitGateDD(target, {a * a.conjugate(), a * b.conjugate(),
-                                                   b * a.conjugate(), b * b.conjugate()});
+        const auto inv = (a * a.conjugate() + b * b.conjugate()).inverse();
+        return dd->makeSingleQubitGateDD(target, {a * a.conjugate() * inv, a * b.conjugate() * inv,
+                                                   b * a.conjugate() * inv, b * b.conjugate() * inv});
     }
     throw std::runtime_error("Only support projector from |0>, |1>, |+>, |->, or the initial state");
 }

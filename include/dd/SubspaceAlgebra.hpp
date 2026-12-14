@@ -334,6 +334,25 @@ namespace subspace {
         return projectorMatrix(pivotedBasis(std::move(vs)), d);
     }
 
+    // amplitudes {a, b} of the one-qubit initial value a|0> + b|1>; scaled to
+    // unit length in floating point, kept as written when exact
+    template<class T>
+    std::vector<T> initAmplitudes(ExpNode *ket) {
+        using Tr = ScalarTraits<T>;
+        auto v = evalKet<T>(ket);
+        const T norm = inner(v, v);
+        if (Tr::isZero(norm)) {
+            throw std::runtime_error("Error: the initial value of a qubit is the zero ket");
+        }
+        if constexpr (!Tr::exact) {
+            const double scale = 1.0 / std::sqrt(norm.real());
+            for (auto &x: v) {
+                x *= scale;
+            }
+        }
+        return v;
+    }
+
     // ---- meet and join of closed subspaces on a local space ----
 
     // A subspace stored by the smaller of its two descriptions: the span of

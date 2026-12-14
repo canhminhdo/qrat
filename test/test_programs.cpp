@@ -124,3 +124,7 @@ TEST(ProgTest, noncommutingProg) {
 TEST(ProgTest, nearDependentProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/near-dependent"), 0);
 }
+
+TEST(ProgTest, initKetProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/init-ket"), 0);
+}

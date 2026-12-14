@@ -1,0 +1,135 @@
+set show timing off .
+set random seed 0 .
+
+// An initializer sets one qubit to `random` or to a one-qubit ket written as in a span:
+// a linear combination of |0>, |1>, |+>, |-> with coefficients built from numbers, i,
+// omega and sqrt2. mqt scales the ket to unit length; dw keeps it exactly as written.
+
+// (1 + i)|0> + |1>, squared norm 3: mqt (0.577 + 0.577i, 0.577); dw (1 + i, 1),
+// probability of 0 is 2/3
+prog COEF is
+var q : qubit;
+init
+    q := (1 + i) . |0> + |1>;
+begin
+    skip;
+end
+
+// sqrt2 (omega|+> - 1/2|->) = (omega - 1/2)|0> + (omega + 1/2)|1>, squared norm 5/2:
+// mqt (0.131 + 0.447i, 0.763 + 0.447i); probability of 0 is 1/2 - sqrt2/5 (about 0.217)
+prog NESTED is
+var q : qubit;
+init
+    q := sqrt2 . (omega . |+> - 1/2 . |->);
+begin
+    skip;
+end
+
+// 1/2|0> used to be dropped silently; it is |0> up to scale: mqt (1, 0); dw amplitude 1/2,
+// squared norm 1/4, probability of 0 is 1
+prog SCALED is
+var q : qubit;
+init
+    q := 1/2 . |0>;
+begin
+    skip;
+end
+
+// q = (|0> + |1>)/2 is unnormalized under dw; init[q] must still be the projector onto |+>.
+// r reaches |+> after H (state 1), q stays put: P(r, init[q]) holds in state 1 only, and
+// P(q, init[q]) in states 0 and 1.
+prog COPY is
+var q, r : qubit;
+init
+    q := 1/2 . |0> + 1/2 . |1>;
+    r := |0>;
+begin
+    H[r];
+end
+
+// a zero ket is rejected when the simulation is built
+prog ZERO is
+var q : qubit;
+init
+    q := |0> - |0>;
+begin
+    skip;
+end
+
+// a decimal coefficient: |0> under mqt, an error under dw
+prog DEC is
+var q : qubit;
+init
+    q := 0.5 . |0>;
+begin
+    skip;
+end
+
+// parse errors: two-qubit kets, mixed widths, an unknown coefficient, a scaled random
+prog TWO is
+var q : qubit;
+init
+    q := |01>;
+begin
+    skip;
+end
+
+prog BELL is
+var q : qubit;
+init
+    q := |phi+>;
+begin
+    skip;
+end
+
+prog MIXED is
+var q : qubit;
+init
+    q := |0> + |01>;
+begin
+    skip;
+end
+
+prog UNKNOWN is
+var q : qubit;
+init
+    q := x . |0>;
+begin
+    skip;
+end
+
+prog SCALEDRANDOM is
+var q : qubit;
+init
+    q := 1/2 . random;
+begin
+    skip;
+end
+
+search [1] in COEF with =>* such that true .
+show prob of basis '0' in state 0 .
+search [1] in NESTED with =>* such that true .
+show prob of basis '0' in state 0 .
+search [1] in SCALED with =>* such that true .
+show prob of basis '0' in state 0 .
+search in COPY with =>* such that P(r, init[q]) .
+search in COPY with =>* such that P(q, init[q]) .
+search [1] in ZERO with =>* such that true .
+search [1] in DEC with =>* such that true .
+
+set backend dw .
+
+search [1] in COEF with =>* such that true .
+show prob of basis '0' in state 0 .
+show amp of basis '0' in state 0 .
+search [1] in NESTED with =>* such that true .
+show prob of basis '0' in state 0 .
+search [1] in SCALED with =>* such that true .
+show prob of basis '0' in state 0 .
+show amp of basis '0' in state 0 .
+search in COPY with =>* such that P(r, init[q]) .
+search in COPY with =>* such that P(q, init[q]) .
+search [1] in ZERO with =>* such that true .
+search [1] in DEC with =>* such that true .
+
+quit .
