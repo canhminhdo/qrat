@@ -1,0 +1,58 @@
+set show timing off .
+set random seed 0 .
+
+// Each program below has one error and is dropped; OK and NOQ parse.
+
+// a brace list gives exactly one value per element
+prog LEN is var q : qubit; c : bit[3]; init c := {0, 1}; begin skip; end
+
+// a bit takes 0 or 1: as a scalar, in a list, as one element
+prog BIT1 is var q : qubit; b : bit; init b := 2; begin skip; end
+prog BIT2 is var q : qubit; c : bit[2]; init c := {1, -1}; begin skip; end
+prog BIT3 is var q : qubit; c : bit[2]; init c[0] := 3; begin skip; end
+
+// a list given to a scalar or to a qubit, a single number given to a whole array
+prog LIST1 is var q : qubit; i : int; init i := {1}; begin skip; end
+prog LIST2 is var q : qubit; init q := {0}; begin skip; end
+prog WHOLE is var q : qubit; n : int[2]; init n := 4; begin skip; end
+
+// an index on a scalar or a qubit, out of range, not an integer
+prog IDX1 is var q : qubit; i : int; init i[0] := 1; begin skip; end
+prog IDX2 is var q : qubit; init q[0] := 1; begin skip; end
+prog IDX3 is var q : qubit; c : bit[2]; init c[2] := 1; begin skip; end
+prog IDX4 is var q : qubit; c : bit[2]; init c[-1] := 1; begin skip; end
+prog IDX5 is var q : qubit; c : bit[2]; init c[1/2] := 1; begin skip; end
+
+// a ket given to a classical variable, a number given to a qubit, values that are not integers
+prog KET is var q : qubit; b : bit; init b := |0>; begin skip; end
+prog NUM is var q : qubit; init q := 1; begin skip; end
+prog REAL is var q : qubit; i : int; init i := 2.5; begin skip; end
+prog RAT is var q : qubit; n : int[2]; init n := {1, 1/2}; begin skip; end
+
+// undeclared variables
+prog UND1 is var q : qubit; init r := |0>; begin skip; end
+prog UND2 is var q : qubit; init r := 1; begin skip; end
+prog UND3 is var q : qubit; init r[0] := 1; begin skip; end
+prog UND4 is var q : qubit; init r := {1}; begin skip; end
+
+// an array needs at least one element; classical types are for variables, not constants
+prog SIZE is var q : qubit; c : bit[0]; begin skip; end
+prog CONST is var q : qubit; const k : int; begin skip; end
+
+// a classical variable is not a qubit: gate operand, measurement, projectors, span, init[..]
+prog GATE is var q : qubit; b : bit; begin H[b]; end
+prog MEAS is var q : qubit; b : bit; begin if M[b] = 1 then skip; else skip; fi; end
+prog PROJ is var q : qubit; b : bit; prop p := P(b, |0>); begin skip; end
+prog BELL is var q : qubit; b : bit; prop p := P(q, b, |phi+>); begin skip; end
+prog SPAN is var q : qubit; b : bit; prop p := span[q, b]{|00>}; begin skip; end
+prog INITQ is var q : qubit; b : bit; prop p := P(q, init[b]); begin skip; end
+
+// the same in a search property
+prog OK is var q : qubit; b : bit; begin skip; end
+search in OK with =>* such that P(b, |0>) .
+
+// a program needs at least one qubit
+prog NOQ is var b : bit; init b := 1; begin skip; end
+search in NOQ with =>* such that true .
+
+quit .

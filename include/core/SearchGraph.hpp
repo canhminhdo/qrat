@@ -9,6 +9,7 @@
 #include "ast/SkipStmNode.hpp"
 #include "ast/StmNode.hpp"
 #include "ast/WhileStmNode.hpp"
+#include "core/CStateTable.hpp"
 #include "core/ControlFlowGraph.hpp"
 #include "dd/SimulationBase.hpp"
 #include "utility/HashUtil.hpp"
@@ -20,17 +21,19 @@ class SearchGraph {
 public:
     virtual ~SearchGraph();
 
+    // A search state is (program counter, classical state, quantum state).
     struct State {
         int stateNr;
-        int pc;           // program counter
-        QState current{};// current quantum state
+        int pc;              // program counter
+        CState classical{};  // current classical state
+        QState current{};    // current quantum state
         int parent;
         vector<int> otherParents; // other parents of this state;
         std::vector<std::pair<int, Prob>> nextStates;
         int depth{0};
 
-        State(int pc, QState current, int parent = -1, int depth = 0)
-            : pc{pc}, current{std::move(current)}, parent{parent}, depth{depth} {
+        State(int pc, CState classical, QState current, int parent = -1, int depth = 0)
+            : pc{pc}, classical{classical}, current{std::move(current)}, parent{parent}, depth{depth} {
         }
 
         virtual bool hasOutcome() const {
@@ -45,8 +48,8 @@ public:
     struct StateWithOutcome : public State {
         int outcome{0};
 
-        StateWithOutcome(int pc, QState current, int parent = -1, int depth = 0, int outcome = 0)
-            : State(pc, std::move(current), parent, depth), outcome{outcome} {
+        StateWithOutcome(int pc, CState classical, QState current, int parent = -1, int depth = 0, int outcome = 0)
+            : State(pc, classical, std::move(current), parent, depth), outcome{outcome} {
         }
 
         bool hasOutcome() const override {
@@ -59,14 +62,16 @@ public:
 
     struct StateHash {
         std::size_t operator()(const State *s) const {
-            return HashUtil::combinedHash(std::hash<int>()(s->pc),
-                                          std::hash<const void *>()(s->current.node()));
+            auto hash = HashUtil::combinedHash(std::hash<int>()(s->pc),
+                                               std::hash<const void *>()(s->classical.node()));
+            return HashUtil::combinedHash(hash, std::hash<const void *>()(s->current.node()));
         }
     };
 
     struct StateEqual {
         bool operator()(const State *lhs, const State *rhs) const {
-            return lhs->pc == rhs->pc && lhs->current.node() == rhs->current.node();
+            return lhs->pc == rhs->pc && lhs->classical.node() == rhs->classical.node() &&
+                   lhs->current.node() == rhs->current.node();
         }
     };
 
@@ -100,6 +105,8 @@ public:
 
     void printState(State *s, bool recursive = true) const;
 
+    void printClassicalState(const CState &c) const;
+
     std::pair<State *, bool> makeState(State *s);
 
     virtual void checkState(State *s, const Timer &timer) = 0;
@@ -121,6 +128,8 @@ protected:
     // for analysis
     std::unordered_map<State *, int, StateHash, StateEqual> stateTab;
     std::vector<State *> seenStates;
+    // the classical stores of the states
+    CStateTable cStateTab;
 
     SyntaxProg *currentProg;
     SimulationBase *ddSim;

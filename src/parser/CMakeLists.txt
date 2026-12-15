@@ -29,6 +29,7 @@ add_library(
     ../core/Interpreter.cpp
     ../core/SyntaxProg.cpp
     ../core/ControlFlowGraph.cpp
+    ../core/CStateTable.cpp
     ../core/global.cpp
     ../core/SymbolTable.cpp
     ../core/VarSymbol.cpp

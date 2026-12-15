@@ -221,10 +221,12 @@ public:
     inline static std::vector<Symbol *> validateSymbols(SyntaxProg *prog, TokenList *vars, std::string &errorMsg) {
         std::vector<Symbol *> varSymbols;
         for (int i = 0; i < vars->size(); i++) {
-            if (prog->hasVarSymbol(vars->at(i))) {
-                varSymbols.push_back(dynamic_cast<VarSymbol *>(prog->lookup(vars->at(i))));
-            } else {
+            if (!prog->hasVarSymbol(vars->at(i))) {
                 errorMsg = "Variable " + std::string(vars->at(i).name()) + " is undefined";
+            } else if (!prog->isQVar(vars->at(i))) {
+                errorMsg = "Variable " + std::string(vars->at(i).name()) + " is not a qubit";
+            } else {
+                varSymbols.push_back(dynamic_cast<VarSymbol *>(prog->lookup(vars->at(i))));
             }
         }
         return varSymbols;

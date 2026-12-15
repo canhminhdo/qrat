@@ -109,6 +109,21 @@ bool NumExpNode::isZeroOrOne() const {
     }
 }
 
+void NumExpNode::negate() {
+    switch (type) {
+        case NumType::INT:
+            val.intV = -val.intV;
+            break;
+        case NumType::REAL:
+            val.floatV = -val.floatV;
+            break;
+        case NumType::RATIONAL:
+            num = -num;
+            val.floatV = -val.floatV;
+            break;
+    }
+}
+
 bool NumExpNode::isZero() const {
     if (type == NumType::INT) {
         return val.intV == 0;

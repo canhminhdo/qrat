@@ -22,7 +22,7 @@ public:
 
     ~SyntaxProg();
 
-    void addVarDecl(TokenList *variables, Type type);
+    void addVarDecl(TokenList *variables, TypeInfo typeInfo);
 
     void addConstDecl(TokenList *constants, Type type);
 
@@ -38,6 +38,10 @@ public:
 
     bool hasVarSymbol(const Token &token);
 
+    VarSymbol *lookupVar(const Token &token);
+
+    bool isQVar(const Token &token);
+
     bool hasConstSymbol(const Token &token);
 
     Symbol *lookup(const Token &token);
@@ -52,7 +56,14 @@ public:
 
     std::size_t getNqubits() const;
 
-    std::vector<VarSymbol *> getVars() const;
+    std::vector<VarSymbol *> getQVars() const;
+
+    std::vector<VarSymbol *> getCVars() const;
+
+    bool hasCVars() const;
+
+    // the number of slots of the classical state: one per scalar and per array element
+    std::size_t cStateSize() const;
 
     const PropTable &getPropTab() const;
 
@@ -62,6 +73,7 @@ public:
 private:
     int name; // program name
     std::size_t nqubits; // number of qubits
+    std::size_t ncslots; // number of classical slots
     SymbolTable symTab; // store variables and constants
     StmSeq *stmSeq; // store statements (quantum programs)
     ControlFlowGraph cfg; // control flow of the statements, built once in addStmSeq()

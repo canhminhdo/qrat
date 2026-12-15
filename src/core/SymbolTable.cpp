@@ -21,14 +21,15 @@ SymbolTable::~SymbolTable() {
     vars.clear();
 }
 
-void SymbolTable::addVarSymbol(int name, Type type, Node *value) {
+VarSymbol *SymbolTable::addVarSymbol(int name, Type type, Node *value, int arraySize, int slot) {
     if (simTab.find(name) != simTab.end()) {
         std::cerr << "Error: " << Token::name(name) << " variable already exists" << std::endl;
         exit(1);
     }
-    auto *varPtr = new VarSymbol(name, type, value);
+    auto *varPtr = new VarSymbol(name, type, value, arraySize, slot);
     simTab[name] = varPtr;
     vars.push_back(varPtr);
+    return varPtr;
 }
 
 void SymbolTable::addConstSymbol(int name, Type type, Node *value, Node *conditions) {
@@ -56,6 +57,22 @@ int SymbolTable::size() const {
     return vars.size();
 }
 
-std::vector<VarSymbol *> SymbolTable::getVars() const {
-    return vars;
+std::vector<VarSymbol *> SymbolTable::getQVars() const {
+    std::vector<VarSymbol *> qVars;
+    for (auto *var: vars) {
+        if (var->isQVar()) {
+            qVars.push_back(var);
+        }
+    }
+    return qVars;
+}
+
+std::vector<VarSymbol *> SymbolTable::getCVars() const {
+    std::vector<VarSymbol *> cVars;
+    for (auto *var: vars) {
+        if (var->isCVar()) {
+            cVars.push_back(var);
+        }
+    }
+    return cVars;
 }

@@ -6,6 +6,7 @@
 #include "core/global.hpp"
 #include "utility/Tty.hpp"
 #include <Configuration.hpp>
+#include <algorithm>
 #include <iomanip>
 
 SearchGraph::~SearchGraph() {
@@ -17,7 +18,12 @@ SearchGraph::~SearchGraph() {
 }
 
 void SearchGraph::buildInitialState() {
-    auto *initialState = new State(getCfg().entry(), ddSim->getInitialState());
+    std::vector<std::int64_t> initialValues(currentProg->cStateSize(), 0);
+    for (auto *var: currentProg->getCVars()) {
+        const auto &values = var->getInitValues();
+        std::copy(values.begin(), values.end(), initialValues.begin() + var->getSlot());
+    }
+    auto *initialState = new State(getCfg().entry(), cStateTab.intern(initialValues), ddSim->getInitialState());
     assert(seenStates.empty());
     makeState(initialState);
 }
@@ -46,8 +52,8 @@ void SearchGraph::procState(State *currentState, const Timer &timer) {
 }
 
 void SearchGraph::procSkipStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
-    auto [newState, inCache] = makeState(new State(loc.next[0], currentState->current, currentState->stateNr,
-                                                   currentState->depth + 1));
+    auto [newState, inCache] = makeState(new State(loc.next[0], currentState->classical, currentState->current,
+                                                   currentState->stateNr, currentState->depth + 1));
     currentState->nextStates.push_back(std::make_pair(newState->stateNr, 1));
     if (!inCache) {
         checkState(newState, timer);
@@ -62,7 +68,8 @@ void SearchGraph::procUnitaryStm(const ControlFlowGraph::Location &loc, State *c
     if (ddSim->isUnreferenced(v1)) {
         ddSim->incRef(v1);
     }
-    auto [newState, inCache] = makeState(new State(loc.next[0], v1, currentState->stateNr, currentState->depth + 1));
+    auto [newState, inCache] = makeState(new State(loc.next[0], currentState->classical, v1, currentState->stateNr,
+                                                   currentState->depth + 1));
     currentState->nextStates.push_back(std::make_pair(newState->stateNr, 1));
     if (!inCache) {
         checkState(newState, timer);
@@ -90,7 +97,8 @@ void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *cu
         v = v1;
     }
     ddSim->garbageCollect(true);
-    auto [newState, inCache] = makeState(new State(loc.next[0], v, currentState->stateNr, currentState->depth + 1));
+    auto [newState, inCache] = makeState(new State(loc.next[0], currentState->classical, v, currentState->stateNr,
+                                                   currentState->depth + 1));
     currentState->nextStates.push_back(std::make_pair(newState->stateNr, 1));
     if (!inCache) {
         checkState(newState, timer);
@@ -106,8 +114,9 @@ void SearchGraph::procCondBranch(State *currentState, int nextLoc, QState &v, co
     if (ddSim->isUnreferenced(v)) {
         ddSim->incRef(v);
     }
-    auto [newState, inCache] = makeState(new StateWithOutcome(nextLoc, v, currentState->stateNr,
-                                                              currentState->depth + 1, outcome));
+    auto [newState, inCache] = makeState(new StateWithOutcome(nextLoc, currentState->classical, v,
+                                                              currentState->stateNr, currentState->depth + 1,
+                                                              outcome));
     currentState->nextStates.push_back(std::make_pair(newState->stateNr, prob));
     if (!inCache) {
         checkState(newState, timer);
@@ -137,6 +146,7 @@ void SearchGraph::showPath(int stateNr, bool endState) const {
         std::cout << "(with measurement result: " << s->getOutcome() << ")\n";
     }
     std::cout << "state " << s->stateNr << ", ";
+    printClassicalState(s->classical);
     std::cout << "quantum state:\n";
     ddSim->printState(s->current);
     if (!endState && !isFinalState(s)) {
@@ -156,6 +166,7 @@ void SearchGraph::showState(int stateNr) const {
         return;
     }
     std::cout << "state " << s->stateNr << ", ";
+    printClassicalState(s->classical);
     std::cout << "quantum state:\n";
     ddSim->printState(s->current);
 }
@@ -190,6 +201,7 @@ void SearchGraph::printState(State *s, bool recursive) const {
         getCfg().at(s->pc).stm->dump(false);
     }
     std::cout << "[Depth]: " << s->depth << "\n";
+    printClassicalState(s->classical);
     std::cout << "[Quantum State]: \n";
     ddSim->printState(s->current);
     std::cout << "[Next States]: ";
@@ -207,6 +219,29 @@ void SearchGraph::printState(State *s, bool recursive) const {
             printState(seenStates.at(i));
         }
     }
+}
+
+void SearchGraph::printClassicalState(const CState &c) const {
+    if (!currentProg->hasCVars()) {
+        return;
+    }
+    std::cout << "classical state: ";
+    bool first = true;
+    for (auto *var: currentProg->getCVars()) {
+        std::cout << (first ? "" : ", ") << Token::name(var->getName()) << " = ";
+        first = false;
+        const auto slot = static_cast<std::size_t>(var->getSlot());
+        if (!var->isArray()) {
+            std::cout << c.get(slot);
+            continue;
+        }
+        std::cout << "{";
+        for (int i = 0; i < var->getArraySize(); i++) {
+            std::cout << (i == 0 ? "" : ", ") << c.get(slot + i);
+        }
+        std::cout << "}";
+    }
+    std::cout << "\n";
 }
 
 std::pair<SearchGraph::State *, bool> SearchGraph::makeState(State *s) {

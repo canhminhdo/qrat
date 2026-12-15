@@ -1,0 +1,60 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog DECL
+==========================================
+search in DECL with =>! such that true .
+
+Solution 1 (state 2)
+states: 3
+classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state: 
+01: (0.707,0)
+10: (0.707,0)
+
+No more solutions.
+states: 3
+state 0, classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state:
+10: (1,0)
+state 0, classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state:
+10: (1,0)
+===[ q0 = H[q0]; ]===>
+state 1, classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state:
+10: (0.707,0)
+11: (0.707,0)
+===[ q0, q1 = CX[q0, q1]; ]===>
+state 2, classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state:
+01: (0.707,0)
+10: (0.707,0)
+[33mProbability of basis state |01> in state 2 is 0.5[0m
+Simulation backend is set to exact.
+==========================================
+search in DECL with =>! such that true .
+
+Solution 1 (state 2)
+states: 3
+classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state: 
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 3
+state 0, classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state:
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+===[ q0 = H[q0]; ]===>
+state 1, classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state:
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+===[ q0, q1 = CX[q0, q1]; ]===>
+state 2, classical state: b = 1, f = 0, i = -7, c = {0, 1, 0}, n = {3, -1, 5, 7}
+quantum state:
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+Bye.

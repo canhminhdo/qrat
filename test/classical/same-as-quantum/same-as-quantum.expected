@@ -1,0 +1,44 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog TELEPORT
+==========================================
+search in TELEPORT with =>! such that P(q2, init[q0]) .
+
+Solution 1 (state 10)
+states: 11
+classical state: c = {0, 0}, q = 0
+quantum state: 
+011: (0.767,-0.599)
+111: (0.182,0.142)
+
+Solution 2 (state 11)
+states: 12
+classical state: c = {0, 0}, q = 0
+quantum state: 
+010: (0.767,-0.599)
+110: (0.182,0.142)
+
+Solution 3 (state 12)
+states: 13
+classical state: c = {0, 0}, q = 0
+quantum state: 
+001: (0.767,-0.599)
+101: (0.182,0.142)
+
+Solution 4 (state 13)
+states: 14
+classical state: c = {0, 0}, q = 0
+quantum state: 
+000: (0.767,-0.599)
+100: (0.182,0.142)
+
+No more solutions.
+states: 14
+==========================================
+psearch in TELEPORT with =>! such that P(q2, init[q0]) .
+
+Result: 1
+
+states: 14
+Bye.

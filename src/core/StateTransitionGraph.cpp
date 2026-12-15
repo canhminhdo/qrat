@@ -123,6 +123,7 @@ void StateTransitionGraph::printSearchTiming(State *s, const Timer &timer) const
         }
     }
     std::cout << "\n";
+    printClassicalState(s->classical);
     std::cout << "quantum state: \n";
     ddSim->printState(s->current);
     std::cout.flush();

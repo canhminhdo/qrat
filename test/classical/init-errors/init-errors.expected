@@ -1,0 +1,38 @@
+Show timing is off.
+Random seed is set to 0.
+[31mError: c has 3 elements but its initializer gives 2 at line 7[0m
+[31mError: A bit takes 0 or 1, but b is initialized to 2 at line 10[0m
+[31mError: A bit takes 0 or 1, but c[1] is initialized to -1 at line 11[0m
+[31mError: A bit takes 0 or 1, but c[0] is initialized to 3 at line 12[0m
+[31mError: i is not an array; initialize it with one integer at line 15[0m
+[31mError: q is a qubit; initialize it with a ket or random at line 16[0m
+[31mError: n is an array; initialize it with a brace list of 2 values or one element at a time at line 17[0m
+[31mError: i is not an array at line 20[0m
+[31mError: q is not an array at line 21[0m
+[31mError: Index 2 is out of range for c (size 2) at line 22[0m
+[31mError: Index -1 is out of range for c (size 2) at line 23[0m
+[31mError: An array index must be an integer at line 24[0m
+[31mError: b is a bit; initialize it with an integer at line 27[0m
+[31mError: q is a qubit; initialize it with a ket or random at line 28[0m
+[31mError: The initial value of i must be an integer at line 29[0m
+[31mError: The initial value of n[1] must be an integer at line 30[0m
+[31mError: Variable r is undefined at line 33[0m
+[31mError: Variable r is undefined at line 34[0m
+[31mError: Variable r is undefined at line 35[0m
+[31mError: Variable r is undefined at line 36[0m
+[31mError: An array must have at least one element at line 39[0m
+[31mError: Classical types (bit, int) are only for variables, not constants at line 40[0m
+[31mError: Variable b is not a qubit at line 43[0m
+[31mError: Variable b is not a qubit at line 44[0m
+[31mError: Variable b is not a qubit at line 45[0m
+[31mError: Variable b is not a qubit at line 46[0m
+[31mError: Variable b is not a qubit at line 47[0m
+[31mError: Variable b is not a qubit at line 48[0m
+==========================================
+prog OK
+[31mError: Variable b is not a qubit at line 52[0m
+==========================================
+prog NOQ
+[31mError: Program NOQ declares no qubits[0m
+[31mError: no simulation available[0m
+Bye.

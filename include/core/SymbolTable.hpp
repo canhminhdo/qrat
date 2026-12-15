@@ -19,7 +19,7 @@ public:
 
     ~SymbolTable();
 
-    void addVarSymbol(int name, Type type, Node *value = nullptr);
+    VarSymbol *addVarSymbol(int name, Type type, Node *value = nullptr, int arraySize = 0, int slot = -1);
 
     void addConstSymbol(int name, Type type, Node *value = nullptr, Node *conditions = nullptr);
 
@@ -29,7 +29,11 @@ public:
 
     int size() const;
 
-    std::vector<VarSymbol *> getVars() const;
+    // qubit variables in declaration order
+    std::vector<VarSymbol *> getQVars() const;
+
+    // classical variables in declaration order
+    std::vector<VarSymbol *> getCVars() const;
 
 private:
     std::unordered_map<int, Symbol *> simTab;

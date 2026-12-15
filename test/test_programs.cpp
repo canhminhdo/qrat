@@ -128,3 +128,15 @@ TEST(ProgTest, nearDependentProg) {
 TEST(ProgTest, initKetProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/init-ket"), 0);
 }
+
+TEST(ProgTest, classicalDeclareInitProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/declare-init"), 0);
+}
+
+TEST(ProgTest, classicalSameAsQuantumProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/same-as-quantum"), 0);
+}
+
+TEST(ProgTest, classicalInitErrorsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/init-errors"), 0);
+}

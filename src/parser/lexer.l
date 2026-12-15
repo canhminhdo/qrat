@@ -78,6 +78,8 @@ TwoTargetOpWithTwoParam         XXminusYY|XXplusYY
 "fi"        { return KW_FI; }
 "skip"      { return KW_SKIP; }
 "qubit"     { return KW_QUBIT; }
+"bit"       { return KW_BIT; }
+"int"       { return KW_INT; }
 "complex"   { return KW_COMPLEX; }
 [+\-*/:;,\[\]().{}]       { return *yytext; }
 "="		    { return KW_EQUAL; }

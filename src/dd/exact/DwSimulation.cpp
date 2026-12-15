@@ -70,7 +70,7 @@ void DwSimulation::checkSupported(UnitaryStmNode *stm) {
 }
 
 void DwSimulation::initQState() {
-    std::vector<VarSymbol *> vars = prog->getVars();
+    std::vector<VarSymbol *> vars = prog->getQVars();
     for (const auto &var: vars) {
         auto qubit = static_cast<std::size_t>(qVarMap[var->getName()]);
         if (Node *node = var->getValue(); node != nullptr) {

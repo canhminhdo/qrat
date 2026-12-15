@@ -61,6 +61,11 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in three 
   of length 1e-12 and a zero ket, under both backends; `mqt` must give the same states as `dw`), and `init-ket`
   (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
   the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors).
+- `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
+  init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),
+  `same-as-quantum` (`test/teleport` with unused classical variables declared around the qubits: identical
+  quantum states, state count and probability) and `init-errors` (each declaration/init parse error, a classical
+  variable where a qubit is required, and a program without qubits).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -128,8 +133,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `include/dd/exact/`/`src/dd/exact/` — distinct from, but sharing the `dd/exact` path fragment with,
    `extern/exact-dd`'s own `dd::exact` namespace headers): gate application, measurement with probability, refcounting/GC, property
    projectors/tests, and display, all in terms of the backend-neutral state handle `QState` (named for
-   "quantum state" to leave room for a future classical-state counterpart, `CState`, once the language grows
-   persistent classical variables) (`include/dd/QState.hpp`, a `std::variant<qc::VectorDD, dd::exact::DwVEdge>`)
+   "quantum state"; its classical counterpart is `CState`, see Graph search below; the backends never see
+   classical variables) (`include/dd/QState.hpp`, a `std::variant<qc::VectorDD, dd::exact::DwVEdge>`)
    and the probability type `Prob`
    (`include/utility/Prob.hpp`, a double plus optional exact `Dw`; `raw()` returns the plain double and throws if an
    exact value is attached, `approx()` always succeeds via `Dw::toComplexFloat()`, `exactValue()` promotes literal
@@ -162,8 +167,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `after` is the location that runs once the whole list has finished (an `if` passes its own successor to both
    branches, a `while` passes itself to its body).
 6. **Graph search** (`include/core/SearchGraph.hpp` and its two subclasses):
-   - `StateTransitionGraph` (`search`/`psearch` commands) — explores reachable `(program counter, quantum state)`
-     pairs up to a search type (`Search::Type`: `=>1`, `=>*`, `=>+`, `=>!`) and depth/solution bounds; in
+   - `StateTransitionGraph` (`search`/`psearch` commands) — explores reachable
+     `(program counter, classical state, quantum state)` triples up to a search type (`Search::Type`: `=>1`, `=>*`, `=>+`, `=>!`) and depth/solution bounds; in
      probabilistic mode (`psearch`) it solves for reachability probabilities using Gauss-Seidel or Jacobi iterative
      methods over the induced Markov chain (MQT backend), exact Gaussian elimination over the real subfield of
      Q[√2] (`exactGaussianElimination()`, exact backend — iterative methods cannot terminate exactly on irrational
@@ -171,10 +176,21 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    - `StateSpaceGraph` (`pcheck` command) — builds the full reachable state space, tagging states by which named
      property they satisfy, for export to an external model checker.
    Both share `SearchGraph`'s state deduplication (`stateTab`, hashed and compared by the location index
-   `State::pc` + canonical DD node pointer via `QState::node()`; both backends hash-cons, so
-   dedup-up-to-global-scalar carries over) and dispatch on the location's kind in `procState` via
+   `State::pc`, the classical store pointer `CState::node()` and the canonical DD node pointer via
+   `QState::node()`; both backends hash-cons, so dedup-up-to-global-scalar carries over) and dispatch on the location's kind in `procState` via
    `procSkipStm`/`procUnitaryStm`/`procBranchStm`/`procAtomicStm`, reading successors from the control-flow
    graph. A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
+   A search state is `State { pc, classical, current }`, in the order `(pc, CState, QState)` everywhere
+   (members, constructor, hashing, printing). The classical state holds every classical (`bit`/`int`) variable
+   as one `int64_t` slot per scalar and per array element (arrays in consecutive slots, bits hold 0/1; the slot
+   of a variable is `VarSymbol::getSlot()`, assigned in declaration order by `SyntaxProg::addVarDecl`).
+   `CState` (`include/core/CState.hpp`) is only a handle to an immutable store owned by the search's
+   `CStateTable` (`include/core/CStateTable.hpp`), which keeps one copy of each distinct store (`intern()`,
+   `set()` for a copy with one slot changed), so equal classical states compare by pointer. Steps that do not
+   touch classical values pass the parent's handle on. `buildInitialState()` interns the store of the classical
+   init values. A program without classical variables has one empty store, so its states are unchanged.
+   `show path`/`show state` and search solutions print a `classical state: b = 1, c = {0, 1, 0}` line before
+   the quantum state, only when the program declares classical variables (`SearchGraph::printClassicalState`).
 7. **Model export & checking** (`src/model/`, `include/model/`) — `DTMC` serializes a `StateSpaceGraph` into a PRISM
    `.pm` model file with labeled properties; `Runner` is the abstract interface for invoking an external model
    checker binary as a subprocess and parsing its result, implemented by `PrismRunner` and `StormRunner`;
@@ -193,7 +209,7 @@ Grammar in `src/parser/parser.y`, keywords/tokens in `src/parser/lexer.l`.
 
 ```
 prog <Name> is
-var <id>, ... : qubit;      // startDecl
+var <id>, ... : qubit;      // startDecl; also bit, int, bit[n], int[n]
 prop <name> := <property>;  // startProp, see below
 init
     <var> := <expression>;  // initial value per declared var
@@ -201,6 +217,14 @@ begin
     <statements>
 end
 ```
+
+**Variables.** `qubit` variables form the quantum state; `bit` and `int` variables and fixed-size arrays of
+them (`c : bit[3];`, `n : int[4];`, size ≥ 1) are classical and live in the classical state (see Graph search).
+`int` is unbounded 64-bit. Classical types are rejected under `const`. `SyntaxProg::getQVars()`/`getCVars()`
+return the two kinds in declaration order, and `getNqubits()` counts qubits only; a classical variable used
+where a qubit is required (gate operand, `M[..]`, `P(..)`, `span[..]`, `init[..]`) is a parse error, and a
+program without qubits is rejected when the simulation is built (`SimulationFactory::create`). Statements
+cannot read or write classical variables yet.
 
 **Statements** (`stm` rule; one AST node class per kind, see `src/ast/`):
 - `skip;` — no-op (`SkipStmNode`).
@@ -226,6 +250,11 @@ end
   it exactly as written. A ket on another number of qubits or an unknown coefficient is a parse error; a zero
   ket (and, under `dw`, a decimal coefficient) is rejected when the simulation is built. A qubit without an
   initializer starts in `|0>`.
+- Initial values of classical variables: an integer literal for a scalar (`i := -7;`), a brace list with
+  exactly one value per element for a whole array (`c := {0, 1, 0};`) or a literal for one element
+  (`n[2] := 5;`); a later line overrides an earlier one, and anything not initialized starts at 0. The parser
+  stores them in `VarSymbol::getInitValues()`. Bits take 0 or 1; a wrong list length, a constant index out of
+  range, a non-integer value, a list given to a scalar or a single number to an array is a parse error.
 - Qubit bases for properties: `|0>`, `|1>`, `|+>`, `|->` (`KetExpNode`). Bell states `|phi+>`, `|phi->`, `|psi+>`, `|psi->` are available for use in properties (see below).
   `M[q]` (`MeasExpNode`) is a measurement expression, valid only as one side of `M[q] = 0|1` in a `condStm`/`loopStm` guard.
 - Constants can still be declared (`const`/`where`, `ConstExpNode`), but no expression refers to them yet.

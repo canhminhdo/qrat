@@ -11,6 +11,7 @@
 SyntaxProg::SyntaxProg(Token prog) {
     name = prog.code();
     nqubits = 0;
+    ncslots = 0;
     stmSeq = nullptr;
 }
 
@@ -18,11 +19,20 @@ SyntaxProg::~SyntaxProg() {
     delete stmSeq;
 }
 
-void SyntaxProg::addVarDecl(TokenList *variables, Type type) {
+void SyntaxProg::addVarDecl(TokenList *variables, TypeInfo typeInfo) {
     for (auto variable: *variables) {
-        symTab.addVarSymbol(variable.code(), type);
+        if (isClassicalType(typeInfo.type)) {
+            // classical variables take consecutive slots of the classical state in declaration order
+            auto *var = symTab.addVarSymbol(variable.code(), typeInfo.type, nullptr, typeInfo.size,
+                                            static_cast<int>(ncslots));
+            ncslots += var->getNumSlots();
+        } else {
+            symTab.addVarSymbol(variable.code(), typeInfo.type);
+            if (typeInfo.type == Type::Qubit) {
+                nqubits++;
+            }
+        }
     }
-    nqubits += variables->size();
 }
 
 void SyntaxProg::addConstDecl(TokenList *constants, Type type) {
@@ -72,6 +82,15 @@ bool SyntaxProg::hasConstSymbol(const Token &token) {
     return false;
 }
 
+VarSymbol *SyntaxProg::lookupVar(const Token &token) {
+    return dynamic_cast<VarSymbol *>(symTab.lookup(token.code()));
+}
+
+bool SyntaxProg::isQVar(const Token &token) {
+    auto *var = lookupVar(token);
+    return var != nullptr && var->isQVar();
+}
+
 Symbol *SyntaxProg::lookup(const Token &token) {
     return symTab.lookup(token.code());
 }
@@ -84,8 +103,20 @@ std::size_t SyntaxProg::getNqubits() const {
     return nqubits;
 }
 
-std::vector<VarSymbol *> SyntaxProg::getVars() const {
-    return symTab.getVars();
+std::vector<VarSymbol *> SyntaxProg::getQVars() const {
+    return symTab.getQVars();
+}
+
+std::vector<VarSymbol *> SyntaxProg::getCVars() const {
+    return symTab.getCVars();
+}
+
+bool SyntaxProg::hasCVars() const {
+    return ncslots > 0;
+}
+
+std::size_t SyntaxProg::cStateSize() const {
+    return ncslots;
 }
 
 const PropTable &SyntaxProg::getPropTab() const {
@@ -95,6 +126,7 @@ const PropTable &SyntaxProg::getPropTab() const {
 void SyntaxProg::dump() const {
     std::cout << "Prog: " << Token::name(name) << std::endl;
     std::cout << "nQubits: " << nqubits << std::endl;
+    std::cout << "nClassicalSlots: " << ncslots << std::endl;
     std::cout << "Symbol Table: " << std::endl;
     symTab.dump();
     std::cout << "Statements: " << std::endl;

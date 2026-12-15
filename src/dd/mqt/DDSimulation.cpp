@@ -143,7 +143,7 @@ void DDSimulation::initialize() {
 }
 
 void DDSimulation::initQState() {
-    std::vector<VarSymbol *> vars = prog->getVars();
+    std::vector<VarSymbol *> vars = prog->getQVars();
     for (const auto &var: vars) {
         if (Node *node = var->getValue(); node != nullptr) {
             auto *ketNode = dynamic_cast<KetExpNode *>(node);

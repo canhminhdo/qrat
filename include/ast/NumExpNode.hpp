@@ -49,6 +49,9 @@ public:
 
     bool isOne() const;
 
+    // negates the value in place; only for a node that is not yet shared
+    void negate();
+
     void eval() override {
     }
 
