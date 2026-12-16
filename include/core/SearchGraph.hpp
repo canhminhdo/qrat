@@ -95,6 +95,8 @@ public:
 
     void procBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
 
+    void procCBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
+
     void procAtomicStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
 
     void procCondBranch(State *currentState, int nextLoc, CState cState, QState &v, const Prob &prob, int outcome,

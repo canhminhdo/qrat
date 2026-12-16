@@ -1,0 +1,33 @@
+set show timing off .
+set random seed 0 .
+
+// Repeat-until-success with a retry limit kept in an int: H[a] and measure, and while the outcome
+// is 0, count the retry and try again, at most three tries in all. A try succeeds (a ends in |1>)
+// with probability 1/2, so the probability of success is 1/2 + 1/4 + 1/8 = 7/8, exactly under dw.
+// The counter keeps the rounds apart: 18 states, three successful final states (i = 0, 1, 2) and
+// one failed one. The guard is a classical condition, so leaving the loop is a step of its own
+// with probability 1 and no measurement (state 15 to 17 on the failed path).
+prog RUSK is
+var a : qubit;
+    i : int;
+    b : bit;
+begin
+    H[a];
+    b := M[a];
+    while b = 0 and i < 2 do
+        i := i + 1;
+        H[a];
+        b := M[a];
+    od;
+end
+
+search in RUSK with =>! such that true .
+show path 17 .
+
+psearch in RUSK with =>! such that P(a, |1>) .
+
+set backend dw .
+
+psearch in RUSK with =>! such that P(a, |1>) .
+
+quit .

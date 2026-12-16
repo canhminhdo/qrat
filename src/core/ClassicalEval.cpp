@@ -159,3 +159,12 @@ CState classical::storeOutcome(MeasAssignStmNode *stm, CState c, int outcome, CS
         throw;
     }
 }
+
+bool classical::holds(StmNode *stm, ExpNode *cond, const CState &c) {
+    try {
+        return eval(cond, c) != 0;
+    } catch (ClassicalError &e) {
+        e.setStm(stm);
+        throw;
+    }
+}

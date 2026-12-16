@@ -1,0 +1,100 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog RUSK
+==========================================
+search in RUSK with =>! such that true .
+
+Solution 1 (state 4)
+states: 5
+classical state: i = 0, b = 1
+quantum state: 
+1: (1,0)
+
+Solution 2 (state 10)
+states: 11
+classical state: i = 1, b = 1
+quantum state: 
+1: (1,0)
+
+Solution 3 (state 16)
+states: 17
+classical state: i = 2, b = 1
+quantum state: 
+1: (1,0)
+
+Solution 4 (state 17)
+states: 18
+classical state: i = 2, b = 0
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 18
+state 0, classical state: i = 0, b = 0
+quantum state:
+0: (1,0)
+===[ a = H[a]; ]===>
+state 1, classical state: i = 0, b = 0
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ b := M[a]; ]===>
+(with measurement result: 0)
+state 3, classical state: i = 0, b = 0
+quantum state:
+0: (1,0)
+===[ while b = 0 and i < 2 do i := i + 1;a = H[a];b := M[a]; od; ]===>
+state 5, classical state: i = 0, b = 0
+quantum state:
+0: (1,0)
+===[ i := i + 1; ]===>
+state 6, classical state: i = 1, b = 0
+quantum state:
+0: (1,0)
+===[ a = H[a]; ]===>
+state 7, classical state: i = 1, b = 0
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ b := M[a]; ]===>
+(with measurement result: 0)
+state 9, classical state: i = 1, b = 0
+quantum state:
+0: (1,0)
+===[ while b = 0 and i < 2 do i := i + 1;a = H[a];b := M[a]; od; ]===>
+state 11, classical state: i = 1, b = 0
+quantum state:
+0: (1,0)
+===[ i := i + 1; ]===>
+state 12, classical state: i = 2, b = 0
+quantum state:
+0: (1,0)
+===[ a = H[a]; ]===>
+state 13, classical state: i = 2, b = 0
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ b := M[a]; ]===>
+(with measurement result: 0)
+state 15, classical state: i = 2, b = 0
+quantum state:
+0: (1,0)
+===[ while b = 0 and i < 2 do i := i + 1;a = H[a];b := M[a]; od; ]===>
+state 17, classical state: i = 2, b = 0
+quantum state:
+0: (1,0)
+==========================================
+psearch in RUSK with =>! such that P(a, |1>) .
+
+Result: 0.875
+
+states: 18
+Simulation backend is set to exact.
+==========================================
+psearch in RUSK with =>! such that P(a, |1>) .
+
+Result: (7 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^6 * 1) (approx. 0.875)
+
+states: 18
+Bye.

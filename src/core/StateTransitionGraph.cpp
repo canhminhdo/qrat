@@ -101,8 +101,18 @@ void StateTransitionGraph::printCommand() {
     if (Configuration::systemMode == LOADING_FILE_MODE) {
         std::cout << "==========================================\n";
     }
-    std::cout << (probMod ? "psearch in " : "search in ");
-    std::cout << Token::name(currentProg->getName());
+    std::cout << (probMod ? "psearch " : "search ");
+    if (numSols != UNBOUNDED || depthBound != UNBOUNDED) {
+        std::cout << "[";
+        if (numSols != UNBOUNDED) {
+            std::cout << numSols;
+        }
+        if (depthBound != UNBOUNDED) {
+            std::cout << ", " << depthBound;
+        }
+        std::cout << "] ";
+    }
+    std::cout << "in " << Token::name(currentProg->getName());
     std::cout << " with " << getSearchType(searchType) << " such that ";
     propExp->info();
     std::cout << " ." << std::endl;

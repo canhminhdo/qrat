@@ -64,7 +64,7 @@ states: 3
 [31mError: syntax error, unexpected KW_PROJ, expecting IDENTIFIER at line 55[0m
 [31mError: syntax error, unexpected KW_IS, expecting IDENTIFIER at line 61[0m
 ==========================================
-search in BELL with =>* such that P(q, |0>) and P(r, |0>) .
+search [1] in BELL with =>* such that P(q, |0>) and P(r, |0>) .
 
 Solution 1 (state 0)
 states: 1

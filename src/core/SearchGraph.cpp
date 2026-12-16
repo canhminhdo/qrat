@@ -55,6 +55,9 @@ void SearchGraph::procState(State *currentState, const Timer &timer) {
             case ControlFlowGraph::Kind::BRANCH:
                 procBranchStm(loc, currentState, timer);
                 break;
+            case ControlFlowGraph::Kind::CBRANCH:
+                procCBranchStm(loc, currentState, timer);
+                break;
             case ControlFlowGraph::Kind::ATOMIC:
                 procAtomicStm(loc, currentState, timer);
                 break;
@@ -119,6 +122,18 @@ void SearchGraph::procBranchStm(const ControlFlowGraph::Location &loc, State *cu
     procCondBranch(currentState, loc.next[1], currentState->classical, v1, pOne, 1, timer);
     if (checkSearchCondition()) {
         procCondBranch(currentState, loc.next[0], currentState->classical, v0, pZero, 0, timer);
+    }
+}
+
+void SearchGraph::procCBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
+    const int next = loc.next[classical::holds(loc.stm, loc.cond, currentState->classical) ? 1 : 0];
+    auto [newState, inCache] = makeState(new State(next, currentState->classical, currentState->current,
+                                                   currentState->stateNr, currentState->depth + 1));
+    currentState->nextStates.push_back(std::make_pair(newState->stateNr, 1));
+    if (!inCache) {
+        checkState(newState, timer);
+    } else {
+        handleInCache(currentState->stateNr, newState->stateNr);
     }
 }
 

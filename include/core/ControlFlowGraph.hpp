@@ -9,6 +9,7 @@
 #include <vector>
 
 class AssignStmNode;
+class ExpNode;
 class MeasAssignStmNode;
 class MeasExpNode;
 class StmNode;
@@ -28,18 +29,21 @@ public:
         MEASURE,
         ATOMIC,
         BRANCH,
+        CBRANCH,
         HALT,
     };
 
     struct Location {
         Kind kind{Kind::HALT};
-        // indices into locations. BRANCH uses next[measurement outcome], the others next[0]
+        // indices into locations. BRANCH uses next[measurement outcome], CBRANCH next[1] when its condition holds
+        // and next[0] otherwise, the others next[0]
         int next[2]{0, 0};
         StmNode *stm{nullptr};                  // source statement (for printing); null for HALT
         UnitaryStmNode *gate{nullptr};          // UNITARY
         AssignStmNode *assign{nullptr};         // ASSIGN
         MeasAssignStmNode *measAssign{nullptr}; // MEASURE
         MeasExpNode *meas{nullptr};             // BRANCH, for a conditional and a loop alike
+        ExpNode *cond{nullptr};                 // CBRANCH: the classical condition, for a conditional and a loop alike
         std::vector<StmNode *> body;            // ATOMIC: the gates and assignments of the body in order, without skips
     };
 

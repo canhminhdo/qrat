@@ -74,7 +74,14 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four g
   (`b := M[q]`, `c[i] := M[q]`, `i := M[r]` under both backends), `atomic-classical` (gates and assignments in
   one `atomic` step), `dedup` (equal `(pc, QState)` with different classical states stay apart, equal ones
   merge), `runtime-errors` (each runtime error, inside `atomic` and under `psearch`, and `show path` to the
-  failing state) and `assign-errors` (each parse error of an assignment).
+  failing state), `assign-errors` (each parse error of an assignment), `teleport-bits` (`test/teleport` with
+  both outcomes stored in bits and classical `if`s for the corrections: the same final states and probability
+  1, 24 states, under both backends), `rus-counter` (repeat-until-success with at most three tries counted in
+  an `int`: 18 states, probability 7/8, exact under `dw`; `show path` along the failed path), `unbounded` (a
+  loop that closes on itself, and the same loop with a round counter, whose infinite state space a depth bound
+  cuts: `psearch` gives the lower bound 7/8, under both backends) and `guard-errors` (each parse error of a
+  condition, a measurement inside an assignment, the runtime errors of a condition, and both kinds of guard in
+  one program whose paths merge).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -171,12 +178,14 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    program by `SyntaxProg::addStmSeq()` and owned by the `SyntaxProg` (`getCfg()`). It is a
    `std::vector<Location>`; a location is identified by its index in that vector, and that integer is the
    program counter stored in a search state. There is one location per statement (`SKIP`, `UNITARY`, `ASSIGN`,
-   `MEASURE` for a measurement assignment, `ATOMIC`, `BRANCH` for both `if` and `while`) plus one `HALT`;
+   `MEASURE` for a measurement assignment, `ATOMIC`, and for an `if` or `while` `BRANCH` when its guard is
+   `M[q] = 0|1` or `CBRANCH` when it is a classical condition) plus one `HALT`;
    statements inside an `atomic` body get none (the location lists the body's gates and assignments). A location
    belongs to one occurrence of a statement, so a shared statement node gets one location per position. Each
-   location holds its successors as indices into the same vector (`next[0]`, or `next[measurement outcome]` for
-   a `BRANCH`; a `MEASURE` continues at `next[0]` with either outcome) and pointers to the AST nodes it needs
-   (gate, assignment, measured qubit, source statement for printing). Two
+   location holds its successors as indices into the same vector (`next[0]`, `next[measurement outcome]` for
+   a `BRANCH`, `next[1]` when the condition holds and `next[0]` otherwise for a `CBRANCH`; a `MEASURE` continues
+   at `next[0]` with either outcome) and pointers to the AST nodes it needs (gate, assignment, measured qubit,
+   classical condition, source statement for printing). Two
    passes build it, both by position and never by node: `numberLocations()` appends the locations in source
    pre-order, `setNext(list, first, after)` fills in the successors of the list starting at index `first`, where
    `after` is the location that runs once the whole list has finished (an `if` passes its own successor to both
@@ -193,11 +202,12 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    Both share `SearchGraph`'s state deduplication (`stateTab`, hashed and compared by the location index
    `State::pc`, the classical store pointer `CState::node()` and the canonical DD node pointer via
    `QState::node()`; both backends hash-cons, so dedup-up-to-global-scalar carries over) and dispatch on the location's kind in `procState` via
-   `procSkipStm`/`procUnitaryStm`/`procAssignStm`/`procMeasureStm`/`procBranchStm`/`procAtomicStm`, reading
-   successors from the control-flow graph. An assignment has one successor with probability 1 and a new
-   classical state; a measurement assignment has one successor per outcome of nonzero probability, with the
-   outcome stored in its target (outcome 1 first, as for a `BRANCH`); `atomic` passes the classical state through
-   its body. A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
+   `procSkipStm`/`procUnitaryStm`/`procAssignStm`/`procMeasureStm`/`procBranchStm`/`procCBranchStm`/
+   `procAtomicStm`, reading successors from the control-flow graph. An assignment has one successor with
+   probability 1 and a new classical state; a measurement assignment has one successor per outcome of nonzero
+   probability, with the outcome stored in its target (outcome 1 first, as for a `BRANCH`); a `CBRANCH` evaluates
+   its condition (`classical::holds`) and has one successor with probability 1 and the same classical and
+   quantum state, so it measures nothing; `atomic` passes the classical state through its body. A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
    A search state is `State { pc, classical, current }`, in the order `(pc, CState, QState)` everywhere
    (members, constructor, hashing, printing). The classical state holds every classical (`bit`/`int`) variable
    as one `int` slot per scalar and per array element (arrays in consecutive slots, bits hold 0/1; the slot
@@ -242,7 +252,7 @@ them (`c : bit[3];`, `n : int[4];`, size ≥ 1) are classical and live in the cl
 return the two kinds in declaration order, and `getNqubits()` counts qubits only; a classical variable used
 where a qubit is required (gate operand, `M[..]`, `P(..)`, `span[..]`, `init[..]`) is a parse error, and a
 program without qubits is rejected when the simulation is built (`SimulationFactory::create`). Assignments
-read and write them (see below); `if`/`while` guards cannot test them yet.
+read and write them, and `if`/`while` conditions test them (see below).
 
 **Statements** (`stm` rule; one AST node class per kind, see `src/ast/`):
 - `skip;` — no-op (`SkipStmNode`).
@@ -252,11 +262,17 @@ read and write them (see below); `if`/`while` guards cannot test them yet.
   parametrized gates take 0–3 angle params (`pi`, `pi/2`, `pi/4`, `tau`, `e`, or a numeric literal). The exact
   backend only accepts the Clifford+T subset of this gate set (see `DwSimulation` above); anything else is
   rejected with a clear error rather than being silently approximated.
-- `if M[q] = 0|1 then <stmts> else <stmts> fi;` — conditional on a measurement outcome (`CondStmNode`); the guard
-  must be exactly `M[q] = 0` or `M[q] = 1` (`CondExpNode` + `MeasExpNode`), not an arbitrary boolean.
-- `while M[q] = 0|1 do <stmts> od;` — loop on a measurement outcome (`WhileStmNode`); this measurement-driven guard
-  is what makes the language "quantum while" rather than plain classical control flow, and is what the probabilistic
-  search (`psearch`) solves reachability probabilities over.
+- `if <guard> then <stmts> else <stmts> fi;` (`CondStmNode`) and `while <guard> do <stmts> od;`
+  (`WhileStmNode`). The guard (`condExp`) is one of two alternatives:
+  - a measurement guard `M[q] = 0|1` (`CondExpNode` + `MeasExpNode`), which measures q and branches on the
+    outcome in one step (location `BRANCH`); this measurement-driven guard is what makes the language "quantum
+    while", and is what the probabilistic search (`psearch`) solves reachability probabilities over;
+  - a classical condition, a `cexp` (`b = 0 and i < 3`, `not b`, or a bit alone: `if c[0] then`), which holds
+    when it is nonzero; testing it is a step of its own with probability 1 that changes nothing (location
+    `CBRANCH`), and it can fail with a runtime error like an assignment.
+  Since `M[q]` is not a classical expression, a guard that combines it with anything else (`M[q] = 1 and b`,
+  `not M[q] = 1`, `M[q] != 0`, `M[q]` alone) is a syntax error, and so is the reversed form `1 = M[q]`: keeping
+  `signedNumber KW_EQUAL measure` next to `cexp` gives reduce/reduce conflicts (`1 = M[q]` against `1 = i`).
 - `x := <cexp>;` or `a[<cexp>] := <cexp>;` — classical assignment (`AssignStmNode`, target `CVarExpNode`), one
   step of its own with probability 1. A bit takes only 0 or 1.
 - `x := M[q];` or `a[<cexp>] := M[q];` — measurement assignment (`MeasAssignStmNode`): measures q and stores the
@@ -278,7 +294,7 @@ read and write them (see below); `if`/`while` guards cannot test them yet.
   (`n[2] := 5;`); a later line overrides an earlier one, and anything not initialized starts at 0. The parser
   stores them in `VarSymbol::getInitValues()`. Bits take 0 or 1; a wrong list length, a constant index out of
   range, a non-integer value, a list given to a scalar or a single number to an array is a parse error.
-- Classical expressions (`cexp`, right-hand sides and indices of assignments): integer literals, variables,
+- Classical expressions (`cexp`: right-hand sides and indices of assignments, and conditions): integer literals, variables,
   array elements `a[e]`, `+ - * / %`, unary `-`, `= != < <= > >=`, `and`, `or`, `not` and parentheses, built
   from `NumExpNode`, `CVarExpNode` and `OpExpNode` (the same node as scalar and property operators). Binding
   from loose to tight: `or < and < not < comparisons < + - < * / % < unary -`, one grammar rule per level
@@ -286,15 +302,16 @@ read and write them (see below); `if`/`while` guards cannot test them yet.
   `/` and `%` truncate toward zero, a comparison or connective gives 0 or 1, and `and`/`or` skip their right
   operand once the left one decides. A rational literal `a/b` divides two integers; a decimal, an undefined
   variable, a qubit, an index on a scalar or an array without one is a parse error. Runtime errors
-  (`ClassicalError`): array index out of range, a bit assigned another value than 0 or 1, `int` overflow, and
-  division or modulo by zero.
+  (`ClassicalError`, in an assignment or a condition): array index out of range, a bit assigned another value
+  than 0 or 1, `int` overflow, and division or modulo by zero.
 - Numbers: a sign is its own token (`[0-9]+`, so `i+1` and `i-1` are a sum and a difference); `signedNumber`
   accepts `-`/`+` before a number wherever a signed number was accepted before (gate parameters, init values,
   array sizes, the random seed, search bounds and state IDs). Integer literals are `int`s (`NumExpNode` keeps an
   `int`); a larger one is a parse error, so the smallest `int` can only be computed (`-2147483647 - 1`).
 - Qubit bases for properties: `|0>`, `|1>`, `|+>`, `|->` (`KetExpNode`). Bell states `|phi+>`, `|phi->`, `|psi+>`, `|psi->` are available for use in properties (see below).
-  `M[q]` (`MeasExpNode`) is a measurement expression, valid only as one side of `M[q] = 0|1` in a `condStm`/`loopStm` guard
-  and as the right-hand side of a measurement assignment.
+  `M[q]` (`MeasExpNode`) is a measurement expression, not a classical one (`cexp` has no `measure`). It is valid
+  only alone on the right of `:=` (a measurement assignment) and as the left side of a measurement guard
+  `M[q] = 0|1`; anywhere else it is a syntax error.
 - Constants can still be declared (`const`/`where`, `ConstExpNode`), but no expression refers to them yet.
 
 **Properties** (named via `prop`, or written inline for `search`/`psearch`/reused by `pcheck`):

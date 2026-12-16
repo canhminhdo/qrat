@@ -172,3 +172,19 @@ TEST(ProgTest, classicalRuntimeErrorsProg) {
 TEST(ProgTest, classicalAssignErrorsProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/assign-errors"), 0);
 }
+
+TEST(ProgTest, classicalTeleportBitsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/teleport-bits"), 0);
+}
+
+TEST(ProgTest, classicalRusCounterProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/rus-counter"), 0);
+}
+
+TEST(ProgTest, classicalUnboundedProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/unbounded"), 0);
+}
+
+TEST(ProgTest, classicalGuardErrorsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/guard-errors"), 0);
+}

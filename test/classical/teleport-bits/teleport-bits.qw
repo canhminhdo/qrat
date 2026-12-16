@@ -1,0 +1,39 @@
+set show timing off .
+set random seed 0 .
+
+// Teleportation as written in papers: both measurement outcomes are stored in bits first, and
+// classical conditions on the bits choose the corrections (`c[1] = 1`, and `c[0]` alone, which
+// holds when it is nonzero). The random state is the one of test/teleport, so the same four final
+// states and probability 1 come out under both backends. Every pair of outcomes has its own
+// classical state from the measurements on, so no two paths merge: 24 states.
+prog TELEPORT is
+var q0, q1, q2 : qubit;
+    c : bit[2];
+init
+    q0 := random;
+    q1 := |0>;
+    q2 := |0>;
+begin
+    atomic {
+        H[q1];
+        CX[q1, q2];
+        CX[q0, q1];
+        H[q0];
+    };
+    c[1] := M[q1];
+    c[0] := M[q0];
+    if c[1] = 1 then X[q2]; else skip; fi;
+    if c[0] then Z[q2]; else skip; fi;
+end
+
+search in TELEPORT with =>! such that P(q2, init[q0]) .
+
+psearch in TELEPORT with =>! such that P(q2, init[q0]) .
+
+set backend dw .
+
+search in TELEPORT with =>! such that P(q2, init[q0]) .
+
+psearch in TELEPORT with =>! such that P(q2, init[q0]) .
+
+quit .

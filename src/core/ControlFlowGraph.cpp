@@ -19,15 +19,30 @@
 #include <utility>
 
 namespace {
-    // Splits a guard M[q] = b into its measurement and the outcome b that satisfies it.
+    // Splits a measurement guard M[q] = b into its measurement and the outcome b that satisfies it.
+    // A classical condition has no measurement and is satisfied when it is nonzero, so its b is 1.
     std::pair<MeasExpNode *, int> guardOf(ExpNode *cond) {
         auto *condExp = dynamic_cast<CondExpNode *>(cond);
-        auto *measExp = condExp != nullptr ? dynamic_cast<MeasExpNode *>(condExp->getLeft()) : nullptr;
-        auto *numExp = condExp != nullptr ? dynamic_cast<NumExpNode *>(condExp->getRight()) : nullptr;
+        if (condExp == nullptr) {
+            return {nullptr, 1};
+        }
+        auto *measExp = dynamic_cast<MeasExpNode *>(condExp->getLeft());
+        auto *numExp = dynamic_cast<NumExpNode *>(condExp->getRight());
         if (measExp == nullptr || numExp == nullptr) {
             throw std::runtime_error("Unsupported guard: expected M[q] = 0 or M[q] = 1");
         }
         return {measExp, numExp->isZero() ? 0 : 1};
+    }
+
+    // Makes the location of an if or while a BRANCH on the measurement of its guard or a CBRANCH on its classical condition.
+    void setGuard(ControlFlowGraph::Location &loc, ExpNode *cond) {
+        if (auto *meas = guardOf(cond).first; meas != nullptr) {
+            loc.kind = ControlFlowGraph::Kind::BRANCH;
+            loc.meas = meas;
+        } else {
+            loc.kind = ControlFlowGraph::Kind::CBRANCH;
+            loc.cond = cond;
+        }
     }
 
     const char *kindName(ControlFlowGraph::Kind kind) {
@@ -44,6 +59,8 @@ namespace {
                 return "ATOMIC";
             case ControlFlowGraph::Kind::BRANCH:
                 return "BRANCH";
+            case ControlFlowGraph::Kind::CBRANCH:
+                return "CBRANCH";
             case ControlFlowGraph::Kind::HALT:
                 return "HALT";
         }
@@ -106,13 +123,11 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
             locations[index].kind = Kind::MEASURE;
             locations[index].measAssign = measAssignStm;
         } else if (auto *condStm = dynamic_cast<CondStmNode *>(stm); condStm != nullptr) {
-            locations[index].kind = Kind::BRANCH;
-            locations[index].meas = guardOf(condStm->getCond()).first;
+            setGuard(locations[index], condStm->getCond());
             numberLocations(condStm->getThenStm(), endOf);
             numberLocations(condStm->getElseStm(), endOf);
         } else if (auto *whileStm = dynamic_cast<WhileStmNode *>(stm); whileStm != nullptr) {
-            locations[index].kind = Kind::BRANCH;
-            locations[index].meas = guardOf(whileStm->getCond()).first;
+            setGuard(locations[index], whileStm->getCond());
             numberLocations(whileStm->getBody(), endOf);
         } else if (auto *atomicStm = dynamic_cast<AtomicStmNode *>(stm); atomicStm != nullptr) {
             locations[index].kind = Kind::ATOMIC;
@@ -140,7 +155,7 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
 //     conditional; by the induction hypothesis the branch continues there once it has run.
 //   - A loop tests its guard again after the body, so the body is followed by the loop itself, and the loop is
 //     left through f when the guard fails.
-// The outcome b satisfies the guard, so next[b] enters the then-branch or the body.
+// The outcome b satisfies the guard (b = 1 for a classical condition), so next[b] enters the then-branch or the body.
 int ControlFlowGraph::setNext(const StmSeq *seq, int first, int after, const std::vector<int> &endOf) {
     int index = first;
     if (seq == nullptr) {
@@ -175,7 +190,7 @@ void ControlFlowGraph::dump() const {
     for (int i = 0; i < size(); i++) {
         const auto &loc = locations[i];
         std::cout << i << ": " << kindName(loc.kind);
-        if (loc.kind == Kind::BRANCH) {
+        if (loc.kind == Kind::BRANCH || loc.kind == Kind::CBRANCH) {
             std::cout << " next[0]=" << loc.next[0] << " next[1]=" << loc.next[1];
         } else if (loc.kind != Kind::HALT) {
             std::cout << " next=" << loc.next[0];

@@ -1,0 +1,44 @@
+set show timing off .
+set random seed 0 .
+
+// A loop whose states repeat closes on itself: LOOP measures |+> until the outcome is 1; after an
+// outcome 0 it is back in its first state, so it has 5 states and ends with probability 1. COUNT is
+// the same loop with a counter n of the rounds (and the guard `not b`): every round reaches a new
+// classical state, so its state space is infinite. The depth bound 13 cuts it after three rounds of
+// 4 steps each, and psearch then gives the lower bound 1/2 + 1/4 + 1/8 = 7/8 on the probability to
+// end; the cut leaves state 19, the start of the fourth round, unexplored.
+prog LOOP is
+var a : qubit;
+    b : bit;
+begin
+    while b = 0 do
+        H[a];
+        b := M[a];
+    od;
+end
+
+prog COUNT is
+var a : qubit;
+    n : int;
+    b : bit;
+begin
+    while not b do
+        n := n + 1;
+        H[a];
+        b := M[a];
+    od;
+end
+
+psearch in LOOP with =>! such that true .
+
+search [, 13] in COUNT with =>! such that true .
+
+psearch [, 13] in COUNT with =>! such that true .
+
+set backend dw .
+
+psearch in LOOP with =>! such that true .
+
+psearch [, 13] in COUNT with =>! such that true .
+
+quit .

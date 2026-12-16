@@ -1,0 +1,41 @@
+Show timing is off.
+Random seed is set to 0.
+[31mError: syntax error, unexpected KW_AND, expecting KW_THEN at line 11[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 12[0m
+[31mError: syntax error, unexpected KW_NE, expecting KW_EQUAL at line 13[0m
+[31mError: syntax error, unexpected KW_THEN, expecting KW_EQUAL at line 14[0m
+[31mError: syntax error, unexpected '+', expecting KW_EQUAL at line 15[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 16[0m
+[31mError: syntax error, unexpected IDENTIFIER at line 17[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 18[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 19[0m
+[31mError: Variable q is not a classical variable at line 20[0m
+[31mError: Variable x is undefined at line 21[0m
+[31mError: A classical expression takes integers only, not 1.5 at line 22[0m
+[31mError: Invalid atomic statement since it contains a conditional, loop or measurement statement at line 23[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 24[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 25[0m
+==========================================
+prog RANGE
+==========================================
+prog DIV
+==========================================
+prog OK
+==========================================
+search in RANGE with =>! such that true .
+[31mError: Index 2 is out of range for c (size 2) at state 4: while c[i] = 0 do i := i + 1; od;[0m
+==========================================
+search in DIV with =>! such that true .
+[31mError: Division by zero at state 1: if i / j > 0 then skip; else skip; fi;[0m
+==========================================
+search in OK with =>! such that true .
+
+Solution 1 (state 7)
+states: 8
+classical state: b = 1
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 9
+Bye.

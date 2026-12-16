@@ -848,7 +848,7 @@ measure :   KW_MEASURE '[' varName ']'
                     $$ = currentSyntaxProg->makeNode(new MeasExpNode(currentSyntaxProg->lookup($3)));
                 }
         ;
-/* conditional expression */
+/* conditional expression with measurement guards and classical conditions */
 condExp :   measure KW_EQUAL signedNumber
                 {
                     $3 = currentSyntaxProg->makeNode($3);
@@ -858,15 +858,7 @@ condExp :   measure KW_EQUAL signedNumber
                         YYERROR;
                     }
                 }
-        |   signedNumber KW_EQUAL measure
-                {
-                    $1 = currentSyntaxProg->makeNode($1);
-                    $$ = currentSyntaxProg->makeNode(new CondExpNode($3, RelOpType::EQ, $1));
-                    if (!NUM_EXP_NODE($1)->isZeroOrOne()) {
-                        yyerror("The measurement result must be 0 or 1");
-                        YYERROR;
-                    }
-                }
+        |   cexp
         ;
 
 /* expected semicolon */

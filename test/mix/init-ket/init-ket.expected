@@ -18,7 +18,7 @@ prog DEC
 [31mError: Unknown coefficient x (use i, omega or sqrt2) at line 96[0m
 [31mError: syntax error, unexpected KW_KET_RANDOM at line 104[0m
 ==========================================
-search in COEF with =>* such that true .
+search [1] in COEF with =>* such that true .
 
 Solution 1 (state 0)
 states: 1
@@ -27,7 +27,7 @@ quantum state:
 1: (0.577,0)
 [33mProbability of basis state |0> in state 0 is 0.666667[0m
 ==========================================
-search in NESTED with =>* such that true .
+search [1] in NESTED with =>* such that true .
 
 Solution 1 (state 0)
 states: 1
@@ -36,7 +36,7 @@ quantum state:
 1: (0.763,0.447)
 [33mProbability of basis state |0> in state 0 is 0.217157[0m
 ==========================================
-search in SCALED with =>* such that true .
+search [1] in SCALED with =>* such that true .
 
 Solution 1 (state 0)
 states: 1
@@ -78,7 +78,7 @@ states: 2
 [31mError: the initial value of a qubit is the zero ket[0m
 [31mError: no simulation available[0m
 ==========================================
-search in DEC with =>* such that true .
+search [1] in DEC with =>* such that true .
 
 Solution 1 (state 0)
 states: 1
@@ -86,7 +86,7 @@ quantum state:
 0: (1,0)
 Simulation backend is set to exact.
 ==========================================
-search in COEF with =>* such that true .
+search [1] in COEF with =>* such that true .
 
 Solution 1 (state 0)
 states: 1
@@ -96,7 +96,7 @@ quantum state:
 [33mProbability of basis state |0> in state 0 is (2 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 3) (approx. 0.666667)[0m
 [33mAmplitude of basis state |0> in state 0 is (1 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (of unnormalized state; squared norm = (3 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1))[0m
 ==========================================
-search in NESTED with =>* such that true .
+search [1] in NESTED with =>* such that true .
 
 Solution 1 (state 0)
 states: 1
@@ -105,7 +105,7 @@ quantum state:
 1: (1 + 2*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
 [33mProbability of basis state |0> in state 0 is (5 + -2*w + 0*w^2 + 2*w^3) / (sqrt(2)^2 * 5) (approx. 0.217157)[0m
 ==========================================
-search in SCALED with =>* such that true .
+search [1] in SCALED with =>* such that true .
 
 Solution 1 (state 0)
 states: 1
