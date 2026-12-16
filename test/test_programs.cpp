@@ -133,6 +133,10 @@ TEST(ProgTest, signedNumbersProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/signed-numbers"), 0);
 }
 
+TEST(ProgTest, commandErrorsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/command-errors"), 0);
+}
+
 TEST(ProgTest, classicalDeclareInitProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/declare-init"), 0);
 }

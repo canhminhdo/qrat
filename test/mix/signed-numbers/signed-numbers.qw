@@ -3,8 +3,8 @@ set random seed 0 .
 
 // Signed numbers in the places that accepted them while the lexer still read a sign as part of
 // a number: gate parameters (`-0.5`, `+0.5`, `-1/2`), a parenthesized coefficient `(-1)`, and the
-// errors for a negative measurement result, a negative array size and a negative state ID. An
-// error in a command ends the script, so `show path -1` comes last.
+// errors for a negative measurement result, a negative array size and a negative state ID in
+// `show path`, `show state` and `show amp`; a state ID may also carry a `+`.
 prog SIGNS is
 var q, r : qubit;
 init
@@ -33,3 +33,6 @@ begin
 end
 
 show path -1 .
+show state -1 .
+show amp of basis '00' in state -1 .
+show state +3 .

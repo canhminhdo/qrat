@@ -27,4 +27,8 @@ state 3, quantum state:
 [31mError: The measurement result must be 0 or 1 at line 25[0m
 [31mError: An array must have at least one element at line 30[0m
 [31mError: State ID must be a natural number for showing the path at line 35[0m
+[31mError: State ID must be a natural number for showing the state at line 36[0m
+[31mError: State ID must be a natural number for showing the state at line 37[0m
+state 3, quantum state:
+10: (-0.969,0.247)
 qrat> 

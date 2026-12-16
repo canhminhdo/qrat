@@ -63,6 +63,9 @@ static bool checkQVar(const Token &token);
 // reports an array size that is not a positive integer and deletes it
 static bool checkArraySize(NumExpNode *size);
 
+// whether a number is a valid state ID
+static bool isStateId(NumExpNode *num);
+
 // the error message for an initial value of a classical variable or array element, or "" if it is valid
 static std::string checkCInitValue(VarSymbol *var, const std::string &name, NumExpNode *num);
 
@@ -202,6 +205,10 @@ top :   /* empty */
 
 item    :   prog
         |   command
+        |   error expectedDot
+                {
+                    yyerrok;
+                }
         ;
 
 prog    :   KW_PROG
@@ -221,6 +228,10 @@ prog    :   KW_PROG
                     }
                     yyerrok;
                     yyclearin;
+                }
+        |   KW_PROG error KW_END
+                {
+                    yyerrok;
                 }
         ;
 token   :   IDENTIFIER;
@@ -880,14 +891,13 @@ command :   loadFile
 /* load file */
 loadFile    :   KW_LOAD filePath expectedDot
                     {
-                        // printFile($2);
-                        if (!(yyin = fopen($2, "r"))) {
+                        if (FILE *file = fopen($2, "r")) {
+                            fclose(file);
+                            pendingFiles.push_back($2);
+                        } else {
                             yyerror(("Opening file '" + std::string($2) + "': " + strerror(errno)).c_str());
                             free($2);
-                            YYERROR;
                         }
-                        fclose(yyin);
-                        pendingFiles.push_back($2);
                     }
             ;
 
@@ -916,12 +926,11 @@ setRandomSeed   :   KW_SET KW_KET_RANDOM KW_SEED signedNumber expectedDot
                         {
                             if (!NUM_EXP_NODE($4)->isInt()) {
                                 yyerror("The seed must be an integer");
-                                YYERROR;
+                            } else {
+                                Configuration::seed = NUM_EXP_NODE($4)->getIntVal();
+                                std::cout << "Random seed is set to "<< Configuration::seed << "." << std::endl;
                             }
-                            Configuration::seed = NUM_EXP_NODE($4)->getIntVal();
-
                             delete $4;
-                            std::cout << "Random seed is set to "<< Configuration::seed << "." << std::endl;
                         }
                 ;
 
@@ -989,11 +998,6 @@ psearch :   KW_PSEARCH searchParams KW_IN
                     interpreter.execute();
                     delete $2;
                 }
-        |   KW_PSEARCH error expectedDot
-                {
-                    yyerrok;
-                    yyclearin;
-                }
         ;
 
 /* search command */
@@ -1016,11 +1020,6 @@ search  :   KW_SEARCH searchParams KW_IN
                     interpreter.execute();
                     delete $2;
                 }
-        |   KW_SEARCH error expectedDot
-                {
-                    yyerrok;
-                    yyclearin;
-                }
         ;
 
 searchParams    :   /* empty */
@@ -1041,6 +1040,7 @@ searchParams    :   /* empty */
                         {
                             if (!NUM_EXP_NODE($3)->isInt()) {
                                 yyerror("The bounded depth must be an integer");
+                                delete $3;
                                 YYERROR;
                             }
                             $$ = new std::pair<int, int>(UNBOUNDED, NUM_EXP_NODE($3)->getIntVal());
@@ -1048,12 +1048,16 @@ searchParams    :   /* empty */
                         }
                 |   '[' signedNumber ',' signedNumber ']'
                         {
+                            const char *errMsg = nullptr;
                             if (!NUM_EXP_NODE($2)->isInt()) {
-                                yyerror("The number of solutions must be an integer");
-                                YYERROR;
+                                errMsg = "The number of solutions must be an integer";
+                            } else if (!NUM_EXP_NODE($4)->isInt()) {
+                                errMsg = "The bounded depth must be an integer";
                             }
-                            if (!NUM_EXP_NODE($4)->isInt()) {
-                                yyerror("The bounded depth must be an integer");
+                            if (errMsg != nullptr) {
+                                yyerror(errMsg);
+                                delete $2;
+                                delete $4;
                                 YYERROR;
                             }
                             $$ = new std::pair<int, int>(NUM_EXP_NODE($2)->getIntVal(), NUM_EXP_NODE($4)->getIntVal());
@@ -1276,78 +1280,55 @@ basisProp   :   basis
                     }
             ;
 
+/* the show commands run after the dot: report errors without YYERROR (see item) */
 showPath    :   KW_SHOW KW_PATH signedNumber expectedDot
                     {
-                        if (!NUM_EXP_NODE($3)->isInt() || NUM_EXP_NODE($3)->getIntVal() < 0) {
+                        if (!isStateId(NUM_EXP_NODE($3))) {
                             yyerror("State ID must be a natural number for showing the path");
-                            YYERROR;
+                        } else {
+                            interpreter.showPath(NUM_EXP_NODE($3)->getIntVal());
                         }
-                        interpreter.showPath(NUM_EXP_NODE($3)->getIntVal());
                         delete $3;
                     }
-            |   KW_SHOW KW_PATH error expectedDot
-                     {
-                         yyerrok;
-                         yyclearin;
-                     }
             ;
 
 showState   :   KW_SHOW KW_STATE signedNumber expectedDot
                     {
-                        if (!NUM_EXP_NODE($3)->isInt() || NUM_EXP_NODE($3)->getIntVal() < 0) {
+                        if (!isStateId(NUM_EXP_NODE($3))) {
                             yyerror("State ID must be a natural number for showing the state");
-                            YYERROR;
+                        } else {
+                            interpreter.showState(NUM_EXP_NODE($3)->getIntVal());
                         }
-                        interpreter.showState(NUM_EXP_NODE($3)->getIntVal());
                         delete $3;
                     }
-            |   KW_SHOW KW_STATE error expectedDot
-                     {
-                         yyerrok;
-                         yyclearin;
-                     }
             ;
 
 showBasisProb   :   KW_SHOW KW_PROB KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE signedNumber expectedDot
                         {
-                            if (!NUM_EXP_NODE($8)->isInt() || NUM_EXP_NODE($8)->getIntVal() < 0) {
+                            if (!isStateId(NUM_EXP_NODE($8))) {
                                 yyerror("State ID must be a natural number for showing the state");
-                                YYERROR;
-                            }
-                            if (interpreter.getCurrentProg()->getNqubits() != strlen($5)) {
+                            } else if (interpreter.getCurrentProg()->getNqubits() != strlen($5)) {
                                 yyerror("The length of the basis string does not match the number of qubits");
-                                YYERROR;
+                            } else {
+                                interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5);
                             }
-                            interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5);
                             free($5);
                             delete $8;
                         }
-                |   KW_SHOW KW_PROB KW_OF KW_BASIS error expectedDot
-                         {
-                             yyerrok;
-                             yyclearin;
-                         }
                 ;
 
 showBasisAmp   :   KW_SHOW KW_AMP KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE signedNumber expectedDot
                         {
-                            if (!NUM_EXP_NODE($8)->isInt() || NUM_EXP_NODE($8)->getIntVal() < 0) {
+                            if (!isStateId(NUM_EXP_NODE($8))) {
                                 yyerror("State ID must be a natural number for showing the state");
-                                YYERROR;
-                            }
-                            if (interpreter.getCurrentProg()->getNqubits() != strlen($5)) {
+                            } else if (interpreter.getCurrentProg()->getNqubits() != strlen($5)) {
                                 yyerror("The length of the basis string does not match the number of qubits");
-                                YYERROR;
+                            } else {
+                                interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5, false);
                             }
-                            interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5, false);
                             free($5);
                             delete $8;
                         }
-                |   KW_SHOW KW_AMP KW_OF KW_BASIS error expectedDot
-                         {
-                             yyerrok;
-                             yyclearin;
-                         }
                 ;
 
 quit    :   KW_QUIT expectedOrNotDot
@@ -1429,6 +1410,11 @@ static bool checkArraySize(NumExpNode *size)
         return false;
     }
     return true;
+}
+
+static bool isStateId(NumExpNode *num)
+{
+    return num->isInt() && num->getIntVal() >= 0;
 }
 
 static std::string checkCInitValue(VarSymbol *var, const std::string &name, NumExpNode *num)

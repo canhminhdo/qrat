@@ -60,9 +60,10 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four g
   failure of distributivity), `near-dependent` (spanning sets and joins with directions 1e-9 apart, a ket
   of length 1e-12 and a zero ket, under both backends; `mqt` must give the same states as `dw`), and `init-ket`
   (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
-  the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors), and
+  the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors),
   `signed-numbers` (signs in gate parameters, coefficients, array sizes and command arguments, which became their
-  own token; also shows that an error in a command ends the script).
+  own token), and `command-errors` (an error in each command — found before or after its dot — followed by a
+  command that works, two errors in a row, and a program whose name is a keyword or missing).
 - `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
   init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),
   `same-as-quantum` (`test/teleport` with unused classical variables declared around the qubits: identical

@@ -1,0 +1,64 @@
+set show timing off .
+set random seed 0 .
+
+// An error in a command is reported and the script goes on with the next command. An error found
+// before the command's dot (a syntax error, an undefined program, a bad search bound or property)
+// skips to that dot; the errors found after it (a bad state ID, basis length, seed or file name)
+// are reported without skipping anything. Each failing command is followed by one that works.
+prog BELL is
+var q, r : qubit;
+begin
+    H[q];
+    CX[q, r];
+end
+
+search in BELL with =>! such that true .
+
+// errors found after the dot
+show path -1 .
+show path 2 .
+show state 1.5 .
+show state 1 .
+show prob of basis '00' in state -1 .
+show prob of basis '000' in state 2 .
+show prob of basis '11' in state 2 .
+show amp of basis '0' in state 2 .
+show amp of basis '11' in state 2 .
+set random seed 1/2 .
+set random seed 7 .
+load missing-file.qw .
+set show timing off .
+
+// errors found before the dot
+show path x .
+show foo .
+show state 0 .
+set backend bogus .
+set show timing maybe .
+set seed 3 .
+set backend mqt .
+load 12 .
+pcheck in NOPE with 'P=? [ F "target" ]' .
+pcheck BELL .
+foo bar .
+search in NOPE with =>* such that true .
+search [1.5] in BELL with =>* such that true .
+search [, 2.5] in BELL with =>* such that true .
+search in BELL with =>* such that P(x, |0>) .
+psearch in BELL with =>! such that true .
+
+// two failing commands in a row are both reported
+show path -1 .
+show foo .
+
+// a program whose name is a keyword or missing is skipped to its end, like any program with an error
+prog P is
+var q : qubit;
+init
+    q := (1 + i) . |0>;
+end
+
+prog is
+end
+
+search [1] in BELL with =>* such that P(q, |0>) and P(r, |0>) .

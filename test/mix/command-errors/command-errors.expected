@@ -1,0 +1,73 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog BELL
+==========================================
+search in BELL with =>! such that true .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+00: (0.707,0)
+11: (0.707,0)
+
+No more solutions.
+states: 3
+[31mError: State ID must be a natural number for showing the path at line 18[0m
+state 0, quantum state:
+00: (1,0)
+===[ q = H[q]; ]===>
+state 1, quantum state:
+00: (0.707,0)
+01: (0.707,0)
+===[ q, r = CX[q, r]; ]===>
+state 2, quantum state:
+00: (0.707,0)
+11: (0.707,0)
+[31mError: State ID must be a natural number for showing the state at line 20[0m
+state 1, quantum state:
+00: (0.707,0)
+01: (0.707,0)
+[31mError: State ID must be a natural number for showing the state at line 22[0m
+[31mError: The length of the basis string does not match the number of qubits at line 23[0m
+[33mProbability of basis state |11> in state 2 is 0.5[0m
+[31mError: The length of the basis string does not match the number of qubits at line 25[0m
+[33mAmplitude of basis state |11> in state 2 is (0.707107,0)[0m
+[31mError: The seed must be an integer at line 27[0m
+Random seed is set to 7.
+[31mError: Opening file 'missing-file.qw': No such file or directory at line 29[0m
+Show timing is off.
+[31mError: syntax error, unexpected IDENTIFIER at line 33[0m
+[31mError: syntax error, unexpected IDENTIFIER, expecting KW_PROB or KW_AMP or KW_STATE or KW_PATH at line 34[0m
+state 0, quantum state:
+00: (1,0)
+[31mError: syntax error, unexpected IDENTIFIER, expecting KW_MQT or KW_DW at line 36[0m
+[31mError: syntax error, unexpected IDENTIFIER, expecting KW_ON or KW_OFF at line 37[0m
+[31mError: syntax error, unexpected KW_SEED, expecting KW_KET_RANDOM or KW_SHOW or KW_BACKEND at line 38[0m
+Simulation backend is set to mqt.
+[31mError: syntax error, unexpected INTEGER, expecting FILENAME at line 40[0m
+[31mError: PCheck in an undefined program: NOPE at line 41[0m
+[31mError: syntax error, unexpected IDENTIFIER, expecting KW_IN at line 42[0m
+[31mError: syntax error, unexpected IDENTIFIER at line 43[0m
+[31mError: Search in an undefined program: NOPE at line 44[0m
+[31mError: The number of solutions must be an integer at line 45[0m
+[31mError: The bounded depth must be an integer at line 46[0m
+[31mError: Variable x is undefined at line 47[0m
+==========================================
+psearch in BELL with =>! such that true .
+
+Result: 1
+
+states: 3
+[31mError: State ID must be a natural number for showing the path at line 51[0m
+[31mError: syntax error, unexpected IDENTIFIER, expecting KW_PROB or KW_AMP or KW_STATE or KW_PATH at line 52[0m
+[31mError: syntax error, unexpected KW_PROJ, expecting IDENTIFIER at line 55[0m
+[31mError: syntax error, unexpected KW_IS, expecting IDENTIFIER at line 61[0m
+==========================================
+search in BELL with =>* such that P(q, |0>) and P(r, |0>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+00: (1,0)
+qrat> 
