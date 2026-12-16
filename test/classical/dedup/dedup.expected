@@ -1,0 +1,85 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog APART
+==========================================
+prog MERGE
+==========================================
+search in APART with =>! such that true .
+
+Solution 1 (state 7)
+states: 8
+classical state: i = 2
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 8)
+states: 9
+classical state: i = 1
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 9
+==========================================
+search in MERGE with =>! such that true .
+
+Solution 1 (state 6)
+states: 7
+classical state: i = 1
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 7
+state 0, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ q = H[q]; ]===>
+state 1, classical state: i = 0
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ if M[q] = 1 then q = X[q];i := 1; else i := 1; fi; ]===>
+(with measurement result: 0)
+state 3, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ i := 1; ]===>
+state 5, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ skip; ]===>
+state 6, classical state: i = 1
+quantum state:
+0: (1,0)
+Simulation backend is set to exact.
+==========================================
+search in APART with =>! such that true .
+
+Solution 1 (state 7)
+states: 8
+classical state: i = 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 8)
+states: 9
+classical state: i = 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 9
+==========================================
+search in MERGE with =>! such that true .
+
+Solution 1 (state 6)
+states: 7
+classical state: i = 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 7
+Bye.

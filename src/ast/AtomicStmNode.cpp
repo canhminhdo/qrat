@@ -4,6 +4,7 @@
 
 #include "ast/AtomicStmNode.hpp"
 #include "ast/CondStmNode.hpp"
+#include "ast/MeasAssignStmNode.hpp"
 #include "ast/WhileStmNode.hpp"
 #include <iostream>
 
@@ -20,7 +21,8 @@ StmSeq *AtomicStmNode::getBody() const {
 
 bool AtomicStmNode::isValid() const {
     for (auto *stm: body->getStms()) {
-        if (dynamic_cast<CondStmNode *>(stm) || dynamic_cast<WhileStmNode *>(stm)) {
+        if (dynamic_cast<CondStmNode *>(stm) || dynamic_cast<WhileStmNode *>(stm) ||
+            dynamic_cast<MeasAssignStmNode *>(stm)) {
             return false;
         }
     }

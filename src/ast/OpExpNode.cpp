@@ -8,33 +8,47 @@
 #include "utility/HashUtil.hpp"
 
 namespace {
-    // binding strength used to print the parentheses the tree needs
+    // binding strength used to print the parentheses the tree needs:
+    // or < and < not < comparisons < + - < * / % < unary minus
     int precedence(OpExpType type) {
         switch (type) {
             case OpExpType::OR:
-            case OpExpType::ADD:
-            case OpExpType::SUB:
                 return 1;
             case OpExpType::AND:
-            case OpExpType::MUL:
-            case OpExpType::DIV:
                 return 2;
             case OpExpType::NOT:
-            case OpExpType::MINUS:
                 return 3;
-            default:
+            case OpExpType::GT:
+            case OpExpType::LT:
+            case OpExpType::GE:
+            case OpExpType::LE:
+            case OpExpType::EQ:
+            case OpExpType::NE:
                 return 4;
+            case OpExpType::ADD:
+            case OpExpType::SUB:
+                return 5;
+            case OpExpType::MUL:
+            case OpExpType::DIV:
+            case OpExpType::MOD:
+                return 6;
+            case OpExpType::MINUS:
+                return 7;
+            default:
+                return 8;
         }
     }
 
-    // prints an operand, in parentheses if it binds more loosely than its
-    // parent (or equally, on the right, since the operators are left-associative)
-    void printOperand(ExpNode *operand, int parentPrecedence, bool isRight) {
+    bool isComparison(OpExpType type) {
+        return precedence(type) == 4;
+    }
+
+    void printOperand(ExpNode *operand, int parentPrecedence, bool tieNeedsParen) {
         auto *op = dynamic_cast<OpExpNode *>(operand);
         const bool unary = op != nullptr && op->getLeft() == nullptr;
         const bool paren = op != nullptr && !unary &&
                            (precedence(op->getType()) < parentPrecedence ||
-                            (isRight && precedence(op->getType()) == parentPrecedence));
+                            (tieNeedsParen && precedence(op->getType()) == parentPrecedence));
         if (paren) {
             std::cout << "(";
         }
@@ -96,7 +110,7 @@ void OpExpNode::info() {
         printOperand(right, prec, true);
         return;
     }
-    printOperand(left, prec, false);
+    printOperand(left, prec, isComparison(type));
     std::cout << " " << getOpName() << " ";
     printOperand(right, prec, true);
 }

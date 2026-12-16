@@ -1,0 +1,70 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog IDX
+==========================================
+prog READ
+==========================================
+prog BIT
+==========================================
+prog BITEL
+==========================================
+prog ADD
+==========================================
+prog MUL
+==========================================
+prog NEG
+==========================================
+prog DIVOV
+==========================================
+prog DIV0
+==========================================
+prog MOD0
+==========================================
+prog ATOM
+==========================================
+prog MID
+==========================================
+search in IDX with =>! such that true .
+[31mError: Index 2 is out of range for c (size 2) at state 1: c[i] := 1;[0m
+state 0, classical state: i = 2, c = {0, 0}
+quantum state:
+0: (1,0)
+===[ skip; ]===>
+state 1, classical state: i = 2, c = {0, 0}
+quantum state:
+0: (1,0)
+==========================================
+search in READ with =>! such that true .
+[31mError: Index -1 is out of range for c (size 2) at state 0: i := c[i - 1];[0m
+==========================================
+search in BIT with =>! such that true .
+[31mError: A bit takes 0 or 1, but b is assigned 2 at state 0: b := i + 1;[0m
+==========================================
+search in BITEL with =>! such that true .
+[31mError: A bit takes 0 or 1, but c[1] is assigned -1 at state 0: c[1] := 0 - 1;[0m
+==========================================
+search in ADD with =>! such that true .
+[31mError: Integer overflow at state 0: i := i + 1;[0m
+==========================================
+search in MUL with =>! such that true .
+[31mError: Integer overflow at state 0: i := i * 2;[0m
+==========================================
+search in NEG with =>! such that true .
+[31mError: Integer overflow at state 1: i := -i;[0m
+==========================================
+search in DIVOV with =>! such that true .
+[31mError: Integer overflow at state 0: i := (i - 1) / -1;[0m
+==========================================
+search in DIV0 with =>! such that true .
+[31mError: Division by zero at state 0: i := 1 / j;[0m
+==========================================
+search in MOD0 with =>! such that true .
+[31mError: Modulo by zero at state 0: i := 1 % j;[0m
+==========================================
+search in ATOM with =>! such that true .
+[31mError: Division by zero at state 0: i := 1 / j;[0m
+==========================================
+psearch in MID with =>! such that true .
+[31mError: Division by zero at state 2: i := 1 / j;[0m
+Bye.

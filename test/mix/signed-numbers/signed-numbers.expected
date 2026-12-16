@@ -1,0 +1,30 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog SIGNS
+==========================================
+search in SIGNS with =>! such that P(q, |0>) .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+10: (-0.969,0.247)
+
+No more solutions.
+states: 4
+state 0, quantum state:
+10: (-1,0)
+===[ q = RX[q]; ]===>
+state 1, quantum state:
+10: (-0.969,0)
+11: (-0,-0.247)
+===[ q = RX[q]; ]===>
+state 2, quantum state:
+10: (-1,0)
+===[ r = RZ[r]; ]===>
+state 3, quantum state:
+10: (-0.969,0.247)
+[31mError: The measurement result must be 0 or 1 at line 25[0m
+[31mError: An array must have at least one element at line 30[0m
+[31mError: State ID must be a natural number for showing the path at line 35[0m
+qrat> 

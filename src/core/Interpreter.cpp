@@ -15,6 +15,7 @@
 #include <iostream>
 #include "model/RunnerFactory.hpp"
 #include "dd/SimulationFactory.hpp"
+#include "core/ClassicalError.hpp"
 #include <exception>
 
 void Interpreter::setCurrentProg(Token progName) {
@@ -71,7 +72,11 @@ void Interpreter::execute() {
         return;
     }
     graphSearch->printCommand();
-    graphSearch->search();
+    try {
+        graphSearch->search();
+    } catch (const ClassicalError &e) {
+        e.report();
+    }
 }
 
 void Interpreter::executePCheck() {
@@ -87,7 +92,14 @@ void Interpreter::executePCheck() {
     auto *stateSpaceGraph = dynamic_cast<StateSpaceGraph *>(graphSearch);
     if (runner->isAvailable() && stateSpaceGraph != nullptr) {
         stateSpaceGraph->printCommand();
-        stateSpaceGraph->search();
+        try {
+            stateSpaceGraph->search();
+        } catch (const ClassicalError &e) {
+            e.report();
+            delete runner;
+            runner = nullptr;
+            return;
+        }
         auto dtmc = DTMC(currentProg, stateSpaceGraph);
         dtmc.buildModel();
         runner->modelCheck(dtmc.getFileModel()->getFileName(), std::string(stateSpaceGraph->getProperty()));

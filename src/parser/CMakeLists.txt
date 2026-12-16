@@ -30,6 +30,8 @@ add_library(
     ../core/SyntaxProg.cpp
     ../core/ControlFlowGraph.cpp
     ../core/CStateTable.cpp
+    ../core/ClassicalError.cpp
+    ../core/ClassicalEval.cpp
     ../core/global.cpp
     ../core/SymbolTable.cpp
     ../core/VarSymbol.cpp
@@ -43,6 +45,9 @@ add_library(
     ../ast/StmSeq.cpp
     ../ast/SkipStmNode.cpp
     ../ast/MeasExpNode.cpp
+    ../ast/CVarExpNode.cpp
+    ../ast/AssignStmNode.cpp
+    ../ast/MeasAssignStmNode.cpp
     ../ast/CondExpNode.cpp
     ../ast/CondStmNode.cpp
     ../ast/WhileStmNode.cpp

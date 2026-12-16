@@ -4,17 +4,25 @@
 
 #include "ast/NumExpNode.hpp"
 
+#include <cerrno>
 #include <cstdlib>
 #include <cmath>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <iostream>
+#include <string>
 
 #include "utility/HashUtil.hpp"
 
 NumExpNode::NumExpNode(NumType numType, const char *valStr) : type(numType) {
     if (type == NumType::INT) {
-        val.intV = atoi(valStr);
+        errno = 0;
+        const long value = std::strtol(valStr, nullptr, 10);
+        if (errno == ERANGE || value < std::numeric_limits<int>::min() || value > std::numeric_limits<int>::max()) {
+            throw std::out_of_range("Integer " + std::string(valStr) + " is out of the int range");
+        }
+        val.intV = static_cast<int>(value);
     } else if (type == NumType::REAL) {
         val.floatV = atof(valStr);
     } else {

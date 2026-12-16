@@ -1,0 +1,31 @@
+set show timing off .
+set random seed 0 .
+
+// A measurement assignment `x := M[q];` measures q and stores the outcome in a bit, an int or an
+// array element; each outcome with nonzero probability is a successor state. `b := M[q]` splits
+// the path in two; `c[i] := M[q]` measures the collapsed q again, so only b's outcome is possible;
+// `i := M[r]` stores an outcome in an int. Four final states, two of them with q = 1.
+prog MEAS is
+var q, r : qubit;
+    b : bit;
+    i : int;
+    c : bit[2];
+init
+    i := 1;
+begin
+    H[q];
+    b := M[q];
+    c[i] := M[q];
+    H[r];
+    i := M[r];
+end
+
+search in MEAS with =>! such that true .
+show path 9 .
+psearch in MEAS with =>! such that P(q, |1>) .
+
+set backend dw .
+search in MEAS with =>! such that true .
+psearch in MEAS with =>! such that P(q, |1>) .
+
+quit .

@@ -8,7 +8,6 @@
 #include "ast/Node.hpp"
 #include "core/Symbol.hpp"
 #include "core/type.hpp"
-#include <cstdint>
 #include <vector>
 
 class VarSymbol : public Symbol {
@@ -41,11 +40,11 @@ public:
     int getSlot() const;
 
     // for classical variables: the initial value of every element, 0 unless initialized
-    const std::vector<std::int64_t> &getInitValues() const;
+    const std::vector<int> &getInitValues() const;
 
-    void setInitValue(int element, std::int64_t value);
+    void setInitValue(int element, int value);
 
-    void setInitValues(const std::vector<std::int64_t> &values);
+    void setInitValues(const std::vector<int> &values);
 
     void dump() const override;
 
@@ -55,7 +54,7 @@ private:
     Node *value;
     int arraySize;
     int slot;
-    std::vector<std::int64_t> initValues;
+    std::vector<int> initValues;
 };
 
 #endif//VARIABLESYMBOL_HPP

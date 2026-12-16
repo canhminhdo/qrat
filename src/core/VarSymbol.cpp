@@ -54,16 +54,16 @@ int VarSymbol::getSlot() const {
     return slot;
 }
 
-const std::vector<std::int64_t> &VarSymbol::getInitValues() const {
+const std::vector<int> &VarSymbol::getInitValues() const {
     return initValues;
 }
 
-void VarSymbol::setInitValue(int element, std::int64_t value) {
+void VarSymbol::setInitValue(int element, int value) {
     assert(element >= 0 && element < static_cast<int>(initValues.size()));
     initValues[element] = value;
 }
 
-void VarSymbol::setInitValues(const std::vector<std::int64_t> &values) {
+void VarSymbol::setInitValues(const std::vector<int> &values) {
     assert(values.size() == initValues.size());
     initValues = values;
 }

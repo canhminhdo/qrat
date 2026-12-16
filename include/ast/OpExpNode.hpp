@@ -38,6 +38,13 @@ inline static const char *opExpNames[] = {
     "and", // "AND",
     "or", // "OR",
     "not", // "NOT",
+    ">", // "GT",
+    "<", // "LT",
+    ">=", // "GE",
+    "<=", // "LE",
+    "=", // "EQ",
+    "!=", // "NE",
+    ":=", // "ASSIGN",
 };
 
 class OpExpNode : public ExpNode {

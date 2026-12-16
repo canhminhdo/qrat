@@ -81,8 +81,11 @@ TwoTargetOpWithTwoParam         XXminusYY|XXplusYY
 "bit"       { return KW_BIT; }
 "int"       { return KW_INT; }
 "complex"   { return KW_COMPLEX; }
-[+\-*/:;,\[\]().{}]       { return *yytext; }
+[+\-*/%<>:;,\[\]().{}]    { return *yytext; }
 "="		    { return KW_EQUAL; }
+"!="        { return KW_NE; }
+"<="        { return KW_LE; }
+">="        { return KW_GE; }
 ":="		{ return KW_ASSIGN; }
 "atomic"    { return KW_ATOMIC; }
 
@@ -178,10 +181,10 @@ e         { return KW_E; }
 "--save-model="(true|false)  { yylval.str = strdup(yytext); return KW_ARGUMENT; }
 
 [a-zA-Z0-9_\-\/\.]+\.[qQ][wW]   { yylval.str = strdup(yytext); return FILENAME; }
-[+-]?[0-9]+                 { return INTEGER; }
-[+-]?[0-9]+"/"[+-]?[0-9]+   { return RATIONAL; }
-[+-]?[0-9]+"."[0-9]*        { return REAL; }
-[+-]?("."[0-9]+)            { return REAL; }
+[0-9]+                  { return INTEGER; }
+[0-9]+"/"[+-]?[0-9]+    { return RATIONAL; }
+[0-9]+"."[0-9]*         { return REAL; }
+("."[0-9]+)             { return REAL; }
 
 \'[01]+\'|\"[01]+\" { yytext[yyleng - 1] = '\0'; yylval.str = strdup(yytext + 1); return BASIS_STR; }
 \'[^\']*\'  { yylval.str = strdup(yytext); return FORMULA_STR; }

@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <vector>
 
+class AssignStmNode;
+class MeasAssignStmNode;
 class MeasExpNode;
 class StmNode;
 class StmSeq;
@@ -22,6 +24,8 @@ public:
     enum class Kind : std::uint8_t {
         SKIP,
         UNITARY,
+        ASSIGN,
+        MEASURE,
         ATOMIC,
         BRANCH,
         HALT,
@@ -29,12 +33,14 @@ public:
 
     struct Location {
         Kind kind{Kind::HALT};
-        // indices into locations. SKIP/UNITARY/ATOMIC use next[0]; BRANCH uses next[measurement outcome]
+        // indices into locations. BRANCH uses next[measurement outcome], the others next[0]
         int next[2]{0, 0};
-        StmNode *stm{nullptr};               // source statement (for printing); null for HALT
-        UnitaryStmNode *gate{nullptr};       // UNITARY
-        MeasExpNode *meas{nullptr};          // BRANCH, for a conditional and a loop alike
-        std::vector<UnitaryStmNode *> gates; // ATOMIC: the gates of the body in order, without skips
+        StmNode *stm{nullptr};                  // source statement (for printing); null for HALT
+        UnitaryStmNode *gate{nullptr};          // UNITARY
+        AssignStmNode *assign{nullptr};         // ASSIGN
+        MeasAssignStmNode *measAssign{nullptr}; // MEASURE
+        MeasExpNode *meas{nullptr};             // BRANCH, for a conditional and a loop alike
+        std::vector<StmNode *> body;            // ATOMIC: the gates and assignments of the body in order, without skips
     };
 
     void build(const StmSeq *seq);

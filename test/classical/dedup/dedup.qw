@@ -1,0 +1,34 @@
+set show timing off .
+set random seed 0 .
+
+// A search state is (pc, classical state, quantum state). Both branches reset q to |0> and reach
+// `skip` at the same location. In APART they store different values in i, so the two states stay
+// apart (9 states, two final ones); in MERGE they store the same value and become one state
+// (7 states, one final one).
+prog APART is
+var q : qubit;
+    i : int;
+begin
+    H[q];
+    if M[q] = 1 then X[q]; i := 1; else i := 2; fi;
+    skip;
+end
+
+prog MERGE is
+var q : qubit;
+    i : int;
+begin
+    H[q];
+    if M[q] = 1 then X[q]; i := 1; else i := 1; fi;
+    skip;
+end
+
+search in APART with =>! such that true .
+search in MERGE with =>! such that true .
+show path 6 .
+
+set backend dw .
+search in APART with =>! such that true .
+search in MERGE with =>! such that true .
+
+quit .

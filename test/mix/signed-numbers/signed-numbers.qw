@@ -1,0 +1,35 @@
+set show timing off .
+set random seed 0 .
+
+// Signed numbers in the places that accepted them while the lexer still read a sign as part of
+// a number: gate parameters (`-0.5`, `+0.5`, `-1/2`), a parenthesized coefficient `(-1)`, and the
+// errors for a negative measurement result, a negative array size and a negative state ID. An
+// error in a command ends the script, so `show path -1` comes last.
+prog SIGNS is
+var q, r : qubit;
+init
+    q := |0>;
+    r := (-1) . |1>;
+begin
+    RX[q](-0.5);
+    RX[q](+0.5);
+    RZ[r](-1/2);
+end
+
+search in SIGNS with =>! such that P(q, |0>) .
+show path 3 .
+
+prog GUARD is
+var q : qubit;
+begin
+    if M[q] = -1 then skip; else skip; fi;
+end
+
+prog SIZE is
+var q : qubit;
+    c : bit[-2];
+begin
+    skip;
+end
+
+show path -1 .

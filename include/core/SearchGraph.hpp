@@ -89,11 +89,16 @@ public:
 
     void procUnitaryStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
 
+    void procAssignStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
+
+    void procMeasureStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
+
     void procBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
 
     void procAtomicStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer);
 
-    void procCondBranch(State *currentState, int nextLoc, QState &v, const Prob &prob, int outcome, const Timer &timer);
+    void procCondBranch(State *currentState, int nextLoc, CState cState, QState &v, const Prob &prob, int outcome,
+                        const Timer &timer);
 
     bool isFinalState(const State *s) const;
 

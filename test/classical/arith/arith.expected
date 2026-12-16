@@ -1,0 +1,99 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog ARITH
+==========================================
+search in ARITH with =>! such that true .
+
+Solution 1 (state 20)
+states: 21
+classical state: i = 2147483647, j = 648, k = 0, b = 1, c = {0, 1, 1}, n = {10, 20, 30, 50}
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 21
+state 0, classical state: i = 7, j = 0, k = 0, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ j := i + 1; ]===>
+state 1, classical state: i = 7, j = 8, k = 0, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ k := i - 1; ]===>
+state 2, classical state: i = 7, j = 8, k = 6, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ j := 2 + 3 * 4 - 1; ]===>
+state 3, classical state: i = 7, j = 13, k = 6, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ j := (2 + 3) * (4 - 1); ]===>
+state 4, classical state: i = 7, j = 15, k = 6, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ k := 10 - 4 - 3; ]===>
+state 5, classical state: i = 7, j = 15, k = 3, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ j := -7 / 2; ]===>
+state 6, classical state: i = 7, j = -3, k = 3, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ k := -7 % 2; ]===>
+state 7, classical state: i = 7, j = -3, k = -1, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ j := 7 / 2; ]===>
+state 8, classical state: i = 7, j = 3, k = -1, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ k := -(i - 10); ]===>
+state 9, classical state: i = 7, j = 3, k = 3, b = 0, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ b := i > 3 and not j = 4; ]===>
+state 10, classical state: i = 7, j = 3, k = 3, b = 1, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ k := (i < 3) + (i >= 7) * 10; ]===>
+state 11, classical state: i = 7, j = 3, k = 10, b = 1, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ k := (i != 7) + (i <= 7) * 2; ]===>
+state 12, classical state: i = 7, j = 3, k = 2, b = 1, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ k := i > 0 or n[i] = 0; ]===>
+state 13, classical state: i = 7, j = 3, k = 1, b = 1, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ j := i < 0 and n[i] = 0; ]===>
+state 14, classical state: i = 7, j = 0, k = 1, b = 1, c = {0, 0, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ c[b] := 1; ]===>
+state 15, classical state: i = 7, j = 0, k = 1, b = 1, c = {0, 1, 0}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ c[i - 5] := b; ]===>
+state 16, classical state: i = 7, j = 0, k = 1, b = 1, c = {0, 1, 1}, n = {10, 20, 30, 40}
+quantum state:
+0: (1,0)
+===[ n[c[1] + 2] := n[0] + n[3]; ]===>
+state 17, classical state: i = 7, j = 0, k = 1, b = 1, c = {0, 1, 1}, n = {10, 20, 30, 50}
+quantum state:
+0: (1,0)
+===[ i := 2147483647; ]===>
+state 18, classical state: i = 2147483647, j = 0, k = 1, b = 1, c = {0, 1, 1}, n = {10, 20, 30, 50}
+quantum state:
+0: (1,0)
+===[ j := i % 1000 + (i or 0); ]===>
+state 19, classical state: i = 2147483647, j = 648, k = 1, b = 1, c = {0, 1, 1}, n = {10, 20, 30, 50}
+quantum state:
+0: (1,0)
+===[ k := (j > 600) = 0; ]===>
+state 20, classical state: i = 2147483647, j = 648, k = 0, b = 1, c = {0, 1, 1}, n = {10, 20, 30, 50}
+quantum state:
+0: (1,0)
+Bye.

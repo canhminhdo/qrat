@@ -1,0 +1,18 @@
+set show timing off .
+set random seed 0 .
+
+// An atomic block may mix gates and classical assignments; it runs as one step, and each
+// assignment sees the values the earlier ones in the block wrote (c[i] := 1 writes c[1]).
+prog ATOM is
+var q : qubit;
+    i : int;
+    c : bit[2];
+begin
+    atomic { H[q]; i := i + 1; skip; c[i] := 1; X[q]; i := i * 10; };
+    i := i + 1;
+end
+
+search in ATOM with =>! such that true .
+show path 2 .
+
+quit .

@@ -1,0 +1,31 @@
+Show timing is off.
+Random seed is set to 0.
+[31mError: Variable x is undefined at line 9[0m
+[31mError: Variable y is undefined at line 10[0m
+[31mError: Variable q is not a classical variable at line 11[0m
+[31mError: Variable q is not a classical variable at line 12[0m
+[31mError: Variable i is not an array at line 13[0m
+[31mError: Variable i is not an array at line 14[0m
+[31mError: Array c needs an index at line 15[0m
+[31mError: Array c needs an index at line 16[0m
+[31mError: A classical expression takes integers only, not 1.5 at line 17[0m
+[31mError: Integer 2147483648 is out of the int range at line 18[0m
+[31mError: Division by zero in a rational number at line 19[0m
+[31mError: Variable i is not a qubit at line 20[0m
+[31mError: syntax error, unexpected '+', expecting ';' at line 21[0m
+[31mError: syntax error, unexpected '<', expecting ';' at line 22[0m
+[31mError: Invalid atomic statement since it contains a conditional, loop or measurement statement at line 23[0m
+==========================================
+prog OK
+==========================================
+search in OK with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+classical state: i = 2
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 2
+Bye.

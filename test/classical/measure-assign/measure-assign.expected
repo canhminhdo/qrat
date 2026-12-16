@@ -1,0 +1,104 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog MEAS
+==========================================
+search in MEAS with =>! such that true .
+
+Solution 1 (state 8)
+states: 9
+classical state: b = 1, i = 1, c = {0, 1}
+quantum state: 
+11: (1,0)
+
+Solution 2 (state 9)
+states: 10
+classical state: b = 1, i = 0, c = {0, 1}
+quantum state: 
+01: (1,0)
+
+Solution 3 (state 10)
+states: 11
+classical state: b = 0, i = 1, c = {0, 0}
+quantum state: 
+10: (1,0)
+
+Solution 4 (state 11)
+states: 12
+classical state: b = 0, i = 0, c = {0, 0}
+quantum state: 
+00: (1,0)
+
+No more solutions.
+states: 12
+state 0, classical state: b = 0, i = 1, c = {0, 0}
+quantum state:
+00: (1,0)
+===[ q = H[q]; ]===>
+state 1, classical state: b = 0, i = 1, c = {0, 0}
+quantum state:
+00: (0.707,0)
+01: (0.707,0)
+===[ b := M[q]; ]===>
+(with measurement result: 1)
+state 2, classical state: b = 1, i = 1, c = {0, 0}
+quantum state:
+01: (1,0)
+===[ c[i] := M[q]; ]===>
+(with measurement result: 1)
+state 4, classical state: b = 1, i = 1, c = {0, 1}
+quantum state:
+01: (1,0)
+===[ r = H[r]; ]===>
+state 6, classical state: b = 1, i = 1, c = {0, 1}
+quantum state:
+01: (0.707,0)
+11: (0.707,0)
+===[ i := M[r]; ]===>
+(with measurement result: 0)
+state 9, classical state: b = 1, i = 0, c = {0, 1}
+quantum state:
+01: (1,0)
+==========================================
+psearch in MEAS with =>! such that P(q, |1>) .
+
+Result: 0.5
+
+states: 12
+Simulation backend is set to exact.
+==========================================
+search in MEAS with =>! such that true .
+
+Solution 1 (state 8)
+states: 9
+classical state: b = 1, i = 1, c = {0, 1}
+quantum state: 
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 2 (state 9)
+states: 10
+classical state: b = 1, i = 0, c = {0, 1}
+quantum state: 
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 3 (state 10)
+states: 11
+classical state: b = 0, i = 1, c = {0, 0}
+quantum state: 
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 4 (state 11)
+states: 12
+classical state: b = 0, i = 0, c = {0, 0}
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+No more solutions.
+states: 12
+==========================================
+psearch in MEAS with =>! such that P(q, |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 12
+Bye.

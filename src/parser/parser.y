@@ -21,7 +21,10 @@
 #include "ast/NumExpNode.hpp"
 #include "ast/StmNode.hpp"
 #include "ast/StmSeq.hpp"
+#include "ast/AssignStmNode.hpp"
 #include "ast/AtomicStmNode.hpp"
+#include "ast/CVarExpNode.hpp"
+#include "ast/MeasAssignStmNode.hpp"
 #include "ast/SkipStmNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
 #include "ast/MeasExpNode.hpp"
@@ -39,6 +42,8 @@
 #include "Definitions.hpp"
 #include <vector>
 #include <algorithm>
+#include <cerrno>
+#include <cstring>
 #include <memory>
 #include <string>
 #include "core/VarSymbol.hpp"
@@ -60,6 +65,12 @@ static bool checkArraySize(NumExpNode *size);
 
 // the error message for an initial value of a classical variable or array element, or "" if it is valid
 static std::string checkCInitValue(VarSymbol *var, const std::string &name, NumExpNode *num);
+
+// the classical variable the token names, or null after reporting that it is undefined or a qubit
+static VarSymbol *checkCVar(const Token &token);
+
+// the quotient of a rational literal a/b or null after reporting an error
+static ExpNode *makeQuotient(const char *text);
 
 // deletes the numbers of a brace list of initial values together with the list
 struct InitNumberListDeleter {
@@ -89,6 +100,8 @@ extern std::vector<char *> pendingFiles;
 #define ATOMIC_STM_NODE(node) dynamic_cast<AtomicStmNode *>(node)
 #define NUM_EXP_NODE(node) dynamic_cast<NumExpNode *>(node)
 #define PROP_EXP_NODE(node) dynamic_cast<PropExpNode *>(node)
+#define CVAR_EXP_NODE(node) dynamic_cast<CVarExpNode *>(node)
+#define MEAS_EXP_NODE(node) dynamic_cast<MeasExpNode *>(node)
 %}
 
 %union {
@@ -133,7 +146,7 @@ extern std::vector<char *> pendingFiles;
 %token <gateInfo> KW_TWO_TARGET_OP_WITH_ONE_PARAM KW_TWO_TARGET_COP_WITH_ONE_PARAM KW_TWO_TARGET_MCOP_WITH_ONE_PARAM
 %token <gateInfo> KW_TWO_TARGET_OP_WITH_TWO_PARAM KW_TWO_TARGET_COP_WITH_TWO_PARAM KW_TWO_TARGET_MCOP_WITH_TWO_PARAM
 %token KW_MEASURE
-%token KW_EQUAL
+%token KW_EQUAL KW_NE KW_LE KW_GE
 /* for commands */
 %token KW_PCHECK
 %token <str> FORMULA_STR BASIS_STR
@@ -155,10 +168,11 @@ extern std::vector<char *> pendingFiles;
 %nterm <typeInfo> typeName
 %nterm <gateInfo> operation operationWithParams
 %nterm <yyTokenList> varNameList
-%nterm <expr> number basis bellState measure condExp property basisProp initValue initNumber
+%nterm <expr> number basis bellState measure condExp property basisProp initValue signedNumber
 %nterm <expr> ketExp ketTerm ketAtom scalar scalarFactor
 %nterm <exprList> ketList initNumberList
-%nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm
+%nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm assignStm
+%nterm <expr> cVar cexp cOr cAnd cNot cRel cSum cProd cUnary cPrimary
 %nterm <stmSeq> stmList
 %nterm <searchType> arrow
 %nterm <param> param
@@ -251,7 +265,7 @@ typeName    :   KW_QUBIT { $$ = TypeInfo{Type::Qubit, 0}; }
             |   KW_COMPLEX { $$ = TypeInfo{Type::Complex, 0}; }
             |   KW_BIT { $$ = TypeInfo{Type::Bit, 0}; }
             |   KW_INT { $$ = TypeInfo{Type::Int, 0}; }
-            |   KW_BIT '[' number ']'
+            |   KW_BIT '[' signedNumber ']'
                     {
                         if (!checkArraySize(NUM_EXP_NODE($3))) {
                             YYERROR;
@@ -259,7 +273,7 @@ typeName    :   KW_QUBIT { $$ = TypeInfo{Type::Qubit, 0}; }
                         $$ = TypeInfo{Type::Bit, NUM_EXP_NODE($3)->getIntVal()};
                         delete $3;
                     }
-            |   KW_INT '[' number ']'
+            |   KW_INT '[' signedNumber ']'
                     {
                         if (!checkArraySize(NUM_EXP_NODE($3))) {
                             YYERROR;
@@ -307,7 +321,7 @@ initList    :   init
 
 init    :   varName KW_ASSIGN resetKetFlag initValue expectedSemi
                 {
-                    // a number comes from initNumber and is not cached
+                    // a number comes from signedNumber and is not cached
                     auto *num = NUM_EXP_NODE($4);
                     if (badKetCoefficient) {
                         // already reported
@@ -376,7 +390,7 @@ init    :   varName KW_ASSIGN resetKetFlag initValue expectedSemi
                         errMsg = name + " has " + std::to_string(var->getArraySize()) + " elements but its initializer gives " +
                                  std::to_string(values->size());
                     }
-                    std::vector<std::int64_t> initValues;
+                    std::vector<int> initValues;
                     for (std::size_t k = 0; errMsg.empty() && k < values->size(); k++) {
                         auto *num = NUM_EXP_NODE(values->at(k));
                         errMsg = checkCInitValue(var, name + "[" + std::to_string(k) + "]", num);
@@ -390,7 +404,7 @@ init    :   varName KW_ASSIGN resetKetFlag initValue expectedSemi
                     }
                     var->setInitValues(initValues);
                 }
-        |   varName '[' initNumber ']' KW_ASSIGN initNumber expectedSemi
+        |   varName '[' signedNumber ']' KW_ASSIGN signedNumber expectedSemi
                 {
                     // one element of a classical array
                     std::unique_ptr<NumExpNode> index(NUM_EXP_NODE($3));
@@ -425,21 +439,25 @@ resetKetFlag    :   /* empty */
                         }
                 ;
 
-/* the initial value of a classical variable or array element */
-initNumber  :   number
-            |   '-' number
-                    {
-                        NUM_EXP_NODE($2)->negate();
-                        $$ = $2;
-                    }
-            ;
+/* a number with an optional sign where a sign is its own token */
+signedNumber    :   number
+                |   '-' number
+                        {
+                            NUM_EXP_NODE($2)->negate();
+                            $$ = $2;
+                        }
+                |   '+' number
+                        {
+                            $$ = $2;
+                        }
+                ;
 
-initNumberList  :   initNumber
+initNumberList  :   signedNumber
                         {
                             $$ = new std::vector<ExpNode *>();
                             $$->push_back($1);
                         }
-                |   initNumberList ',' initNumber
+                |   initNumberList ',' signedNumber
                         {
                             $1->push_back($3);
                             $$ = $1;
@@ -451,7 +469,7 @@ initValue   :   KW_KET_RANDOM
                         $$ = currentSyntaxProg->makeNode(new KetExpNode(KetType::KET_RANDOM));
                     }
             |   ketExp
-            |   initNumber
+            |   signedNumber
             ;
 
 basis   :   KW_KET_ZERO
@@ -496,13 +514,23 @@ bellState   :   KW_KET_PHI_PLUS
 
 number      :   INTEGER
                     {
-                        $$ = new NumExpNode(NumType::INT, yytext);
+                        try {
+                            $$ = new NumExpNode(NumType::INT, yytext);
+                        } catch (const std::out_of_range &e) {
+                            yyerror(e.what());
+                            YYERROR;
+                        }
                     }
             |   RATIONAL
                     {
                         char *slash = nullptr;
+                        errno = 0;
                         const long numerator = std::strtol(yytext, &slash, 10);
                         const long denominator = std::strtol(slash + 1, nullptr, 10);
+                        if (errno == ERANGE) {
+                            yyerror(("Rational number " + std::string(yytext) + " is out of the 64-bit range").c_str());
+                            YYERROR;
+                        }
                         if (denominator == 0) {
                             yyerror("Division by zero in a rational number");
                             YYERROR;
@@ -535,6 +563,7 @@ stmList :   stm
         ;
 stm :   skipStm
     |   unitaryStm
+    |   assignStm
     |   condStm
     |   loopStm
     |   atomicStm
@@ -545,7 +574,7 @@ atomicStm   :   KW_ATOMIC '{' stmList  '}' expectedSemi
                 {
                     $$ = new AtomicStmNode($3);
                     if (!ATOMIC_STM_NODE($$)->isValid()) {
-                        yyerror("Invalid atomic statement since it constains a conditional or loop statement");
+                        yyerror("Invalid atomic statement since it contains a conditional, loop or measurement statement");
                         delete $$;
                         YYERROR;
                     }
@@ -558,6 +587,151 @@ skipStm :   KW_SKIP expectedSemi
                     $$ = currentSyntaxProg->makeNode(new SkipStmNode());
                 }
         ;
+
+/* classical assignment x := e; or a[e] := e;, and measurement assignment x := M[q]; */
+assignStm   :   cVar KW_ASSIGN cexp expectedSemi
+                    {
+                        $$ = currentSyntaxProg->makeNode(new AssignStmNode(CVAR_EXP_NODE($1), $3));
+                    }
+            |   cVar KW_ASSIGN measure expectedSemi
+                    {
+                        $$ = currentSyntaxProg->makeNode(new MeasAssignStmNode(CVAR_EXP_NODE($1), MEAS_EXP_NODE($3)));
+                    }
+            ;
+
+/* a classical scalar x or array element a[e] */
+cVar    :   varName
+                {
+                    auto *var = checkCVar($1);
+                    if (var == nullptr) {
+                        YYERROR;
+                    }
+                    if (var->isArray()) {
+                        yyerror(("Array " + std::string($1.name()) + " needs an index").c_str());
+                        YYERROR;
+                    }
+                    $$ = currentSyntaxProg->makeNode(new CVarExpNode(var));
+                }
+        |   varName '[' cexp ']'
+                {
+                    auto *var = checkCVar($1);
+                    if (var == nullptr) {
+                        YYERROR;
+                    }
+                    if (!var->isArray()) {
+                        yyerror(("Variable " + std::string($1.name()) + " is not an array").c_str());
+                        YYERROR;
+                    }
+                    $$ = currentSyntaxProg->makeNode(new CVarExpNode(var, $3));
+                }
+        ;
+
+/* classical expression, one rule per binding level from the loosest to the tightest:
+   or < and < not < comparisons < + - < * / % < unary minus */
+cexp    :   cOr
+        ;
+cOr     :   cAnd
+        |   cOr KW_OR cAnd
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::OR, $1, $3));
+                }
+        ;
+cAnd    :   cNot
+        |   cAnd KW_AND cNot
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::AND, $1, $3));
+                }
+        ;
+cNot    :   cRel
+        |   KW_NOT cNot
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::NOT, nullptr, $2));
+                }
+        ;
+/* comparisons do not chain: a < b < c is a syntax error */
+cRel    :   cSum
+        |   cSum KW_EQUAL cSum
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::EQ, $1, $3));
+                }
+        |   cSum KW_NE cSum
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::NE, $1, $3));
+                }
+        |   cSum '<' cSum
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::LT, $1, $3));
+                }
+        |   cSum KW_LE cSum
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::LE, $1, $3));
+                }
+        |   cSum '>' cSum
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::GT, $1, $3));
+                }
+        |   cSum KW_GE cSum
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::GE, $1, $3));
+                }
+        ;
+cSum    :   cProd
+        |   cSum '+' cProd
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::ADD, $1, $3));
+                }
+        |   cSum '-' cProd
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::SUB, $1, $3));
+                }
+        ;
+cProd   :   cUnary
+        |   cProd '*' cUnary
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MUL, $1, $3));
+                }
+        |   cProd '/' cUnary
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, $1, $3));
+                }
+        |   cProd '%' cUnary
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MOD, $1, $3));
+                }
+        ;
+cUnary  :   cPrimary
+        |   '-' cUnary
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2));
+                }
+        ;
+cPrimary    :   INTEGER
+                    {
+                        try {
+                            $$ = currentSyntaxProg->makeNode(new NumExpNode(NumType::INT, yytext));
+                        } catch (const std::out_of_range &e) {
+                            yyerror(e.what());
+                            YYERROR;
+                        }
+                    }
+            |   RATIONAL
+                    {
+                        $$ = makeQuotient(yytext);
+                        if ($$ == nullptr) {
+                            YYERROR;
+                        }
+                    }
+            |   REAL
+                    {
+                        yyerror(("A classical expression takes integers only, not " + std::string(yytext)).c_str());
+                        YYERROR;
+                    }
+            |   cVar
+            |   '(' cexp ')'
+                    {
+                        $$ = $2;
+                    }
+            ;
 
 /* unitary transformation */
 unitaryStm  :   operation '[' varNameList ']' expectedSemi
@@ -630,7 +804,7 @@ param   :   KW_PI      {   $$ = qc::PI; }
         |   KW_PI_4    {   $$ = qc::PI_4; }
         |   KW_TAU     {   $$ = qc::TAU; }
         |   KW_E       {   $$ = qc::E; }
-        |   number
+        |   signedNumber
                 {
                     if (NUM_EXP_NODE($1)->isInt()) {
                         $$ = NUM_EXP_NODE($1)->getIntVal();
@@ -664,7 +838,7 @@ measure :   KW_MEASURE '[' varName ']'
                 }
         ;
 /* conditional expression */
-condExp :   measure KW_EQUAL number
+condExp :   measure KW_EQUAL signedNumber
                 {
                     $3 = currentSyntaxProg->makeNode($3);
                     $$ = currentSyntaxProg->makeNode(new CondExpNode($1, RelOpType::EQ, $3));
@@ -673,7 +847,7 @@ condExp :   measure KW_EQUAL number
                         YYERROR;
                     }
                 }
-        |   number KW_EQUAL measure
+        |   signedNumber KW_EQUAL measure
                 {
                     $1 = currentSyntaxProg->makeNode($1);
                     $$ = currentSyntaxProg->makeNode(new CondExpNode($3, RelOpType::EQ, $1));
@@ -738,7 +912,7 @@ setShowingTime  :   KW_SET KW_SHOW KW_TIMING KW_ON expectedDot
                         }
                 ;
 
-setRandomSeed   :   KW_SET KW_KET_RANDOM KW_SEED number expectedDot
+setRandomSeed   :   KW_SET KW_KET_RANDOM KW_SEED signedNumber expectedDot
                         {
                             if (!NUM_EXP_NODE($4)->isInt()) {
                                 yyerror("The seed must be an integer");
@@ -853,7 +1027,7 @@ searchParams    :   /* empty */
                         {
                             $$ = new std::pair<int, int>(UNBOUNDED, UNBOUNDED);
                         }
-                |   '[' number ']'
+                |   '[' signedNumber ']'
                         {
                             if (!NUM_EXP_NODE($2)->isInt()) {
                                 yyerror("The number of solutions must be an integer");
@@ -863,7 +1037,7 @@ searchParams    :   /* empty */
                             $$ = new std::pair<int, int>(NUM_EXP_NODE($2)->getIntVal(), UNBOUNDED);
                             delete $2;
                         }
-                |   '[' ',' number ']'
+                |   '[' ',' signedNumber ']'
                         {
                             if (!NUM_EXP_NODE($3)->isInt()) {
                                 yyerror("The bounded depth must be an integer");
@@ -872,7 +1046,7 @@ searchParams    :   /* empty */
                             $$ = new std::pair<int, int>(UNBOUNDED, NUM_EXP_NODE($3)->getIntVal());
                             delete $3;
                         }
-                |   '[' number ',' number ']'
+                |   '[' signedNumber ',' signedNumber ']'
                         {
                             if (!NUM_EXP_NODE($2)->isInt()) {
                                 yyerror("The number of solutions must be an integer");
@@ -1102,7 +1276,7 @@ basisProp   :   basis
                     }
             ;
 
-showPath    :   KW_SHOW KW_PATH number expectedDot
+showPath    :   KW_SHOW KW_PATH signedNumber expectedDot
                     {
                         if (!NUM_EXP_NODE($3)->isInt() || NUM_EXP_NODE($3)->getIntVal() < 0) {
                             yyerror("State ID must be a natural number for showing the path");
@@ -1118,7 +1292,7 @@ showPath    :   KW_SHOW KW_PATH number expectedDot
                      }
             ;
 
-showState   :   KW_SHOW KW_STATE number expectedDot
+showState   :   KW_SHOW KW_STATE signedNumber expectedDot
                     {
                         if (!NUM_EXP_NODE($3)->isInt() || NUM_EXP_NODE($3)->getIntVal() < 0) {
                             yyerror("State ID must be a natural number for showing the state");
@@ -1134,7 +1308,7 @@ showState   :   KW_SHOW KW_STATE number expectedDot
                      }
             ;
 
-showBasisProb   :   KW_SHOW KW_PROB KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE number expectedDot
+showBasisProb   :   KW_SHOW KW_PROB KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE signedNumber expectedDot
                         {
                             if (!NUM_EXP_NODE($8)->isInt() || NUM_EXP_NODE($8)->getIntVal() < 0) {
                                 yyerror("State ID must be a natural number for showing the state");
@@ -1155,7 +1329,7 @@ showBasisProb   :   KW_SHOW KW_PROB KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE numb
                          }
                 ;
 
-showBasisAmp   :   KW_SHOW KW_AMP KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE number expectedDot
+showBasisAmp   :   KW_SHOW KW_AMP KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE signedNumber expectedDot
                         {
                             if (!NUM_EXP_NODE($8)->isInt() || NUM_EXP_NODE($8)->getIntVal() < 0) {
                                 yyerror("State ID must be a natural number for showing the state");
@@ -1266,4 +1440,37 @@ static std::string checkCInitValue(VarSymbol *var, const std::string &name, NumE
         return "A bit takes 0 or 1, but " + name + " is initialized to " + std::to_string(num->getIntVal());
     }
     return "";
+}
+
+static VarSymbol *checkCVar(const Token &token)
+{
+    auto *var = currentSyntaxProg->lookupVar(token);
+    if (var == nullptr) {
+        yyerror(("Variable " + std::string(token.name()) + " is undefined").c_str());
+        return nullptr;
+    }
+    if (!var->isCVar()) {
+        yyerror(("Variable " + std::string(token.name()) + " is not a classical variable").c_str());
+        return nullptr;
+    }
+    return var;
+}
+
+static ExpNode *makeQuotient(const char *text)
+{
+    const char *slash = std::strchr(text, '/');
+    const std::string numerator(text, slash);
+    const std::string denominator(slash + 1);
+    try {
+        auto *dividend = currentSyntaxProg->makeNode(new NumExpNode(NumType::INT, numerator.c_str()));
+        auto *divisor = currentSyntaxProg->makeNode(new NumExpNode(NumType::INT, denominator.c_str()));
+        if (divisor->isZero()) {
+            yyerror("Division by zero in a rational number");
+            return nullptr;
+        }
+        return currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, dividend, divisor));
+    } catch (const std::out_of_range &e) {
+        yyerror(e.what());
+        return nullptr;
+    }
 }

@@ -3,6 +3,9 @@
 //
 
 #include "core/SearchGraph.hpp"
+#include "ast/AssignStmNode.hpp"
+#include "core/ClassicalError.hpp"
+#include "core/ClassicalEval.hpp"
 #include "core/global.hpp"
 #include "utility/Tty.hpp"
 #include <Configuration.hpp>
@@ -18,7 +21,7 @@ SearchGraph::~SearchGraph() {
 }
 
 void SearchGraph::buildInitialState() {
-    std::vector<std::int64_t> initialValues(currentProg->cStateSize(), 0);
+    std::vector<int> initialValues(currentProg->cStateSize(), 0);
     for (auto *var: currentProg->getCVars()) {
         const auto &values = var->getInitValues();
         std::copy(values.begin(), values.end(), initialValues.begin() + var->getSlot());
@@ -33,21 +36,32 @@ void SearchGraph::handleInCache(int currStateId, int nextStateId) {
 
 void SearchGraph::procState(State *currentState, const Timer &timer) {
     const auto &loc = getCfg().at(currentState->pc);
-    switch (loc.kind) {
-        case ControlFlowGraph::Kind::HALT:
-            return;
-        case ControlFlowGraph::Kind::SKIP:
-            procSkipStm(loc, currentState, timer);
-            break;
-        case ControlFlowGraph::Kind::UNITARY:
-            procUnitaryStm(loc, currentState, timer);
-            break;
-        case ControlFlowGraph::Kind::BRANCH:
-            procBranchStm(loc, currentState, timer);
-            break;
-        case ControlFlowGraph::Kind::ATOMIC:
-            procAtomicStm(loc, currentState, timer);
-            break;
+    try {
+        switch (loc.kind) {
+            case ControlFlowGraph::Kind::HALT:
+                return;
+            case ControlFlowGraph::Kind::SKIP:
+                procSkipStm(loc, currentState, timer);
+                break;
+            case ControlFlowGraph::Kind::UNITARY:
+                procUnitaryStm(loc, currentState, timer);
+                break;
+            case ControlFlowGraph::Kind::ASSIGN:
+                procAssignStm(loc, currentState, timer);
+                break;
+            case ControlFlowGraph::Kind::MEASURE:
+                procMeasureStm(loc, currentState, timer);
+                break;
+            case ControlFlowGraph::Kind::BRANCH:
+                procBranchStm(loc, currentState, timer);
+                break;
+            case ControlFlowGraph::Kind::ATOMIC:
+                procAtomicStm(loc, currentState, timer);
+                break;
+        }
+    } catch (ClassicalError &e) {
+        e.setStateNr(currentState->stateNr);
+        throw;
     }
 }
 
@@ -78,26 +92,54 @@ void SearchGraph::procUnitaryStm(const ControlFlowGraph::Location &loc, State *c
     }
 }
 
+void SearchGraph::procAssignStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
+    auto cState = classical::assign(loc.assign, currentState->classical, cStateTab);
+    auto [newState, inCache] = makeState(new State(loc.next[0], cState, currentState->current,
+                                                   currentState->stateNr, currentState->depth + 1));
+    currentState->nextStates.push_back(std::make_pair(newState->stateNr, 1));
+    if (!inCache) {
+        checkState(newState, timer);
+    } else {
+        handleInCache(currentState->stateNr, newState->stateNr);
+    }
+}
+
+void SearchGraph::procMeasureStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
+    auto cState1 = classical::storeOutcome(loc.measAssign, currentState->classical, 1, cStateTab);
+    auto cState0 = classical::storeOutcome(loc.measAssign, currentState->classical, 0, cStateTab);
+    auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(loc.measAssign->getMeas(), currentState->current);
+    procCondBranch(currentState, loc.next[0], cState1, v1, pOne, 1, timer);
+    if (checkSearchCondition()) {
+        procCondBranch(currentState, loc.next[0], cState0, v0, pZero, 0, timer);
+    }
+}
+
 void SearchGraph::procBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
     auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(loc.meas, currentState->current);
-    procCondBranch(currentState, loc.next[1], v1, pOne, 1, timer);
+    procCondBranch(currentState, loc.next[1], currentState->classical, v1, pOne, 1, timer);
     if (checkSearchCondition()) {
-        procCondBranch(currentState, loc.next[0], v0, pZero, 0, timer);
+        procCondBranch(currentState, loc.next[0], currentState->classical, v0, pZero, 0, timer);
     }
 }
 
 void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
+    auto values = currentState->classical.values();
     auto v = currentState->current;
     ddSim->incRef(v);
-    for (auto *unitaryStm: loc.gates) {
-        auto v1 = ddSim->applyGate(unitaryStm, v);
+    for (auto *stm: loc.body) {
+        if (auto *assignStm = dynamic_cast<AssignStmNode *>(stm); assignStm != nullptr) {
+            classical::assignInPlace(assignStm, values);
+            continue;
+        }
+        auto v1 = ddSim->applyGate(static_cast<UnitaryStmNode *>(stm), v);
         ddSim->decRef(v);
         ddSim->incRef(v1);
         ddSim->garbageCollect();
         v = v1;
     }
     ddSim->garbageCollect(true);
-    auto [newState, inCache] = makeState(new State(loc.next[0], currentState->classical, v, currentState->stateNr,
+    auto cState = cStateTab.intern(values);
+    auto [newState, inCache] = makeState(new State(loc.next[0], cState, v, currentState->stateNr,
                                                    currentState->depth + 1));
     currentState->nextStates.push_back(std::make_pair(newState->stateNr, 1));
     if (!inCache) {
@@ -107,14 +149,15 @@ void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *cu
     }
 }
 
-void SearchGraph::procCondBranch(State *currentState, int nextLoc, QState &v, const Prob &prob, int outcome, const Timer &timer) {
+void SearchGraph::procCondBranch(State *currentState, int nextLoc, CState cState, QState &v, const Prob &prob,
+                                 int outcome, const Timer &timer) {
     if (prob.isZero() || v.isZeroTerminal()) {
         return;
     }
     if (ddSim->isUnreferenced(v)) {
         ddSim->incRef(v);
     }
-    auto [newState, inCache] = makeState(new StateWithOutcome(nextLoc, currentState->classical, v,
+    auto [newState, inCache] = makeState(new StateWithOutcome(nextLoc, cState, v,
                                                               currentState->stateNr, currentState->depth + 1,
                                                               outcome));
     currentState->nextStates.push_back(std::make_pair(newState->stateNr, prob));

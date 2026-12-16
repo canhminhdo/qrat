@@ -3,9 +3,11 @@
 //
 
 #include "core/ControlFlowGraph.hpp"
+#include "ast/AssignStmNode.hpp"
 #include "ast/AtomicStmNode.hpp"
 #include "ast/CondExpNode.hpp"
 #include "ast/CondStmNode.hpp"
+#include "ast/MeasAssignStmNode.hpp"
 #include "ast/MeasExpNode.hpp"
 #include "ast/NumExpNode.hpp"
 #include "ast/SkipStmNode.hpp"
@@ -34,6 +36,10 @@ namespace {
                 return "SKIP";
             case ControlFlowGraph::Kind::UNITARY:
                 return "UNITARY";
+            case ControlFlowGraph::Kind::ASSIGN:
+                return "ASSIGN";
+            case ControlFlowGraph::Kind::MEASURE:
+                return "MEASURE";
             case ControlFlowGraph::Kind::ATOMIC:
                 return "ATOMIC";
             case ControlFlowGraph::Kind::BRANCH:
@@ -93,6 +99,12 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
         } else if (auto *unitaryStm = dynamic_cast<UnitaryStmNode *>(stm); unitaryStm != nullptr) {
             locations[index].kind = Kind::UNITARY;
             locations[index].gate = unitaryStm;
+        } else if (auto *assignStm = dynamic_cast<AssignStmNode *>(stm); assignStm != nullptr) {
+            locations[index].kind = Kind::ASSIGN;
+            locations[index].assign = assignStm;
+        } else if (auto *measAssignStm = dynamic_cast<MeasAssignStmNode *>(stm); measAssignStm != nullptr) {
+            locations[index].kind = Kind::MEASURE;
+            locations[index].measAssign = measAssignStm;
         } else if (auto *condStm = dynamic_cast<CondStmNode *>(stm); condStm != nullptr) {
             locations[index].kind = Kind::BRANCH;
             locations[index].meas = guardOf(condStm->getCond()).first;
@@ -105,8 +117,8 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
         } else if (auto *atomicStm = dynamic_cast<AtomicStmNode *>(stm); atomicStm != nullptr) {
             locations[index].kind = Kind::ATOMIC;
             for (auto *inner: atomicStm->getBody()->getStms()) {
-                if (auto *gate = dynamic_cast<UnitaryStmNode *>(inner); gate != nullptr) {
-                    locations[index].gates.push_back(gate);
+                if (dynamic_cast<UnitaryStmNode *>(inner) != nullptr || dynamic_cast<AssignStmNode *>(inner) != nullptr) {
+                    locations[index].body.push_back(inner);
                 } else if (dynamic_cast<SkipStmNode *>(inner) == nullptr) {
                     throw std::runtime_error("Unknown statement type in atomic statement");
                 }

@@ -7,7 +7,6 @@
 
 #include "core/CState.hpp"
 #include <cstddef>
-#include <cstdint>
 #include <unordered_set>
 #include <vector>
 
@@ -17,19 +16,19 @@
 class CStateTable {
 public:
     // the handle of the store with these values, adding the store if it is new
-    CState intern(const std::vector<std::int64_t> &values);
+    CState intern(const std::vector<int> &values);
 
     // the handle of the store equal to base except that the slot holds value
-    CState set(CState base, std::size_t slot, std::int64_t value);
+    CState set(CState base, std::size_t slot, int value);
 
     [[nodiscard]] std::size_t size() const;
 
 private:
     struct StoreHash {
-        std::size_t operator()(const std::vector<std::int64_t> &values) const;
+        std::size_t operator()(const std::vector<int> &values) const;
     };
 
-    std::unordered_set<std::vector<std::int64_t>, StoreHash> stores;
+    std::unordered_set<std::vector<int>, StoreHash> stores;
 };
 
 #endif//CSTATETABLE_HPP

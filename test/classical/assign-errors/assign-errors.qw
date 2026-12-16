@@ -1,0 +1,28 @@
+set show timing off .
+set random seed 0 .
+
+// Parse errors in classical assignments: undefined variables, a qubit where a classical variable
+// is required (and the reverse in M[..]), an index on a scalar, an array without an index, a
+// decimal or out-of-range literal, a measurement inside an expression, chained comparisons, a
+// rational with denominator 0 and a measurement assignment inside an atomic block. Each error drops
+// its program; OK shows that parsing goes on.
+prog UND1 is var q : qubit; i : int; begin x := 1; end
+prog UND2 is var q : qubit; i : int; begin i := y + 1; end
+prog QLHS is var q : qubit; i : int; begin q := 1; end
+prog QRHS is var q : qubit; i : int; begin i := q + 1; end
+prog SCIDX is var q : qubit; i : int; begin i[0] := 1; end
+prog SCIDXR is var q : qubit; i : int; begin i := i[0]; end
+prog ARR is var q : qubit; c : bit[2]; begin c := 1; end
+prog ARRR is var q : qubit; i : int; c : bit[2]; begin i := c + 1; end
+prog REAL is var q : qubit; i : int; begin i := 1.5; end
+prog BIG is var q : qubit; i : int; begin i := 2147483648; end
+prog RAT is var q : qubit; i : int; begin i := 1/0; end
+prog MEASQ is var q : qubit; i : int; b : bit; begin b := M[i]; end
+prog MEASE is var q : qubit; i : int; begin i := M[q] + 1; end
+prog CHAIN is var q : qubit; i, j : int; b : bit; begin b := i < j < 3; end
+prog ATOM is var q : qubit; b : bit; begin atomic { H[q]; b := M[q]; }; end
+prog OK is var q : qubit; i : int; begin i := 2; end
+
+search in OK with =>! such that true .
+
+quit .

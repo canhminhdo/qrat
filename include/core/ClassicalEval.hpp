@@ -1,0 +1,29 @@
+//
+// Created by CanhDo on 2026/12/15.
+//
+
+#ifndef CLASSICALEVAL_HPP
+#define CLASSICALEVAL_HPP
+
+#include "ast/AssignStmNode.hpp"
+#include "ast/ExpNode.hpp"
+#include "ast/MeasAssignStmNode.hpp"
+#include "core/CState.hpp"
+#include "core/CStateTable.hpp"
+#include <vector>
+
+// Evaluation of classical expressions and assignments on a classical state.
+namespace classical {
+    int eval(ExpNode *exp, const CState &c);
+
+    // the classical state after the assignment
+    CState assign(AssignStmNode *stm, CState c, CStateTable &table);
+
+    // apply an assignment to temporary values without interning them
+    void assignInPlace(AssignStmNode *stm, std::vector<int> &values);
+
+    // the classical state with the outcome (0 or 1) of the measurement stored in its target
+    CState storeOutcome(MeasAssignStmNode *stm, CState c, int outcome, CStateTable &table);
+}// namespace classical
+
+#endif//CLASSICALEVAL_HPP

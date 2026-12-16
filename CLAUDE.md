@@ -38,7 +38,7 @@ ctest --test-dir build -R teleportProg # run a single test by name
 ctest --test-dir build --output-on-failure
 ```
 
-Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in three groups:
+Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four groups:
 
 - `test/<name>/` — programs run under the default (`mqt`) backend (`teleport`, `loop`, `rus`, `grover`).
 - `test/exact/<name>/` — the exact backend, selected by `set backend dw .` in the `.qw` script. `teleport`,
@@ -60,12 +60,20 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in three 
   failure of distributivity), `near-dependent` (spanning sets and joins with directions 1e-9 apart, a ket
   of length 1e-12 and a zero ket, under both backends; `mqt` must give the same states as `dw`), and `init-ket`
   (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
-  the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors).
+  the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors), and
+  `signed-numbers` (signs in gate parameters, coefficients, array sizes and command arguments, which became their
+  own token; also shows that an error in a command ends the script).
 - `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
   init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),
   `same-as-quantum` (`test/teleport` with unused classical variables declared around the qubits: identical
-  quantum states, state count and probability) and `init-errors` (each declaration/init parse error, a classical
-  variable where a qubit is required, and a program without qubits).
+  quantum states, state count and probability), `init-errors` (each declaration/init parse error, a classical
+  variable where a qubit is required, and a program without qubits), `arith` (every operator, precedence and the
+  printed parentheses, `i+1`/`i-1`, truncating `/` and `%`, comparisons as values, short-circuit `and`/`or`,
+  computed array indices, the largest `int`; the values of all 20 steps were derived by hand), `measure-assign`
+  (`b := M[q]`, `c[i] := M[q]`, `i := M[r]` under both backends), `atomic-classical` (gates and assignments in
+  one `atomic` step), `dedup` (equal `(pc, QState)` with different classical states stay apart, equal ones
+  merge), `runtime-errors` (each runtime error, inside `atomic` and under `psearch`, and `show path` to the
+  failing state) and `assign-errors` (each parse error of an assignment).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -109,15 +117,16 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
 1. **Parsing** (`src/parser/lexer.l`, `src/parser/parser.y`, built with Flex/Bison into `lexer.cpp`/`parser.cpp` in
    the build tree) — parses `.qw` source and interactive REPL commands into an AST.
 2. **AST** (`src/ast/`, `include/ast/`) — statement/expression node hierarchy (`StmNode`, `ExpNode` base classes;
-   `UnitaryStmNode`, `CondStmNode`, `WhileStmNode`, `AtomicStmNode`, `SkipStmNode`, `MeasExpNode`,
+   `UnitaryStmNode`, `AssignStmNode`, `MeasAssignStmNode`, `CondStmNode`, `WhileStmNode`, `AtomicStmNode`,
+   `SkipStmNode`, `MeasExpNode`, `CVarExpNode`,
    `PropExpNode`, `KetExpNode`, `QubitExpNode`, `CondExpNode`, `BoolExpNode`, `OpExpNode`, `NumExpNode`,
    `ConstExpNode`, `InitExpNode`, `SpanExpNode`, `ProductKetExpNode`, `MathConstExpNode`, `CachedNode`,
    `StmSeq`). A `StmSeq` is a plain
    `std::vector<StmNode *>` in program order; statements carry no link to their successor, and the search does
    not walk the lists (see the control-flow graph below). Equal nodes are represented once through the program's
    `CachedNode`, which stores any `Node` by content (`Node::getHash()`/`isEqual()`): all expressions
-   and the statements that can be shared — gates (same name, type, qubits and parameters) and `skip`
-   (`StmNode::isShared()`) — all through the one template `SyntaxProg::makeNode()`. `if`, `while` and `atomic` nodes keep
+   and the statements that can be shared — gates (same name, type, qubits and parameters), assignments
+   (`x := e`, `x := M[q]`) and `skip` (`StmNode::isShared()`) — all through the one template `SyntaxProg::makeNode()`. `if`, `while` and `atomic` nodes keep
    the identity defaults of `StmNode`, are created with plain `new`, and are never shared. Ownership follows
    from that: the `CachedNode` owns the shared nodes, and a `StmSeq` owns the non-shared statements it contains
    (`StmSeq::~StmSeq` skips shared ones). A shared node therefore must not hold anything tied to one position.
@@ -128,6 +137,9 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    call in a `try`/`catch`: a backend that rejects the program at construction (see `DwSimulation` below) prints a
    red error and leaves `ddSim` null rather than crashing, and every command that depends on it
    (`execute()`/`executePCheck()`/`initializeSearch()`/`initializePCheck()`) already guards on that.
+   `execute()`/`executePCheck()` also catch a `ClassicalError` (`include/core/ClassicalError.hpp`) thrown by a
+   classical statement during the search and print it with the state and statement: the command stops without
+   solving or exporting a model, and the states built so far stay available to `show path`.
 4. **Quantum simulation** — pluggable backend behind the abstract `SimulationBase`
    (`include/dd/SimulationBase.hpp`; concrete backends split into `include/dd/mqt/`/`src/dd/mqt/` and
    `include/dd/exact/`/`src/dd/exact/` — distinct from, but sharing the `dd/exact` path fragment with,
@@ -157,11 +169,13 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
 5. **Control-flow graph** (`include/core/ControlFlowGraph.hpp`, `src/core/ControlFlowGraph.cpp`) — built once per
    program by `SyntaxProg::addStmSeq()` and owned by the `SyntaxProg` (`getCfg()`). It is a
    `std::vector<Location>`; a location is identified by its index in that vector, and that integer is the
-   program counter stored in a search state. There is one location per statement (`SKIP`, `UNITARY`, `ATOMIC`,
-   `BRANCH` for both `if` and `while`) plus one `HALT`; statements inside an `atomic` body get none. A location
+   program counter stored in a search state. There is one location per statement (`SKIP`, `UNITARY`, `ASSIGN`,
+   `MEASURE` for a measurement assignment, `ATOMIC`, `BRANCH` for both `if` and `while`) plus one `HALT`;
+   statements inside an `atomic` body get none (the location lists the body's gates and assignments). A location
    belongs to one occurrence of a statement, so a shared statement node gets one location per position. Each
    location holds its successors as indices into the same vector (`next[0]`, or `next[measurement outcome]` for
-   a `BRANCH`) and pointers to the AST nodes it needs (gate, measured qubit, source statement for printing). Two
+   a `BRANCH`; a `MEASURE` continues at `next[0]` with either outcome) and pointers to the AST nodes it needs
+   (gate, assignment, measured qubit, source statement for printing). Two
    passes build it, both by position and never by node: `numberLocations()` appends the locations in source
    pre-order, `setNext(list, first, after)` fills in the successors of the list starting at index `first`, where
    `after` is the location that runs once the whole list has finished (an `if` passes its own successor to both
@@ -178,11 +192,14 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    Both share `SearchGraph`'s state deduplication (`stateTab`, hashed and compared by the location index
    `State::pc`, the classical store pointer `CState::node()` and the canonical DD node pointer via
    `QState::node()`; both backends hash-cons, so dedup-up-to-global-scalar carries over) and dispatch on the location's kind in `procState` via
-   `procSkipStm`/`procUnitaryStm`/`procBranchStm`/`procAtomicStm`, reading successors from the control-flow
-   graph. A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
+   `procSkipStm`/`procUnitaryStm`/`procAssignStm`/`procMeasureStm`/`procBranchStm`/`procAtomicStm`, reading
+   successors from the control-flow graph. An assignment has one successor with probability 1 and a new
+   classical state; a measurement assignment has one successor per outcome of nonzero probability, with the
+   outcome stored in its target (outcome 1 first, as for a `BRANCH`); `atomic` passes the classical state through
+   its body. A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
    A search state is `State { pc, classical, current }`, in the order `(pc, CState, QState)` everywhere
    (members, constructor, hashing, printing). The classical state holds every classical (`bit`/`int`) variable
-   as one `int64_t` slot per scalar and per array element (arrays in consecutive slots, bits hold 0/1; the slot
+   as one `int` slot per scalar and per array element (arrays in consecutive slots, bits hold 0/1; the slot
    of a variable is `VarSymbol::getSlot()`, assigned in declaration order by `SyntaxProg::addVarDecl`).
    `CState` (`include/core/CState.hpp`) is only a handle to an immutable store owned by the search's
    `CStateTable` (`include/core/CStateTable.hpp`), which keeps one copy of each distinct store (`intern()`,
@@ -220,11 +237,11 @@ end
 
 **Variables.** `qubit` variables form the quantum state; `bit` and `int` variables and fixed-size arrays of
 them (`c : bit[3];`, `n : int[4];`, size ≥ 1) are classical and live in the classical state (see Graph search).
-`int` is unbounded 64-bit. Classical types are rejected under `const`. `SyntaxProg::getQVars()`/`getCVars()`
+`int` is a C++ `int` (32-bit). Classical types are rejected under `const`. `SyntaxProg::getQVars()`/`getCVars()`
 return the two kinds in declaration order, and `getNqubits()` counts qubits only; a classical variable used
 where a qubit is required (gate operand, `M[..]`, `P(..)`, `span[..]`, `init[..]`) is a parse error, and a
-program without qubits is rejected when the simulation is built (`SimulationFactory::create`). Statements
-cannot read or write classical variables yet.
+program without qubits is rejected when the simulation is built (`SimulationFactory::create`). Assignments
+read and write them (see below); `if`/`while` guards cannot test them yet.
 
 **Statements** (`stm` rule; one AST node class per kind, see `src/ast/`):
 - `skip;` — no-op (`SkipStmNode`).
@@ -239,9 +256,14 @@ cannot read or write classical variables yet.
 - `while M[q] = 0|1 do <stmts> od;` — loop on a measurement outcome (`WhileStmNode`); this measurement-driven guard
   is what makes the language "quantum while" rather than plain classical control flow, and is what the probabilistic
   search (`psearch`) solves reachability probabilities over.
+- `x := <cexp>;` or `a[<cexp>] := <cexp>;` — classical assignment (`AssignStmNode`, target `CVarExpNode`), one
+  step of its own with probability 1. A bit takes only 0 or 1.
+- `x := M[q];` or `a[<cexp>] := M[q];` — measurement assignment (`MeasAssignStmNode`): measures q and stores the
+  outcome in a bit, an int or an array element, one successor per possible outcome.
 - `atomic { <stmts> };` — groups statements into a single transition/state-graph step (`AtomicStmNode`).
-  Conditional and loop statements are rejected inside `atomic` blocks (`AtomicStmNode::isValid()`, enforced at
-  parse time) since atomicity only makes sense for a straight-line sequence of unitaries.
+  Conditional, loop and measurement-assignment statements are rejected inside `atomic` blocks
+  (`AtomicStmNode::isValid()`, enforced at parse time) since atomicity only makes sense for a straight-line
+  sequence of gates and classical assignments.
 
 **Expressions:**
 - Initial values (`init` assignments, one qubit each): `random` (`KetExpNode`), or a one-qubit ket written as
@@ -255,8 +277,23 @@ cannot read or write classical variables yet.
   (`n[2] := 5;`); a later line overrides an earlier one, and anything not initialized starts at 0. The parser
   stores them in `VarSymbol::getInitValues()`. Bits take 0 or 1; a wrong list length, a constant index out of
   range, a non-integer value, a list given to a scalar or a single number to an array is a parse error.
+- Classical expressions (`cexp`, right-hand sides and indices of assignments): integer literals, variables,
+  array elements `a[e]`, `+ - * / %`, unary `-`, `= != < <= > >=`, `and`, `or`, `not` and parentheses, built
+  from `NumExpNode`, `CVarExpNode` and `OpExpNode` (the same node as scalar and property operators). Binding
+  from loose to tight: `or < and < not < comparisons < + - < * / % < unary -`, one grammar rule per level
+  (`cOr` … `cPrimary`); binary operators are left-associative and comparisons do not chain. Values are `int`s:
+  `/` and `%` truncate toward zero, a comparison or connective gives 0 or 1, and `and`/`or` skip their right
+  operand once the left one decides. A rational literal `a/b` divides two integers; a decimal, an undefined
+  variable, a qubit, an index on a scalar or an array without one is a parse error. Runtime errors
+  (`ClassicalError`): array index out of range, a bit assigned another value than 0 or 1, `int` overflow, and
+  division or modulo by zero.
+- Numbers: a sign is its own token (`[0-9]+`, so `i+1` and `i-1` are a sum and a difference); `signedNumber`
+  accepts `-`/`+` before a number wherever a signed number was accepted before (gate parameters, init values,
+  array sizes, the random seed, search bounds and state IDs). Integer literals are `int`s (`NumExpNode` keeps an
+  `int`); a larger one is a parse error, so the smallest `int` can only be computed (`-2147483647 - 1`).
 - Qubit bases for properties: `|0>`, `|1>`, `|+>`, `|->` (`KetExpNode`). Bell states `|phi+>`, `|phi->`, `|psi+>`, `|psi->` are available for use in properties (see below).
-  `M[q]` (`MeasExpNode`) is a measurement expression, valid only as one side of `M[q] = 0|1` in a `condStm`/`loopStm` guard.
+  `M[q]` (`MeasExpNode`) is a measurement expression, valid only as one side of `M[q] = 0|1` in a `condStm`/`loopStm` guard
+  and as the right-hand side of a measurement assignment.
 - Constants can still be declared (`const`/`where`, `ConstExpNode`), but no expression refers to them yet.
 
 **Properties** (named via `prop`, or written inline for `search`/`psearch`/reused by `pcheck`):
@@ -270,8 +307,8 @@ cannot read or write classical variables yet.
   *listed* qubit) and Bell kets. A coefficient is a single number, `i`, `omega` or `sqrt2`
   (`MathConstExpNode`), or a parenthesized `+ - * /` expression of those: `(1 + i) . |1>`. Integer and rational
   literals are exact (`NumType::RATIONAL` keeps numerator/denominator); decimals are rejected under `dw`.
-  Width, duplicate and undefined qubits and unknown coefficient names are parse errors. Note `-1` lexes as one
-  number, so write `|0> - 1 . |1>` with spaces. Each backend's `projSpan()` evaluates the kets, orthogonalizes
+  Width, duplicate and undefined qubits and unknown coefficient names are parse errors. A sign is its own token,
+  so `|0> -1 . |1>` is a difference. Each backend's `projSpan()` evaluates the kets, orthogonalizes
   them (`pivotedBasis`: Gram–Schmidt that always continues with the largest remaining residual, exact over
   Q[ω]; under `mqt` the kets are first scaled to unit length, the tolerance is absolute (1e-10) and each basis
   vector is orthogonalized twice) and lifts `Σ|b⟩⟨b|/⟨b|b⟩` to a DD (templates in

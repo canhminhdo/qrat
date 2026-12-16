@@ -1,0 +1,77 @@
+set show timing off .
+set random seed 0 .
+
+// Errors that only show while running: an array index out of range, a bit assigned a value other
+// than 0 or 1, overflow of an int, and division or modulo by zero. The command stops with an error
+// naming the state and the statement (inside an atomic block, the assignment that failed); a
+// psearch prints no result. The states built so far remain, so `show path` shows how the search
+// got there, and the script goes on.
+prog IDX is
+var q : qubit; i : int; c : bit[2];
+init i := 2;
+begin skip; c[i] := 1; end
+
+prog READ is
+var q : qubit; i : int; c : bit[2];
+begin i := c[i - 1]; end
+
+prog BIT is
+var q : qubit; i : int; b : bit;
+init i := 1;
+begin b := i + 1; end
+
+prog BITEL is
+var q : qubit; c : bit[2];
+begin c[1] := 0 - 1; end
+
+prog ADD is
+var q : qubit; i : int;
+init i := 2147483647;
+begin i := i + 1; end
+
+prog MUL is
+var q : qubit; i : int;
+init i := 1073741824;
+begin i := i * 2; end
+
+prog NEG is
+var q : qubit; i : int;
+init i := -2147483647;
+begin i := i - 1; i := -i; end
+
+prog DIVOV is
+var q : qubit; i : int;
+init i := -2147483647;
+begin i := (i - 1) / -1; end
+
+prog DIV0 is
+var q : qubit; i, j : int;
+begin i := 1 / j; end
+
+prog MOD0 is
+var q : qubit; i, j : int;
+begin i := 1 % j; end
+
+prog ATOM is
+var q : qubit; i, j : int;
+begin atomic { H[q]; i := 1 / j; X[q]; }; end
+
+prog MID is
+var q : qubit; i, j : int;
+begin H[q]; if M[q] = 1 then i := 1 / j; else skip; fi; end
+
+search in IDX with =>! such that true .
+show path 1 .
+search in READ with =>! such that true .
+search in BIT with =>! such that true .
+search in BITEL with =>! such that true .
+search in ADD with =>! such that true .
+search in MUL with =>! such that true .
+search in NEG with =>! such that true .
+search in DIVOV with =>! such that true .
+search in DIV0 with =>! such that true .
+search in MOD0 with =>! such that true .
+search in ATOM with =>! such that true .
+psearch in MID with =>! such that true .
+
+quit .

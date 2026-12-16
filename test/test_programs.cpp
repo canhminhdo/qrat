@@ -129,6 +129,10 @@ TEST(ProgTest, initKetProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/init-ket"), 0);
 }
 
+TEST(ProgTest, signedNumbersProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/signed-numbers"), 0);
+}
+
 TEST(ProgTest, classicalDeclareInitProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/declare-init"), 0);
 }
@@ -139,4 +143,28 @@ TEST(ProgTest, classicalSameAsQuantumProg) {
 
 TEST(ProgTest, classicalInitErrorsProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/init-errors"), 0);
+}
+
+TEST(ProgTest, classicalArithProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/arith"), 0);
+}
+
+TEST(ProgTest, classicalMeasureAssignProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/measure-assign"), 0);
+}
+
+TEST(ProgTest, classicalAtomicProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/atomic-classical"), 0);
+}
+
+TEST(ProgTest, classicalDedupProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/dedup"), 0);
+}
+
+TEST(ProgTest, classicalRuntimeErrorsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/runtime-errors"), 0);
+}
+
+TEST(ProgTest, classicalAssignErrorsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/assign-errors"), 0);
 }
