@@ -72,8 +72,8 @@ static std::string checkCInitValue(VarSymbol *var, const std::string &name, NumE
 // the classical variable the token names, or null after reporting that it is undefined or a qubit
 static VarSymbol *checkCVar(const Token &token);
 
-// the quotient of a rational literal a/b or null after reporting an error
-static ExpNode *makeQuotient(const char *text);
+// the numerator and denominator of a rational literal a/b in a classical expression, or null after reporting an error
+static std::pair<ExpNode *, ExpNode *> *makeRatio(const char *text);
 
 // deletes the numbers of a brace list of initial values together with the list
 struct InitNumberListDeleter {
@@ -122,6 +122,7 @@ extern std::vector<char *> pendingFiles;
     qc::fp param;
     std::vector<qc::fp> *params;
     std::pair<int, int> *searchParams;
+    std::pair<ExpNode *, ExpNode *> *ratio; // numerator and denominator of a rational literal
     char *str;
     std::vector<char *> *args;
     std::vector<ExpNode *> *exprList;
@@ -172,10 +173,11 @@ extern std::vector<char *> pendingFiles;
 %nterm <gateInfo> operation operationWithParams
 %nterm <yyTokenList> varNameList
 %nterm <expr> number basis bellState measure condExp property basisProp initValue signedNumber
-%nterm <expr> ketExp ketTerm ketAtom scalar scalarFactor
+%nterm <expr> ketExp signedKetTerm ketTerm ketAtom scalar scalarFactor
 %nterm <exprList> ketList initNumberList
 %nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm assignStm
 %nterm <expr> cVar cexp cOr cAnd cNot cRel cSum cProd cUnary cPrimary
+%nterm <ratio> ratUnary
 %nterm <stmSeq> stmList
 %nterm <searchType> arrow
 %nterm <param> param
@@ -223,9 +225,8 @@ prog    :   KW_PROG
                 }
         |   KW_PROG token error KW_END
                 {
-                    if (currentSyntaxProg != nullptr) {
-                        delete currentSyntaxProg;
-                    }
+                    interpreter.discardCurrentProg();
+                    currentSyntaxProg = nullptr;
                     yyerrok;
                     yyclearin;
                 }
@@ -247,17 +248,21 @@ decList :   decl
 
 decl    :   varNameList ':' typeName expectedSemi
                 {
+                    std::string errMsg;
                     if (declFlag == VAR_DECL) {
-                        currentSyntaxProg->addVarDecl($1, $3);
+                        errMsg = currentSyntaxProg->addVarDecl($1, $3);
                     } else if (declFlag == CONST_DECL) {
                         if (isClassicalType($3.type)) {
-                            yyerror("Classical types (bit, int) are only for variables, not constants");
-                            delete $1;
-                            YYERROR;
+                            errMsg = "Classical types (bit, int) are only for variables, not constants";
+                        } else {
+                            errMsg = currentSyntaxProg->addConstDecl($1, $3.type);
                         }
-                        currentSyntaxProg->addConstDecl($1, $3.type);
                     }
                     delete $1;
+                    if (!errMsg.empty()) {
+                        yyerror(errMsg.c_str());
+                        YYERROR;
+                    }
                 }
             ;
 varNameList :   varName
@@ -585,7 +590,7 @@ atomicStm   :   KW_ATOMIC '{' stmList  '}' expectedSemi
                 {
                     $$ = new AtomicStmNode($3);
                     if (!ATOMIC_STM_NODE($$)->isValid()) {
-                        yyerror("Invalid atomic statement since it contains a conditional, loop or measurement statement");
+                        yyerror("Invalid atomic statement since it contains a conditional, loop, measurement or atomic statement");
                         delete $$;
                         YYERROR;
                     }
@@ -696,7 +701,14 @@ cSum    :   cProd
                     $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::SUB, $1, $3));
                 }
         ;
+/* a rational literal a/b (ratUnary) is the division a / b, grouped as if its tokens were written apart:
+   x * a/b is (x * a) / b, not x * (a / b) */
 cProd   :   cUnary
+        |   ratUnary
+                {
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, $1->first, $1->second));
+                    delete $1;
+                }
         |   cProd '*' cUnary
                 {
                     $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MUL, $1, $3));
@@ -709,7 +721,39 @@ cProd   :   cUnary
                 {
                     $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MOD, $1, $3));
                 }
+        |   cProd '*' ratUnary
+                {
+                    auto *product = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MUL, $1, $3->first));
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, product, $3->second));
+                    delete $3;
+                }
+        |   cProd '/' ratUnary
+                {
+                    auto *quotient = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, $1, $3->first));
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, quotient, $3->second));
+                    delete $3;
+                }
+        |   cProd '%' ratUnary
+                {
+                    auto *remainder = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MOD, $1, $3->first));
+                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, remainder, $3->second));
+                    delete $3;
+                }
         ;
+/* a rational literal with the minus signs before it, which apply to its numerator */
+ratUnary    :   RATIONAL
+                    {
+                        $$ = makeRatio(yytext);
+                        if ($$ == nullptr) {
+                            YYERROR;
+                        }
+                    }
+            |   '-' ratUnary
+                    {
+                        $2->first = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2->first));
+                        $$ = $2;
+                    }
+            ;
 cUnary  :   cPrimary
         |   '-' cUnary
                 {
@@ -722,13 +766,6 @@ cPrimary    :   INTEGER
                             $$ = currentSyntaxProg->makeNode(new NumExpNode(NumType::INT, yytext));
                         } catch (const std::out_of_range &e) {
                             yyerror(e.what());
-                            YYERROR;
-                        }
-                    }
-            |   RATIONAL
-                    {
-                        $$ = makeQuotient(yytext);
-                        if ($$ == nullptr) {
                             YYERROR;
                         }
                     }
@@ -938,11 +975,21 @@ setBackend  :   KW_SET KW_BACKEND KW_MQT expectedDot
                     }
             ;
 
-/* pcheck command */
-pcheck  :   KW_PCHECK KW_IN token
+/* pcheck command, with an optional depth bound [, d] */
+pcheck  :   KW_PCHECK searchParams KW_IN token
                 {
-                    if (!interpreter.existProg($3)) {
-                        yyerror(("PCheck in an undefined program: " + std::string($3.name())).c_str());
+                    std::string errMsg;
+                    if (!interpreter.existProg($4)) {
+                        errMsg = "PCheck in an undefined program: " + std::string($4.name());
+                    } else if ($2->first != UNBOUNDED) {
+                        errMsg = "A pcheck takes only a depth bound, written [, depth]";
+                    } else if ($2->second != UNBOUNDED &&
+                               interpreter.getCurrentProg()->getPropTab().getPropTab().count(Token::code("cut")) != 0) {
+                        errMsg = "A depth-bounded pcheck labels its cut states \"cut\"; rename the prop cut";
+                    }
+                    if (!errMsg.empty()) {
+                        yyerror(errMsg.c_str());
+                        delete $2;
                         YYERROR;
                     }
                     currentSyntaxProg = interpreter.getCurrentProg();
@@ -952,8 +999,9 @@ pcheck  :   KW_PCHECK KW_IN token
             arguments
             expectedDot
                 {
-                    interpreter.initializePCheck($3.code(), $6, $7);
+                    interpreter.initializePCheck($4.code(), $7, $8, $2->second);
                     interpreter.executePCheck();
+                    delete $2;
                 }
         ;
 
@@ -1175,20 +1223,28 @@ ketList :   ketExp
                 }
         ;
 
-ketExp  :   ketTerm
-        |   ketExp '+' ketTerm
+ketExp  :   signedKetTerm
+        |   ketExp '+' signedKetTerm
                 {
                     $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::ADD, $1, $3));
                 }
-        |   ketExp '-' ketTerm
+        |   ketExp '-' signedKetTerm
                 {
                     $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::SUB, $1, $3));
                 }
-        |   '-' ketTerm
-                {
-                    $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2));
-                }
         ;
+
+/* a ket term with any signs before it, as in |0> + -1 . |1> */
+signedKetTerm   :   ketTerm
+                |   '-' signedKetTerm
+                        {
+                            $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2));
+                        }
+                |   '+' signedKetTerm
+                        {
+                            $$ = $2;
+                        }
+                ;
 
 ketTerm :   ketAtom
         |   '(' ketExp ')'
@@ -1238,6 +1294,10 @@ scalar  :   scalarFactor
         |   '-' scalar  %prec UMINUS
                 {
                     $$ = currentSyntaxProg->makeNode(new OpExpNode(OpExpType::MINUS, nullptr, $2));
+                }
+        |   '+' scalar  %prec UMINUS
+                {
+                    $$ = $2;
                 }
         ;
 
@@ -1299,7 +1359,8 @@ showBasisProb   :   KW_SHOW KW_PROB KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE sign
                         {
                             if (!isStateId(NUM_EXP_NODE($8))) {
                                 yyerror("State ID must be a natural number for showing the state");
-                            } else if (interpreter.getCurrentProg()->getNqubits() != strlen($5)) {
+                            } else if (const auto *prog = interpreter.getSearchedProg();
+                                       prog != nullptr && prog->getNqubits() != strlen($5)) {
                                 yyerror("The length of the basis string does not match the number of qubits");
                             } else {
                                 interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5);
@@ -1313,7 +1374,8 @@ showBasisAmp   :   KW_SHOW KW_AMP KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE signed
                         {
                             if (!isStateId(NUM_EXP_NODE($8))) {
                                 yyerror("State ID must be a natural number for showing the state");
-                            } else if (interpreter.getCurrentProg()->getNqubits() != strlen($5)) {
+                            } else if (const auto *prog = interpreter.getSearchedProg();
+                                       prog != nullptr && prog->getNqubits() != strlen($5)) {
                                 yyerror("The length of the basis string does not match the number of qubits");
                             } else {
                                 interpreter.showBasisInfo(NUM_EXP_NODE($8)->getIntVal(), $5, false);
@@ -1434,7 +1496,7 @@ static VarSymbol *checkCVar(const Token &token)
     return var;
 }
 
-static ExpNode *makeQuotient(const char *text)
+static std::pair<ExpNode *, ExpNode *> *makeRatio(const char *text)
 {
     const char *slash = std::strchr(text, '/');
     const std::string numerator(text, slash);
@@ -1446,7 +1508,7 @@ static ExpNode *makeQuotient(const char *text)
             yyerror("Division by zero in a rational number");
             return nullptr;
         }
-        return currentSyntaxProg->makeNode(new OpExpNode(OpExpType::DIV, dividend, divisor));
+        return new std::pair<ExpNode *, ExpNode *>(dividend, divisor);
     } catch (const std::out_of_range &e) {
         yyerror(e.what());
         return nullptr;

@@ -1,0 +1,32 @@
+set show timing off .
+set random seed 0 .
+
+// How classical expressions group and print. A rational literal a/b is the division a / b, so it
+// groups as if the tokens were written apart: after *, / or % it divides the result, not the literal
+// (2 * 3/2 is (2 * 3) / 2 = 3), and minus signs before it apply to its numerator. A unary operator is
+// printed in parentheses when the operator above it binds tighter: (not c) = 1 is not not (c = 1).
+// Values after each step (i, j, b, c):
+prog GROUP is
+var q : qubit;
+    i, j : int;
+    b, c : bit;
+begin
+    i := 2 * 3/2;           //  1: i = 3
+    i := 12 / 6/2;          //  2: i = 1
+    i := 10 % 7/2;          //  3: i = 1
+    i := 2 * -3/2;          //  4: i = -3
+    i := 7 * - -3/2;        //  5: i = 10
+    i := -7/2;              //  6: i = -3
+    i := 3/2 * 2;           //  7: i = 2
+    i := 1 - 3/2;           //  8: i = 0
+    b := (not c) = 1;       //  9: b = 1
+    j := (not c) * 5;       // 10: j = 5
+    j := -(not c);          // 11: j = -1
+    b := not not c;         // 12: b = 0
+    b := not c and c;       // 13: b = 0
+end
+
+search in GROUP with =>! such that true .
+show path 13 .
+
+quit .

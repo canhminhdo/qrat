@@ -20,13 +20,17 @@ public:
 
     SyntaxProg *getCurrentProg() const;
 
+    void discardCurrentProg();
+
+    const SyntaxProg *getSearchedProg() const;
+
     bool existProg(Token progName);
 
     void initDDSimulation();
 
     void initGraphSearch(ExpNode *propExp, Search::Type type, int numSols, int maxDepth, bool probMode = false);
 
-    void initGraphSearch(char *property, std::vector<char *> *args);
+    void initGraphSearch(char *property, std::vector<char *> *args, int maxDepth);
 
     void execute();
 
@@ -35,7 +39,7 @@ public:
     void initializeSearch(int progName, ExpNode *propExp, Search::Type type, int numSols, int maxDepth,
                           bool probMode = false);
 
-    void initializePCheck(int progName, char *property, std::vector<char *> *args);
+    void initializePCheck(int progName, char *property, std::vector<char *> *args, int maxDepth);
 
     void initRunner(std::vector<char *> *args);
 

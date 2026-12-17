@@ -35,4 +35,9 @@ prog OK
 prog NOQ
 [31mError: Program NOQ declares no qubits[0m
 [31mError: no simulation available[0m
+[31mError: q is already declared at line 59[0m
+[31mError: i is already declared at line 60[0m
+[31mError: A program can have at most 65536 classical values (scalars and array elements) at line 64[0m
+[31mError: A program can have at most 65536 classical values (scalars and array elements) at line 65[0m
+[31mError: A program can have at most 65536 classical values (scalars and array elements) at line 66[0m
 Bye.

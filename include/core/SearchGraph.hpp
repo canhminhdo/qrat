@@ -104,7 +104,7 @@ public:
 
     bool isFinalState(const State *s) const;
 
-    void showPath(int stateNr, bool endState = true) const;
+    void showPath(int stateNr) const;
 
     void showState(int stateNr) const;
 

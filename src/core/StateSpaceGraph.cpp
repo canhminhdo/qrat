@@ -3,10 +3,12 @@
 //
 
 #include "core/StateSpaceGraph.hpp"
+#include "utility/macros.hpp"
 
 #include <Configuration.hpp>
 
-StateSpaceGraph::StateSpaceGraph(SyntaxProg *currentProg, SimulationBase *ddSim, char *property, std::vector<char *> *args) {
+StateSpaceGraph::StateSpaceGraph(SyntaxProg *currentProg, SimulationBase *ddSim, char *property, std::vector<char *> *args,
+                                 int maxDepth) {
     this->currentProg = currentProg;
     this->ddSim = ddSim;
     this->property = property;
@@ -15,6 +17,7 @@ StateSpaceGraph::StateSpaceGraph(SyntaxProg *currentProg, SimulationBase *ddSim,
         prop2States[prop.first] = std::vector<int>();
     }
     this->args = args;
+    this->depthBound = maxDepth;
 }
 
 StateSpaceGraph::~StateSpaceGraph() {
@@ -32,8 +35,17 @@ void StateSpaceGraph::search() {
     int savedStateId = 0;
     while (savedStateId < seenStates.size()) {
         State *currentState = seenStates[savedStateId];
+        if (currentState->depth >= depthBound) {
+            break;
+        }
         procState(currentState, timer);
         savedStateId++;
+    }
+    // the states left unexpanded that are not final were cut off by the depth bound
+    for (std::size_t i = savedStateId; i < seenStates.size(); i++) {
+        if (!isFinalState(seenStates[i])) {
+            cutStates.push_back(static_cast<int>(i));
+        }
     }
     printExploredStates(timer);
     timer.stop();
@@ -70,9 +82,12 @@ void StateSpaceGraph::printCommand() {
     if (Configuration::systemMode == LOADING_FILE_MODE) {
         std::cout << "==========================================\n";
     }
-    std::cout << "pcheck in ";
-    std::cout << Token::name(currentProg->getName());
-    std::cout << " with " << property << "";
+    std::cout << "pcheck ";
+    if (hasDepthBound()) {
+        std::cout << "[, " << depthBound << "] ";
+    }
+    std::cout << "in " << Token::name(currentProg->getName());
+    std::cout << " with " << property;
     for (auto arg: *args) {
         std::cout << " " << arg;
     }
@@ -95,6 +110,14 @@ std::unordered_map<int, std::vector<int>> &StateSpaceGraph::getProp2States() {
 
 std::vector<int> &StateSpaceGraph::getEndingStates() {
     return ending;
+}
+
+bool StateSpaceGraph::hasDepthBound() const {
+    return depthBound != UNBOUNDED;
+}
+
+const std::vector<int> &StateSpaceGraph::getCutStates() const {
+    return cutStates;
 }
 
 char *StateSpaceGraph::getProperty() {

@@ -16,6 +16,7 @@
 #include "model/RunnerFactory.hpp"
 #include "dd/SimulationFactory.hpp"
 #include "core/ClassicalError.hpp"
+#include <algorithm>
 #include <exception>
 
 void Interpreter::setCurrentProg(Token progName) {
@@ -24,6 +25,19 @@ void Interpreter::setCurrentProg(Token progName) {
 
 SyntaxProg *Interpreter::getCurrentProg() const {
     return currentProg;
+}
+
+void Interpreter::discardCurrentProg() {
+    const bool saved = std::any_of(savedProgs.begin(), savedProgs.end(),
+                                   [this](const auto &entry) { return entry.second == currentProg; });
+    if (!saved) {
+        delete currentProg;
+    }
+    currentProg = nullptr;
+}
+
+const SyntaxProg *Interpreter::getSearchedProg() const {
+    return graphSearch != nullptr ? graphSearch->getProg() : nullptr;
 }
 
 bool Interpreter::existProg(Token progName) {
@@ -57,9 +71,9 @@ void Interpreter::initGraphSearch(ExpNode *propExp, Search::Type type, int numSo
     }
 }
 
-void Interpreter::initGraphSearch(char *property, std::vector<char *> *args) {
+void Interpreter::initGraphSearch(char *property, std::vector<char *> *args, int maxDepth) {
     try {
-        graphSearch = new StateSpaceGraph(currentProg, ddSim, property, args);
+        graphSearch = new StateSpaceGraph(currentProg, ddSim, property, args, maxDepth);
     } catch (const std::exception &e) {
         std::cout << Tty(Tty::RED) << e.what() << Tty(Tty::RESET) << std::endl;
         cleanSearch();
@@ -134,14 +148,14 @@ void Interpreter::cleanSearch() {
     }
 }
 
-void Interpreter::initializePCheck(int progName, char *property, std::vector<char *> *args) {
+void Interpreter::initializePCheck(int progName, char *property, std::vector<char *> *args, int maxDepth) {
     assert(currentProg != nullptr && progName == currentProg->getName());
     cleanSearch();
     initDDSimulation();
     if (ddSim == nullptr) {
         return;
     }
-    initGraphSearch(property, args);
+    initGraphSearch(property, args, maxDepth);
     initRunner(args);
 }
 

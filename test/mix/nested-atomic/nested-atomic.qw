@@ -1,0 +1,27 @@
+set show timing off .
+set random seed 0 .
+
+// An atomic block inside another used to abort qrat with an uncaught exception; it is now a parse
+// error, like the other statements an atomic block cannot hold, and the script goes on.
+prog NEST is
+var q : qubit;
+begin
+    atomic { H[q]; atomic { X[q]; }; };
+end
+
+prog NESTIF is
+var q : qubit;
+    b : bit;
+begin
+    atomic { atomic { if b then skip; else skip; fi; }; };
+end
+
+prog FLAT is
+var q : qubit;
+begin
+    atomic { H[q]; X[q]; };
+end
+
+search in FLAT with =>! such that true .
+
+quit .

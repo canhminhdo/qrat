@@ -4,9 +4,7 @@
 
 #include "core/SymbolTable.hpp"
 #include "core/ConstSymbol.hpp"
-#include "core/Token.hpp"
 #include "core/VarSymbol.hpp"
-#include <iostream>
 
 SymbolTable::~SymbolTable() {
     for (auto &entry: simTab) {
@@ -23,8 +21,7 @@ SymbolTable::~SymbolTable() {
 
 VarSymbol *SymbolTable::addVarSymbol(int name, Type type, Node *value, int arraySize, int slot) {
     if (simTab.find(name) != simTab.end()) {
-        std::cerr << "Error: " << Token::name(name) << " variable already exists" << std::endl;
-        exit(1);
+        return nullptr;
     }
     auto *varPtr = new VarSymbol(name, type, value, arraySize, slot);
     simTab[name] = varPtr;
@@ -32,12 +29,12 @@ VarSymbol *SymbolTable::addVarSymbol(int name, Type type, Node *value, int array
     return varPtr;
 }
 
-void SymbolTable::addConstSymbol(int name, Type type, Node *value, Node *conditions) {
+bool SymbolTable::addConstSymbol(int name, Type type, Node *value, Node *conditions) {
     if (simTab.find(name) != simTab.end()) {
-        std::cerr << "Error: " << Token::name(name) << " already exists" << std::endl;
-        exit(1);
+        return false;
     }
     simTab[name] = new ConstSymbol(name, type, value, conditions);
+    return true;
 }
 
 Symbol *SymbolTable::lookup(int name) {

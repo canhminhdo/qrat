@@ -191,26 +191,30 @@ const ControlFlowGraph &SearchGraph::getCfg() const {
     return currentProg->getCfg();
 }
 
-void SearchGraph::showPath(int stateNr, bool endState) const {
+void SearchGraph::showPath(int stateNr) const {
     if (stateNr >= seenStates.size()) {
         std::cout << Tty(Tty::RED) << "Error: State ID is invalid" << Tty(Tty::RESET) << std::endl;
         return;
     }
-    auto s = seenStates.at(stateNr);
-    if (s->parent != -1) {
-        showPath(s->parent, false);
+    std::vector<const State *> path;
+    for (int id = stateNr; id != -1; id = seenStates.at(id)->parent) {
+        path.push_back(seenStates.at(id));
     }
-    if (s->hasOutcome()) {
-        std::cout << "(with measurement result: " << s->getOutcome() << ")\n";
-    }
-    std::cout << "state " << s->stateNr << ", ";
-    printClassicalState(s->classical);
-    std::cout << "quantum state:\n";
-    ddSim->printState(s->current);
-    if (!endState && !isFinalState(s)) {
-        std::cout << "===[ ";
-        getCfg().at(s->pc).stm->info();
-        std::cout << " ]===>\n";
+    std::reverse(path.begin(), path.end());
+    for (std::size_t i = 0; i < path.size(); i++) {
+        const auto *s = path[i];
+        if (s->hasOutcome()) {
+            std::cout << "(with measurement result: " << s->getOutcome() << ")\n";
+        }
+        std::cout << "state " << s->stateNr << ", ";
+        printClassicalState(s->classical);
+        std::cout << "quantum state:\n";
+        ddSim->printState(s->current);
+        if (i + 1 < path.size()) {
+            std::cout << "===[ ";
+            getCfg().at(s->pc).stm->info();
+            std::cout << " ]===>\n";
+        }
     }
 }
 

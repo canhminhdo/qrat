@@ -14,7 +14,7 @@ Random seed is set to 0.
 [31mError: Variable i is not a qubit at line 20[0m
 [31mError: syntax error, unexpected '+', expecting ';' at line 21[0m
 [31mError: syntax error, unexpected '<', expecting ';' at line 22[0m
-[31mError: Invalid atomic statement since it contains a conditional, loop or measurement statement at line 23[0m
+[31mError: Invalid atomic statement since it contains a conditional, loop, measurement or atomic statement at line 23[0m
 ==========================================
 prog OK
 ==========================================

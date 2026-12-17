@@ -188,3 +188,26 @@ TEST(ProgTest, classicalUnboundedProg) {
 TEST(ProgTest, classicalGuardErrorsProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/guard-errors"), 0);
 }
+
+TEST(ProgTest, classicalGroupingProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/grouping"), 0);
+}
+
+TEST(ProgTest, longPathProg) {
+    // only checks that qrat finishes: the path it prints is too long for an .expected file. The stack is pinned
+    // to 8 MB, since a launcher such as CTest may raise the limit enough to hide a deep recursion
+    EXPECT_EQ(std::system("ulimit -s 8192 && ../src/qrat mix/long-path/long-path.qw -no-banner < /dev/null > /dev/null 2>&1"), 0);
+}
+
+TEST(ProgTest, nestedAtomicProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/nested-atomic"), 0);
+}
+
+TEST(ProgTest, showAfterProgProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/show-after-prog"), 0);
+}
+
+TEST(ProgTest, classicalPcheckProg) {
+    // a stub stands in for PRISM, so this checks the command, the state spaces and the saved models
+    EXPECT_EQ(std::system("bash pcheckScript.sh classical/pcheck"), 0);
+}

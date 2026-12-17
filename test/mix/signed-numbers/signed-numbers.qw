@@ -36,3 +36,23 @@ show path -1 .
 show state -1 .
 show amp of basis '00' in state -1 .
 show state +3 .
+
+// Signs before ket coefficients, where the old signed number tokens allowed them: after + or - in a
+// sum of kets, before its first term (several signs too) and inside a parenthesized coefficient.
+// Each initial value lies on the line its span describes, so every search finds state 0.
+prog KA is var q : qubit; init q := |0> + -1 . |1>; begin skip; end
+prog KB is var q : qubit; init q := - -1 . |0> - -1 . |1>; begin skip; end
+prog KC is var q : qubit; init q := +1 . |0> + +1 . |1>; begin skip; end
+prog KD is var q : qubit; init q := (+1) . |0> + (3 * -1) . |1>; begin skip; end
+
+search [1] in KA with =>* such that span[q]{|0> - +1 . |1>} .
+search [1] in KB with =>* such that span[q]{+|0> - -|1>} .
+search [1] in KC with =>* such that span[q]{|0> + +1 . |1>} .
+search [1] in KD with =>* such that span[q]{-1/3 . |0> + 1 . |1>} .
+
+set backend dw .
+
+search [1] in KA with =>* such that span[q]{|0> - +1 . |1>} .
+search [1] in KB with =>* such that span[q]{+|0> - -|1>} .
+search [1] in KC with =>* such that span[q]{|0> + +1 . |1>} .
+search [1] in KD with =>* such that span[q]{-1/3 . |0> + 1 . |1>} .

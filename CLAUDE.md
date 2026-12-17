@@ -46,10 +46,11 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four g
   states) and `unsupported` (the clear-error path for a gate the exact backend can't represent) target
   exact-backend behavior specifically.
 - `test/mix/<name>/` — backend switching and control-flow edge cases: `mixed-backend` (switching backends
-  mid-script with `set backend mqt|dw .`), and four cases that used to crash — `nested-if` (an `if` ending
+  mid-script with `set backend mqt|dw .`), and cases that used to crash — `nested-if` (an `if` ending
   another `if`'s branch, three levels deep), `if-in-loop` (an `if` as the last statement of a `while` body),
-  `redefine-prog` (`show path` after the searched program is redefined) and `empty-prog` (a program with no
-  `begin` section) — plus `cfg-demo`, a small program exercising every location kind of the control-flow graph
+  `redefine-prog` (`show path` after the searched program is redefined), `empty-prog` (a program with no
+  `begin` section), `nested-atomic`, `show-after-prog` (`show prob|amp` after another program is defined or
+  fails to parse) and `long-path` (`show path` along 500002 states; its test checks only the exit status) — plus `cfg-demo`, a small program exercising every location kind of the control-flow graph
   (gate, loop, conditional, `skip`, `atomic`) whose ten states were derived by hand, and `repeated-gate`
   (`H[q]; H[q]; H[q];`: one shared statement node at three locations), `basis-order` (`show prob|amp`
   with non-palindromic basis strings under both backends), and `quantum-logic` (`not`/`and`/`or` as
@@ -61,13 +62,13 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four g
   of length 1e-12 and a zero ket, under both backends; `mqt` must give the same states as `dw`), and `init-ket`
   (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
   the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors),
-  `signed-numbers` (signs in gate parameters, coefficients, array sizes and command arguments, which became their
+  `signed-numbers` (signs in gate parameters, coefficients, ket terms, array sizes and command arguments, which became their
   own token), and `command-errors` (an error in each command — found before or after its dot — followed by a
   command that works, two errors in a row, and a program whose name is a keyword or missing).
 - `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
   init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),
   `same-as-quantum` (`test/teleport` with unused classical variables declared around the qubits: identical
-  quantum states, state count and probability), `init-errors` (each declaration/init parse error, a classical
+  quantum states, state count and probability), `init-errors` (each declaration/init parse error, duplicate names, the 65536-value limit, a classical
   variable where a qubit is required, and a program without qubits), `arith` (every operator, precedence and the
   printed parentheses, `i+1`/`i-1`, truncating `/` and `%`, comparisons as values, short-circuit `and`/`or`,
   computed array indices, the largest `int`; the values of all 20 steps were derived by hand), `measure-assign`
@@ -79,9 +80,11 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four g
   1, 24 states, under both backends), `rus-counter` (repeat-until-success with at most three tries counted in
   an `int`: 18 states, probability 7/8, exact under `dw`; `show path` along the failed path), `unbounded` (a
   loop that closes on itself, and the same loop with a round counter, whose infinite state space a depth bound
-  cuts: `psearch` gives the lower bound 7/8, under both backends) and `guard-errors` (each parse error of a
+  cuts: `psearch` gives the lower bound 7/8, under both backends), `guard-errors` (each parse error of a
   condition, a measurement inside an assignment, the runtime errors of a condition, and both kinds of guard in
-  one program whose paths merge).
+  one program whose paths merge), `grouping` (`a/b` after `*`, `/`, `%`, and the parentheses printed around
+  `not`) and `pcheck` (run by `test/pcheckScript.sh` with a stub for PRISM: the saved models, `pcheck [, d]`
+  and its errors).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -197,8 +200,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
      methods over the induced Markov chain (MQT backend), exact Gaussian elimination over the real subfield of
      Q[√2] (`exactGaussianElimination()`, exact backend — iterative methods cannot terminate exactly on irrational
      fixed points of cyclic chains), or backward-reachability for qualitative checks.
-   - `StateSpaceGraph` (`pcheck` command) — builds the full reachable state space, tagging states by which named
-     property they satisfy, for export to an external model checker.
+   - `StateSpaceGraph` (`pcheck` command) — builds the reachable state space (up to an optional depth bound, which
+     records the cut states), tagging states by which named property they satisfy, for export to an external model checker.
    Both share `SearchGraph`'s state deduplication (`stateTab`, hashed and compared by the location index
    `State::pc`, the classical store pointer `CState::node()` and the canonical DD node pointer via
    `QState::node()`; both backends hash-cons, so dedup-up-to-global-scalar carries over) and dispatch on the location's kind in `procState` via
@@ -225,7 +228,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `RunnerFactory` picks the backend from `pcheck` command-line-style arguments (`--backend=PRISM|Storm`,
    `--save-model=true|false`). Under the exact backend, transition probabilities are exported as 30-digit decimal
    approximations (PRISM syntax cannot express √2) with the last branch of each row written as the textual
-   complement so rows sum to exactly 1; the `.pm` file carries a comment noting the approximation.
+   complement so rows sum to exactly 1; the `.pm` file carries a comment noting the approximation. With a depth
+   bound, `label "cut"` marks the cut states, so `F "t"` gives a lower bound and `F ("t" | "cut")` an upper one.
 
 ### Quantum while language (`.qw`)
 
@@ -248,7 +252,8 @@ end
 
 **Variables.** `qubit` variables form the quantum state; `bit` and `int` variables and fixed-size arrays of
 them (`c : bit[3];`, `n : int[4];`, size ≥ 1) are classical and live in the classical state (see Graph search).
-`int` is a C++ `int` (32-bit). Classical types are rejected under `const`. `SyntaxProg::getQVars()`/`getCVars()`
+`int` is a C++ `int` (32-bit). Classical types are rejected under `const`; a name declared twice, or more than
+`SyntaxProg::maxCSlots` = 65536 classical values, is a parse error. `SyntaxProg::getQVars()`/`getCVars()`
 return the two kinds in declaration order, and `getNqubits()` counts qubits only; a classical variable used
 where a qubit is required (gate operand, `M[..]`, `P(..)`, `span[..]`, `init[..]`) is a parse error, and a
 program without qubits is rejected when the simulation is built (`SimulationFactory::create`). Assignments
@@ -278,7 +283,7 @@ read and write them, and `if`/`while` conditions test them (see below).
 - `x := M[q];` or `a[<cexp>] := M[q];` — measurement assignment (`MeasAssignStmNode`): measures q and stores the
   outcome in a bit, an int or an array element, one successor per possible outcome.
 - `atomic { <stmts> };` — groups statements into a single transition/state-graph step (`AtomicStmNode`).
-  Conditional, loop and measurement-assignment statements are rejected inside `atomic` blocks
+  Conditional, loop, measurement-assignment and nested `atomic` statements are rejected inside `atomic` blocks
   (`AtomicStmNode::isValid()`, enforced at parse time) since atomicity only makes sense for a straight-line
   sequence of gates and classical assignments.
 
@@ -300,13 +305,13 @@ read and write them, and `if`/`while` conditions test them (see below).
   from loose to tight: `or < and < not < comparisons < + - < * / % < unary -`, one grammar rule per level
   (`cOr` … `cPrimary`); binary operators are left-associative and comparisons do not chain. Values are `int`s:
   `/` and `%` truncate toward zero, a comparison or connective gives 0 or 1, and `and`/`or` skip their right
-  operand once the left one decides. A rational literal `a/b` divides two integers; a decimal, an undefined
+  operand once the left one decides. A rational literal `a/b` is `a / b`, grouped as if written apart (`2 * 3/2` is `(2 * 3) / 2`); a decimal, an undefined
   variable, a qubit, an index on a scalar or an array without one is a parse error. Runtime errors
   (`ClassicalError`, in an assignment or a condition): array index out of range, a bit assigned another value
   than 0 or 1, `int` overflow, and division or modulo by zero.
 - Numbers: a sign is its own token (`[0-9]+`, so `i+1` and `i-1` are a sum and a difference); `signedNumber`
-  accepts `-`/`+` before a number wherever a signed number was accepted before (gate parameters, init values,
-  array sizes, the random seed, search bounds and state IDs). Integer literals are `int`s (`NumExpNode` keeps an
+  accepts `-`/`+` before a number (gate parameters, init values, array sizes, the random seed, search bounds and
+  state IDs), and signs may precede any ket term (`|0> + -1 . |1>`) or scalar coefficient (`(+1)`). Integer literals are `int`s (`NumExpNode` keeps an
   `int`); a larger one is a parse error, so the smallest `int` can only be computed (`-2147483647 - 1`).
 - Qubit bases for properties: `|0>`, `|1>`, `|+>`, `|->` (`KetExpNode`). Bell states `|phi+>`, `|phi->`, `|psi+>`, `|psi->` are available for use in properties (see below).
   `M[q]` (`MeasExpNode`) is a measurement expression, not a classical one (`cexp` has no `measure`). It is valid
@@ -349,7 +354,7 @@ read and write them, and `if`/`while` conditions test them (see below).
 
 **Commands** (REPL / script-level, drive the `Interpreter`): `load <file> .`, `search [bound{, depth}] in <Prog>
 with <arrow> such that <property> .` and `psearch ...` (qualitative vs. probabilistic reachability; `<arrow>` is
-one of `=>1 =>* =>+ =>!`, see `Search::Type`), `pcheck in <Prog> with "<formula>" <args> .` (export to
+one of `=>1 =>* =>+ =>!`, see `Search::Type`), `pcheck [, depth] in <Prog> with "<formula>" <args> .` (export to
 PRISM/Storm), `show path/state <id> .`, `show prob|amp of basis '<bits>' in state <id> .` (`<bits>` lists the qubits in declaration
 order — first character = first declared qubit — in both backends; the `quantum state:` listing prints its
 labels the other way round, last declared qubit first), `set show timing on|off

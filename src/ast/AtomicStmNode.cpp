@@ -22,7 +22,7 @@ StmSeq *AtomicStmNode::getBody() const {
 bool AtomicStmNode::isValid() const {
     for (auto *stm: body->getStms()) {
         if (dynamic_cast<CondStmNode *>(stm) || dynamic_cast<WhileStmNode *>(stm) ||
-            dynamic_cast<MeasAssignStmNode *>(stm)) {
+            dynamic_cast<MeasAssignStmNode *>(stm) || dynamic_cast<AtomicStmNode *>(stm)) {
             return false;
         }
     }

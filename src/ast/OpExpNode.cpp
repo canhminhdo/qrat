@@ -46,9 +46,9 @@ namespace {
     void printOperand(ExpNode *operand, int parentPrecedence, bool tieNeedsParen) {
         auto *op = dynamic_cast<OpExpNode *>(operand);
         const bool unary = op != nullptr && op->getLeft() == nullptr;
-        const bool paren = op != nullptr && !unary &&
+        const bool paren = op != nullptr &&
                            (precedence(op->getType()) < parentPrecedence ||
-                            (tieNeedsParen && precedence(op->getType()) == parentPrecedence));
+                            (!unary && tieNeedsParen && precedence(op->getType()) == parentPrecedence));
         if (paren) {
             std::cout << "(";
         }

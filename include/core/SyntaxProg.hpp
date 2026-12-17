@@ -13,6 +13,8 @@
 #include "core/SymbolTable.hpp"
 #include "core/Token.hpp"
 #include "core/type.hpp"
+#include <cstddef>
+#include <string>
 
 class SyntaxProg {
 public:
@@ -22,9 +24,11 @@ public:
 
     ~SyntaxProg();
 
-    void addVarDecl(TokenList *variables, TypeInfo typeInfo);
+    static constexpr std::size_t maxCSlots = 65536;
 
-    void addConstDecl(TokenList *constants, Type type);
+    std::string addVarDecl(TokenList *variables, TypeInfo typeInfo);
+
+    std::string addConstDecl(TokenList *constants, Type type);
 
     void addInit(Token variable, Node *value = nullptr);
 

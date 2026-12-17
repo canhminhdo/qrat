@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for PRISM in the pcheck test (PRISM_PATH points here): QRAT has written the model by the time
+# it calls the checker, so this only reports which model file and property it was given.
+echo "Result: stub checked $5 for $7"

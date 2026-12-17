@@ -1,0 +1,33 @@
+set show timing off .
+set random seed 0 .
+
+// show prob|amp check the basis string against the program of the last search, whose states they
+// show, not against the program defined last. A program with a parse error is discarded, so the
+// show commands after it no longer read the deleted program.
+prog ONE is
+var q : qubit;
+begin
+    H[q];
+end
+
+search in ONE with =>! such that true .
+
+prog TWO is
+var q, r : qubit;
+begin
+    skip;
+end
+
+show prob of basis '1' in state 1 .
+
+prog BAD is
+var q : qubit;
+    i : int;
+begin
+    i := 1.5;
+end
+
+show amp of basis '1' in state 1 .
+show prob of basis '10' in state 1 .
+
+quit .

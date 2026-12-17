@@ -6,7 +6,10 @@
 #include "Configuration.hpp"
 #include "dd/exact/Dw.hpp"
 #include <iomanip>
+#include <map>
 #include <sstream>
+#include <string>
+#include <vector>
 
 namespace {
 // 30-significant-digit decimal of an exact probability (PRISM/Storm model
@@ -16,6 +19,18 @@ std::string exactProbToString(const Prob &p) {
     os << std::setprecision(30)
        << (p.exact ? p.exact->toComplexFloat().real() : dd::exact::Float(p.raw()));
     return os.str();
+}
+
+// label "name" = s=1 | s=4; for the states, or false for none
+std::string labelLine(const std::string &name, const std::vector<int> &stateIds) {
+    std::string label = "label \"" + name + "\" = ";
+    for (std::size_t i = 0; i < stateIds.size(); i++) {
+        label += (i == 0 ? "s=" : " | s=") + std::to_string(stateIds[i]);
+    }
+    if (stateIds.empty()) {
+        label += "false";
+    }
+    return label + ";";
 }
 }// namespace
 
@@ -103,34 +118,20 @@ void DTMC::addFooter() {
 }
 
 void DTMC::addLabels() {
-    auto &prop2States = graphSearch->getProp2States();
-    for (auto &[propId, stateIds]: prop2States) {
-        std::string label = "label \"";
-        label += Token::name(propId);
-        label += "\" = ";
-        for (int i = 0; i < stateIds.size(); i++) {
-            label += "s=" + std::to_string(stateIds[i]);
-            if (i != stateIds.size() - 1) {
-                label += " | ";
-            }
-        }
-        if (stateIds.size() == 0) {
-            label += "false";
-        }
-        label += ";";
-        fileWriter->writeLine(label);
+    std::map<std::string, const std::vector<int> *> props;
+    for (const auto &[propId, stateIds]: graphSearch->getProp2States()) {
+        props[Token::name(propId)] = &stateIds;
     }
-    auto &ending = graphSearch->getEndingStates();
-    if (ending.size() > 0) {
-        std::string endingLabel = "label \"ending\" = ";
-        for (int i = 0; i < ending.size(); i++) {
-            endingLabel += "s=" + std::to_string(ending[i]);
-            if (i != ending.size() - 1) {
-                endingLabel += " | ";
-            }
-        }
-        endingLabel += ";";
-        fileWriter->writeLine(endingLabel);
+    for (const auto &[name, stateIds]: props) {
+        fileWriter->writeLine(labelLine(name, *stateIds));
+    }
+    // the states a depth bound cut off: P=? [ F "t" ] is then a lower bound and P=? [ F ("t" | "cut") ] an upper one
+    if (graphSearch->hasDepthBound()) {
+        fileWriter->writeLine(labelLine("cut", graphSearch->getCutStates()));
+    }
+    const auto &ending = graphSearch->getEndingStates();
+    if (!ending.empty()) {
+        fileWriter->writeLine(labelLine("ending", ending));
     }
 }
 

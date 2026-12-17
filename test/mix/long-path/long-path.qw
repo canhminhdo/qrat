@@ -1,0 +1,18 @@
+set show timing off .
+
+// show path along a path of 500002 states, from a counter loop. It used to call itself once per state
+// on the path and overflow the stack. The output is too long to compare, so its test only checks that
+// qrat finishes normally.
+prog LONG is
+var q : qubit;
+    i : int;
+begin
+    while i < 250000 do
+        i := i + 1;
+    od;
+end
+
+search in LONG with =>! such that true .
+show path 500001 .
+
+quit .

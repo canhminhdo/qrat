@@ -1,0 +1,137 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog RUSKM
+==========================================
+prog COUNT
+==========================================
+prog CUTP
+==========================================
+pcheck in RUSKM with 'P=? [ F "success" ]' --backend=PRISM --save-model=true .
+
+Time for state transition graph construction with states: 18
+
+
+
+Result: stub checked RUSKM.pm for P=? [ F "success" ]
+
+==========================================
+pcheck [, 13] in COUNT with 'P=? [ F "done" ]' --backend=PRISM --save-model=true .
+
+Time for state transition graph construction with states: 20
+
+
+
+Result: stub checked COUNT.pm for P=? [ F "done" ]
+
+[31mError: A pcheck takes only a depth bound, written [, depth] at line 53[0m
+[31mError: A depth-bounded pcheck labels its cut states "cut"; rename the prop cut at line 55[0m
+==========================================
+pcheck in CUTP with 'P=? [ F "cut" ]' --backend=PRISM --save-model=true .
+
+Time for state transition graph construction with states: 2
+
+
+
+Result: stub checked CUTP.pm for P=? [ F "cut" ]
+
+Simulation backend is set to exact.
+==========================================
+prog RUSKD
+==========================================
+pcheck in RUSKD with 'P=? [ F "success" ]' --backend=PRISM --save-model=true .
+
+Time for state transition graph construction with states: 18
+
+
+
+Result: stub checked RUSKD.pm for P=? [ F "success" ]
+
+Bye.
+== COUNT.pm
+dtmc
+
+module COUNT
+	s : [0..19] init 0;
+
+	[] s=0 -> 1.000000:(s'=1);
+	[] s=1 -> 1.000000:(s'=2);
+	[] s=2 -> 1.000000:(s'=3);
+	[] s=3 -> 0.500000:(s'=4) + 0.500000:(s'=5);
+	[] s=4 -> 1.000000:(s'=6);
+	[] s=5 -> 1.000000:(s'=7);
+	[] s=7 -> 1.000000:(s'=8);
+	[] s=8 -> 1.000000:(s'=9);
+	[] s=9 -> 0.500000:(s'=10) + 0.500000:(s'=11);
+	[] s=10 -> 1.000000:(s'=12);
+	[] s=11 -> 1.000000:(s'=13);
+	[] s=13 -> 1.000000:(s'=14);
+	[] s=14 -> 1.000000:(s'=15);
+	[] s=15 -> 0.500000:(s'=16) + 0.500000:(s'=17);
+	[] s=16 -> 1.000000:(s'=18);
+	[] s=17 -> 1.000000:(s'=19);
+
+endmodule
+
+label "done" = s=4 | s=6 | s=10 | s=12 | s=16 | s=18;
+label "cut" = s=19;
+== CUTP.pm
+dtmc
+
+module CUTP
+	s : [0..1] init 0;
+
+	[] s=0 -> 1.000000:(s'=1);
+
+endmodule
+
+label "cut" = s=0 | s=1;
+== RUSKD.pm
+// NOTE: transition probabilities are 30-digit decimal approximations of exact Q[w] values, which are not expressible in PRISM syntax.
+dtmc
+
+module RUSKD
+	s : [0..17] init 0;
+
+	[] s=0 -> 1:(s'=1);
+	[] s=1 -> 0.5:(s'=2) + 0.5:(s'=3);
+	[] s=2 -> 1:(s'=4);
+	[] s=3 -> 1:(s'=5);
+	[] s=5 -> 1:(s'=6);
+	[] s=6 -> 1:(s'=7);
+	[] s=7 -> 0.5:(s'=8) + 0.5:(s'=9);
+	[] s=8 -> 1:(s'=10);
+	[] s=9 -> 1:(s'=11);
+	[] s=11 -> 1:(s'=12);
+	[] s=12 -> 1:(s'=13);
+	[] s=13 -> 0.5:(s'=14) + 0.5:(s'=15);
+	[] s=14 -> 1:(s'=16);
+	[] s=15 -> 1:(s'=17);
+
+endmodule
+
+label "success" = s=2 | s=4 | s=8 | s=10 | s=14 | s=16;
+== RUSKM.pm
+dtmc
+
+module RUSKM
+	s : [0..17] init 0;
+
+	[] s=0 -> 1.000000:(s'=1);
+	[] s=1 -> 0.500000:(s'=2) + 0.500000:(s'=3);
+	[] s=2 -> 1.000000:(s'=4);
+	[] s=3 -> 1.000000:(s'=5);
+	[] s=5 -> 1.000000:(s'=6);
+	[] s=6 -> 1.000000:(s'=7);
+	[] s=7 -> 0.500000:(s'=8) + 0.500000:(s'=9);
+	[] s=8 -> 1.000000:(s'=10);
+	[] s=9 -> 1.000000:(s'=11);
+	[] s=11 -> 1.000000:(s'=12);
+	[] s=12 -> 1.000000:(s'=13);
+	[] s=13 -> 0.500000:(s'=14) + 0.500000:(s'=15);
+	[] s=14 -> 1.000000:(s'=16);
+	[] s=15 -> 1.000000:(s'=17);
+
+endmodule
+
+label "success" = s=2 | s=4 | s=8 | s=10 | s=14 | s=16;

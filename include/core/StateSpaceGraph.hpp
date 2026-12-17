@@ -9,7 +9,8 @@
 
 class StateSpaceGraph : public SearchGraph {
 public:
-    StateSpaceGraph(SyntaxProg *currentProg, SimulationBase *ddSim, char *property, std::vector<char *> *args);
+    StateSpaceGraph(SyntaxProg *currentProg, SimulationBase *ddSim, char *property, std::vector<char *> *args,
+                    int maxDepth);
     ~StateSpaceGraph() override;
 
     void search() override;
@@ -21,12 +22,16 @@ public:
     std::unordered_map<int, std::vector<int>> &getProp2States();
     std::vector<int> &getEndingStates();
     char *getProperty();
+    bool hasDepthBound() const;
+    const std::vector<int> &getCutStates() const;
 
 private:
     char *property;
     std::unordered_map<int, std::vector<int>> prop2States;
     std::vector<int> ending;
     std::vector<char *> *args;
+    int depthBound;
+    std::vector<int> cutStates;
 };
 
 #endif//STATESPACEGRAPH_HPP

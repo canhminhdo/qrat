@@ -9,7 +9,7 @@
 #include "core/VarSymbol.hpp"
 
 // A classical variable that an expression reads or an assignment writes:
-// a scalar `x`, or an array　element `a[e]` whose index is a classical expression.
+// a scalar `x`, or an array element `a[e]` whose index is a classical expression.
 class CVarExpNode : public ExpNode {
 public:
     explicit CVarExpNode(VarSymbol *var, ExpNode *index = nullptr);

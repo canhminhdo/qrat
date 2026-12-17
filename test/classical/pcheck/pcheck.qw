@@ -1,0 +1,79 @@
+set show timing off .
+set random seed 0 .
+
+// pcheck exports the state space as a DTMC model and runs a model checker on it; here a stub stands in
+// for PRISM, and the saved models are compared. RUSKM/RUSKD are the program of classical/rus-counter under
+// mqt and dw: assignments and classical conditions are transitions of probability 1, measurements split.
+// COUNT is the unbounded counter loop of classical/unbounded: [, 13] cuts its state space at depth 13 and
+// labels the unexpanded state that is not final "cut" (state 19), so P=? [ F "done" ] is a lower bound and
+// P=? [ F ("done" | "cut") ] an upper one. A pcheck takes no solution bound, and a depth-bounded one needs
+// the label "cut" for itself (a prop named cut is fine without a bound).
+prog RUSKM is
+var a : qubit;
+    i : int;
+    b : bit;
+prop
+    success := P(a, |1>);
+begin
+    H[a];
+    b := M[a];
+    while b = 0 and i < 2 do
+        i := i + 1;
+        H[a];
+        b := M[a];
+    od;
+end
+
+prog COUNT is
+var a : qubit;
+    n : int;
+    b : bit;
+prop
+    done := P(a, |1>);
+begin
+    while not b do
+        n := n + 1;
+        H[a];
+        b := M[a];
+    od;
+end
+
+prog CUTP is
+var q : qubit;
+prop
+    cut := P(q, |0>);
+begin
+    skip;
+end
+
+pcheck in RUSKM with 'P=? [ F "success" ]' --backend=PRISM --save-model=true .
+
+pcheck [, 13] in COUNT with 'P=? [ F "done" ]' --backend=PRISM --save-model=true .
+
+pcheck [2, 13] in COUNT with 'P=? [ F "done" ]' --backend=PRISM .
+
+pcheck [, 3] in CUTP with 'P=? [ F "cut" ]' --backend=PRISM .
+
+pcheck in CUTP with 'P=? [ F "cut" ]' --backend=PRISM --save-model=true .
+
+set backend dw .
+
+prog RUSKD is
+var a : qubit;
+    i : int;
+    b : bit;
+prop
+    success := P(a, |1>);
+begin
+    H[a];
+    b := M[a];
+    while b = 0 and i < 2 do
+        i := i + 1;
+        H[a];
+        b := M[a];
+    od;
+end
+
+pcheck in RUSKD with 'P=? [ F "success" ]' --backend=PRISM --save-model=true .
+
+quit .

@@ -19,26 +19,40 @@ SyntaxProg::~SyntaxProg() {
     delete stmSeq;
 }
 
-void SyntaxProg::addVarDecl(TokenList *variables, TypeInfo typeInfo) {
+std::string SyntaxProg::addVarDecl(TokenList *variables, TypeInfo typeInfo) {
     for (auto variable: *variables) {
         if (isClassicalType(typeInfo.type)) {
             // classical variables take consecutive slots of the classical state in declaration order
+            const std::size_t numSlots = typeInfo.size > 0 ? static_cast<std::size_t>(typeInfo.size) : 1;
+            if (ncslots + numSlots > maxCSlots) {
+                return "A program can have at most " + std::to_string(maxCSlots) +
+                       " classical values (scalars and array elements)";
+            }
             auto *var = symTab.addVarSymbol(variable.code(), typeInfo.type, nullptr, typeInfo.size,
                                             static_cast<int>(ncslots));
-            ncslots += var->getNumSlots();
+            if (var == nullptr) {
+                return std::string(variable.name()) + " is already declared";
+            }
+            ncslots += numSlots;
         } else {
-            symTab.addVarSymbol(variable.code(), typeInfo.type);
+            if (symTab.addVarSymbol(variable.code(), typeInfo.type) == nullptr) {
+                return std::string(variable.name()) + " is already declared";
+            }
             if (typeInfo.type == Type::Qubit) {
                 nqubits++;
             }
         }
     }
+    return "";
 }
 
-void SyntaxProg::addConstDecl(TokenList *constants, Type type) {
+std::string SyntaxProg::addConstDecl(TokenList *constants, Type type) {
     for (auto constant: *constants) {
-        symTab.addConstSymbol(constant.code(), type);
+        if (!symTab.addConstSymbol(constant.code(), type)) {
+            return std::string(constant.name()) + " is already declared";
+        }
     }
+    return "";
 }
 
 void SyntaxProg::addInit(Token variable, Node *value) {

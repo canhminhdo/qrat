@@ -21,7 +21,7 @@ public:
 
     VarSymbol *addVarSymbol(int name, Type type, Node *value = nullptr, int arraySize = 0, int slot = -1);
 
-    void addConstSymbol(int name, Type type, Node *value = nullptr, Node *conditions = nullptr);
+    bool addConstSymbol(int name, Type type, Node *value = nullptr, Node *conditions = nullptr);
 
     Symbol *lookup(int name);
 
