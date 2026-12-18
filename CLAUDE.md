@@ -73,18 +73,20 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four g
   printed parentheses, `i+1`/`i-1`, truncating `/` and `%`, comparisons as values, short-circuit `and`/`or`,
   computed array indices, the largest `int`; the values of all 20 steps were derived by hand), `measure-assign`
   (`b := M[q]`, `c[i] := M[q]`, `i := M[r]` under both backends), `atomic-classical` (gates and assignments in
-  one `atomic` step), `dedup` (equal `(pc, QState)` with different classical states stay apart, equal ones
-  merge), `runtime-errors` (each runtime error, inside `atomic` and under `psearch`, and `show path` to the
-  failing state), `assign-errors` (each parse error of an assignment), `teleport-bits` (`test/teleport` with
-  both outcomes stored in bits and classical `if`s for the corrections: the same final states and probability
-  1, 24 states, under both backends), `rus-counter` (repeat-until-success with at most three tries counted in
-  an `int`: 18 states, probability 7/8, exact under `dw`; `show path` along the failed path), `unbounded` (a
-  loop that closes on itself, and the same loop with a round counter, whose infinite state space a depth bound
-  cuts: `psearch` gives the lower bound 7/8, under both backends), `guard-errors` (each parse error of a
-  condition, a measurement inside an assignment, the runtime errors of a condition, and both kinds of guard in
-  one program whose paths merge), `grouping` (`a/b` after `*`, `/`, `%`, and the parentheses printed around
-  `not`) and `pcheck` (run by `test/pcheckScript.sh` with a stub for PRISM: the saved models, `pcheck [, d]`
-  and its errors).
+  one `atomic` step), `atomic-control` (classical `if`/`while` nested in `atomic`, runtime errors there, and
+  loops that never end, reported with the right loop after `set loop check on .`), `atomic-loop-flag` and
+  `atomic-loop-flag-error` (the check turned on by `-check-atomic-loop=true`, and an invalid value), `dedup` (equal `(pc, QState)` with different classical
+  states stay apart, equal ones merge), `runtime-errors` (each runtime error, inside `atomic` and under
+  `psearch`, and `show path` to the failing state), `assign-errors` (each parse error of an assignment),
+  `teleport-bits` (`test/teleport` with both outcomes stored in bits and classical `if`s for the corrections:
+  the same final states and probability 1, 24 states, under both backends), `rus-counter` (repeat-until-success
+  with at most three tries counted in an `int`: 18 states, probability 7/8, exact under `dw`; `show path` along
+  the failed path), `unbounded` (a loop that closes on itself, and the same loop with a round counter, whose
+  infinite state space a depth bound cuts: `psearch` gives the lower bound 7/8, under both backends),
+  `guard-errors` (each parse error of a condition, a measurement inside an assignment or an `atomic` block, the
+  runtime errors of a condition, and both kinds of guard in one program whose paths merge), `grouping` (`a/b`
+  after `*`, `/`, `%`, and the parentheses printed around `not`) and `pcheck` (run by `test/pcheckScript.sh`
+  with a stub for PRISM: the saved models, `pcheck [, d]` and its errors).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -183,7 +185,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    program counter stored in a search state. There is one location per statement (`SKIP`, `UNITARY`, `ASSIGN`,
    `MEASURE` for a measurement assignment, `ATOMIC`, and for an `if` or `while` `BRANCH` when its guard is
    `M[q] = 0|1` or `CBRANCH` when it is a classical condition) plus one `HALT`;
-   statements inside an `atomic` body get none (the location lists the body's gates and assignments). A location
+   the statements of an `atomic` body get locations right after it, whose last one continues at the `ATOMIC`
+   location itself, and `procAtomicStm` runs them in one step, so no search state points into them. A location
    belongs to one occurrence of a statement, so a shared statement node gets one location per position. Each
    location holds its successors as indices into the same vector (`next[0]`, `next[measurement outcome]` for
    a `BRANCH`, `next[1]` when the condition holds and `next[0]` otherwise for a `CBRANCH`; a `MEASURE` continues
@@ -192,7 +195,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    passes build it, both by position and never by node: `numberLocations()` appends the locations in source
    pre-order, `setNext(list, first, after)` fills in the successors of the list starting at index `first`, where
    `after` is the location that runs once the whole list has finished (an `if` passes its own successor to both
-   branches, a `while` passes itself to its body).
+   branches, a `while` and an `atomic` pass themselves to their body).
 6. **Graph search** (`include/core/SearchGraph.hpp` and its two subclasses):
    - `StateTransitionGraph` (`search`/`psearch` commands) — explores reachable
      `(program counter, classical state, quantum state)` triples up to a search type (`Search::Type`: `=>1`, `=>*`, `=>+`, `=>!`) and depth/solution bounds; in
@@ -210,7 +213,10 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    probability 1 and a new classical state; a measurement assignment has one successor per outcome of nonzero
    probability, with the outcome stored in its target (outcome 1 first, as for a `BRANCH`); a `CBRANCH` evaluates
    its condition (`classical::holds`) and has one successor with probability 1 and the same classical and
-   quantum state, so it measures nothing; `atomic` passes the classical state through its body. A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
+   quantum state, so it measures nothing; `atomic` passes the classical state through its body, and reports a loop
+   head reached twice with the same classical values as an endless loop (Brent's cycle check; there only the
+   classical values decide the path) when `Configuration::checkAtomicLoops` is on (`set loop check on|off .`, off
+   by default, when such a loop runs forever). A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
    A search state is `State { pc, classical, current }`, in the order `(pc, CState, QState)` everywhere
    (members, constructor, hashing, printing). The classical state holds every classical (`bit`/`int`) variable
    as one `int` slot per scalar and per array element (arrays in consecutive slots, bits hold 0/1; the slot
@@ -283,9 +289,9 @@ read and write them, and `if`/`while` conditions test them (see below).
 - `x := M[q];` or `a[<cexp>] := M[q];` — measurement assignment (`MeasAssignStmNode`): measures q and stores the
   outcome in a bit, an int or an array element, one successor per possible outcome.
 - `atomic { <stmts> };` — groups statements into a single transition/state-graph step (`AtomicStmNode`).
-  Conditional, loop, measurement-assignment and nested `atomic` statements are rejected inside `atomic` blocks
-  (`AtomicStmNode::isValid()`, enforced at parse time) since atomicity only makes sense for a straight-line
-  sequence of gates and classical assignments.
+  Measurements (measurement assignments and `M[q]` guards) and nested `atomic` statements are rejected inside
+  `atomic` blocks, also inside the classical `if`/`while` they may hold (`AtomicStmNode::isValid()`, enforced at
+  parse time, using `hasMeasGuard()` of `CondStmNode`/`WhileStmNode`), since a step must be deterministic.
 
 **Expressions:**
 - Initial values (`init` assignments, one qubit each): `random` (`KetExpNode`), or a one-qubit ket written as
@@ -359,7 +365,9 @@ PRISM/Storm), `show path/state <id> .`, `show prob|amp of basis '<bits>' in stat
 order — first character = first declared qubit — in both backends; the `quantum state:` listing prints its
 labels the other way round, last declared qubit first), `set show timing on|off
 .`, `set random seed <n> .`, `set backend mqt|dw .` (selects the simulation backend for subsequent
-commands; `backend` is a reserved keyword), `quit .`.
+commands; `backend` is a reserved keyword), `set loop check on|off .` (reports loops in `atomic` that never end;
+`loop` and `check` are reserved; the command-line flag `-check-atomic-loop=true|false` sets the same value before
+any file is loaded), `quit .`.
 
 Example programs for all supported protocols (teleport, grover, loop, biteleport, entangleswap, networkcoding,
 relay, secretsharing, wmgrover) live under `examples/`, each with a `.qw` source; the ones used in CTest also have

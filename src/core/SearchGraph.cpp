@@ -4,13 +4,53 @@
 
 #include "core/SearchGraph.hpp"
 #include "ast/AssignStmNode.hpp"
+#include "ast/WhileStmNode.hpp"
 #include "core/ClassicalError.hpp"
 #include "core/ClassicalEval.hpp"
 #include "core/global.hpp"
 #include "utility/Tty.hpp"
 #include <Configuration.hpp>
 #include <algorithm>
+#include <climits>
+#include <cstdint>
 #include <iomanip>
+#include <stdexcept>
+
+namespace {
+    // Brent's cycle detection on the visits to loop heads inside one atomic step.
+    class EndlessLoopCheck {
+    public:
+        // Records a visit to the loop head at location `head`.
+        int visit(int head, const std::vector<int> &values) {
+            minHead = std::min(minHead, head);
+            if (head == savedHead && values == savedValues) {
+                // the visits since the saved one form one cycle
+                return minHead;
+            }
+            if (++count == power) {
+                savedHead = head;
+                savedValues = values;
+                minHead = head;
+                power *= 2;
+                count = 0;
+            }
+            return -1;
+        }
+
+    private:
+        int savedHead{-1};
+        std::vector<int> savedValues;
+        int minHead{INT_MAX};
+        std::uint64_t power{1};
+        std::uint64_t count{0};
+    };
+
+    ClassicalError endlessLoop(StmNode *loop) {
+        ClassicalError error("Endless loop (it repeats a classical state)");
+        error.setStm(loop);
+        return error;
+    }
+}// namespace
 
 SearchGraph::~SearchGraph() {
     for (auto state: seenStates) {
@@ -138,19 +178,42 @@ void SearchGraph::procCBranchStm(const ControlFlowGraph::Location &loc, State *c
 }
 
 void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
+    const auto &cfg = getCfg();
+    const int self = currentState->pc;
     auto values = currentState->classical.values();
     auto v = currentState->current;
     ddSim->incRef(v);
-    for (auto *stm: loc.body) {
-        if (auto *assignStm = dynamic_cast<AssignStmNode *>(stm); assignStm != nullptr) {
-            classical::assignInPlace(assignStm, values);
-            continue;
+    EndlessLoopCheck loopCheck;
+    for (int pc = self + 1; pc != self;) {
+        const auto &inner = cfg.at(pc);
+        switch (inner.kind) {
+            case ControlFlowGraph::Kind::SKIP:
+                pc = inner.next[0];
+                break;
+            case ControlFlowGraph::Kind::UNITARY: {
+                auto v1 = ddSim->applyGate(inner.gate, v);
+                ddSim->decRef(v);
+                ddSim->incRef(v1);
+                ddSim->garbageCollect();
+                v = v1;
+                pc = inner.next[0];
+                break;
+            }
+            case ControlFlowGraph::Kind::ASSIGN:
+                classical::assignInPlace(inner.assign, values);
+                pc = inner.next[0];
+                break;
+            case ControlFlowGraph::Kind::CBRANCH:
+                if (Configuration::checkAtomicLoops && dynamic_cast<WhileStmNode *>(inner.stm) != nullptr) {
+                    if (const int head = loopCheck.visit(pc, values); head >= 0) {
+                        throw endlessLoop(cfg.at(head).stm);
+                    }
+                }
+                pc = inner.next[classical::holds(inner.stm, inner.cond, CState(&values)) ? 1 : 0];
+                break;
+            default:
+                throw std::logic_error("Unexpected statement in an atomic statement");
         }
-        auto v1 = ddSim->applyGate(static_cast<UnitaryStmNode *>(stm), v);
-        ddSim->decRef(v);
-        ddSim->incRef(v1);
-        ddSim->garbageCollect();
-        v = v1;
     }
     ddSim->garbageCollect(true);
     auto cState = cStateTab.intern(values);

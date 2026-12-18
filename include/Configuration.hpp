@@ -18,6 +18,7 @@ struct Configuration {
     inline static SystemMode systemMode = INTERACTIVE_MODE;
     inline static bool showTiming = true;
     inline static SimBackend backend = SimBackend::MQT;
+    inline static bool checkAtomicLoops = false;
 };
 
 #endif //CONFIGURATION_HPP

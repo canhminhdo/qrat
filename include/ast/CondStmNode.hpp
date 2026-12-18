@@ -23,6 +23,8 @@ public:
 
     StmSeq *getElseStm() const;
 
+    bool hasMeasGuard() const;
+
     void eval() override {
     };
 
@@ -34,6 +36,7 @@ private:
     ExpNode *cond;
     StmSeq *thenStm;
     StmSeq *elseStm;
+    bool measGuard{false};
 };
 
 #endif //CONDSTMNODE_HPP

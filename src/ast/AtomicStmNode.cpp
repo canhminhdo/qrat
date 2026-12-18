@@ -8,6 +8,26 @@
 #include "ast/WhileStmNode.hpp"
 #include <iostream>
 
+namespace {
+    bool validInAtomic(const StmSeq *seq) {
+        for (auto *stm: seq->getStms()) {
+            if (auto *condStm = dynamic_cast<CondStmNode *>(stm); condStm != nullptr) {
+                if (condStm->hasMeasGuard() || !validInAtomic(condStm->getThenStm()) ||
+                    !validInAtomic(condStm->getElseStm())) {
+                    return false;
+                }
+            } else if (auto *whileStm = dynamic_cast<WhileStmNode *>(stm); whileStm != nullptr) {
+                if (whileStm->hasMeasGuard() || !validInAtomic(whileStm->getBody())) {
+                    return false;
+                }
+            } else if (dynamic_cast<MeasAssignStmNode *>(stm) != nullptr || dynamic_cast<AtomicStmNode *>(stm) != nullptr) {
+                return false;
+            }
+        }
+        return true;
+    }
+}// namespace
+
 AtomicStmNode::AtomicStmNode(StmSeq *body) : body{body} {
 }
 
@@ -20,13 +40,7 @@ StmSeq *AtomicStmNode::getBody() const {
 }
 
 bool AtomicStmNode::isValid() const {
-    for (auto *stm: body->getStms()) {
-        if (dynamic_cast<CondStmNode *>(stm) || dynamic_cast<WhileStmNode *>(stm) ||
-            dynamic_cast<MeasAssignStmNode *>(stm) || dynamic_cast<AtomicStmNode *>(stm)) {
-            return false;
-        }
-    }
-    return !body->empty();
+    return !body->empty() && validInAtomic(body);
 }
 
 void AtomicStmNode::dump(bool recursive) {

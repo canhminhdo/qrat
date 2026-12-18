@@ -19,6 +19,8 @@ public:
 
     StmSeq *getBody() const;
 
+    bool hasMeasGuard() const;
+
     void eval() override {
     };
 
@@ -29,6 +31,7 @@ public:
 private:
     ExpNode *cond;
     StmSeq *body;
+    bool measGuard{false};
 };
 
 #endif //WHILESTMNODE_HPP

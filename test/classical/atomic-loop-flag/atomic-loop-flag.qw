@@ -1,0 +1,26 @@
+set show timing off .
+
+// Run with -check-atomic-loop=true, which turns the check on without set loop check on: the loop in
+// SPIN that never ends is reported at state 1, and the two loops in TWO, which end, give i = 4.
+prog SPIN is
+var q : qubit;
+    b : bit;
+begin
+    H[q];
+    atomic { while b = 0 do skip; od; };
+end
+
+prog TWO is
+var q : qubit;
+    i : int;
+begin
+    atomic {
+        while i < 2 do i := i + 1; od;
+        while i < 4 do i := i + 1; od;
+    };
+end
+
+search in SPIN with =>! such that true .
+search in TWO with =>! such that true .
+
+quit .

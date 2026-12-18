@@ -1,0 +1,132 @@
+set show timing off .
+set random seed 0 .
+
+// An atomic block may hold if and while statements with classical conditions, nested in each other;
+// the whole block still runs as one step. LOOP fills c and applies X three times, then takes the
+// then-branch of both ifs and the else-branch of the last one: after the block i = 6, n = 10,
+// c = {1, 1, 1} and q = H X X X |0> = |->, and i := i + 1 makes i = 7 (3 states).
+prog LOOP is
+var q : qubit;
+    i, n : int;
+    c : bit[3];
+init
+    n := 3;
+begin
+    atomic {
+        while i < n do
+            c[i] := 1;
+            X[q];
+            i := i + 1;
+        od;
+        if c[2] = 1 then
+            H[q];
+            if i = 3 then n := 10; else n := 20; fi;
+        else
+            skip;
+        fi;
+        if i > 5 then i := 0; else i := i * 2; fi;
+    };
+    i := i + 1;
+end
+
+// The second loop starts with the classical state the first one ended with (i = 2), which is no
+// repetition since it is another loop: i = 4 after one step.
+prog TWO is
+var q : qubit;
+    i : int;
+begin
+    atomic {
+        while i < 2 do i := i + 1; od;
+        while i < 4 do i := i + 1; od;
+    };
+end
+
+// A long loop is still one step: i = 100000.
+prog LONG is
+var q : qubit;
+    i : int;
+begin
+    atomic { while i < 100000 do i := i + 1; od; };
+end
+
+// Runtime errors inside the block name the statement that failed: the assignment with the index
+// out of range in the third round, and the if whose condition divides by zero.
+prog IDX is
+var q : qubit;
+    i : int;
+    c : bit[2];
+begin
+    H[q];
+    atomic { while i < 3 do c[i] := 1; i := i + 1; od; };
+end
+
+prog DIV is
+var q : qubit;
+    i, j : int;
+begin
+    atomic { i := 1; if i / j > 0 then skip; else X[q]; fi; };
+end
+
+// A loop that comes back to its head with the same classical state never ends, since nothing else
+// decides the path inside a block: SPIN repeats at once, CYCLE after four rounds that also apply
+// gates. The error names the loop that never ends: the inner one in INNER, the outer one in OUTER
+// (whose inner loop ends every time). The check is off by default, and such a loop then runs
+// forever, so set loop check on turns it on before them; the programs above ran without it.
+prog SPIN is
+var q : qubit;
+    b : bit;
+begin
+    H[q];
+    atomic { while b = 0 do skip; od; };
+end
+
+prog CYCLE is
+var q : qubit;
+    i : int;
+begin
+    H[q];
+    atomic { while 1 do X[q]; i := (i + 1) % 4; od; };
+end
+
+prog INNER is
+var q : qubit;
+    i, j : int;
+begin
+    H[q];
+    atomic { while i < 3 do j := 0; while j < 2 do X[q]; od; i := i + 1; od; };
+end
+
+prog OUTER is
+var q : qubit;
+    i, j : int;
+begin
+    H[q];
+    atomic { while 1 do j := 0; while j < 2 do j := j + 1; od; i := 1 - i; od; };
+end
+
+search in LOOP with =>! such that true .
+show path 2 .
+search in TWO with =>! such that true .
+search in LONG with =>! such that true .
+search in IDX with =>! such that true .
+show path 1 .
+psearch in DIV with =>! such that true .
+set loop check on .
+search in SPIN with =>! such that true .
+show path 1 .
+search in CYCLE with =>! such that true .
+search in INNER with =>! such that true .
+search in OUTER with =>! such that true .
+
+set backend dw .
+
+search in LOOP with =>! such that true .
+show path 2 .
+psearch in TWO with =>! such that true .
+search in CYCLE with =>! such that true .
+
+// With the check off again, a loop that ends gives the same result as with it on.
+set loop check off .
+psearch in TWO with =>! such that true .
+
+quit .

@@ -1,20 +1,22 @@
 Show timing is off.
 Random seed is set to 0.
-[31mError: syntax error, unexpected KW_AND, expecting KW_THEN at line 11[0m
-[31mError: syntax error, unexpected KW_MEASURE at line 12[0m
-[31mError: syntax error, unexpected KW_NE, expecting KW_EQUAL at line 13[0m
-[31mError: syntax error, unexpected KW_THEN, expecting KW_EQUAL at line 14[0m
-[31mError: syntax error, unexpected '+', expecting KW_EQUAL at line 15[0m
-[31mError: syntax error, unexpected KW_MEASURE at line 16[0m
-[31mError: syntax error, unexpected IDENTIFIER at line 17[0m
-[31mError: syntax error, unexpected KW_MEASURE at line 18[0m
+[31mError: syntax error, unexpected KW_AND, expecting KW_THEN at line 12[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 13[0m
+[31mError: syntax error, unexpected KW_NE, expecting KW_EQUAL at line 14[0m
+[31mError: syntax error, unexpected KW_THEN, expecting KW_EQUAL at line 15[0m
+[31mError: syntax error, unexpected '+', expecting KW_EQUAL at line 16[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 17[0m
+[31mError: syntax error, unexpected IDENTIFIER at line 18[0m
 [31mError: syntax error, unexpected KW_MEASURE at line 19[0m
-[31mError: Variable q is not a classical variable at line 20[0m
-[31mError: Variable x is undefined at line 21[0m
-[31mError: A classical expression takes integers only, not 1.5 at line 22[0m
-[31mError: Invalid atomic statement since it contains a conditional, loop, measurement or atomic statement at line 23[0m
-[31mError: syntax error, unexpected KW_MEASURE at line 24[0m
-[31mError: syntax error, unexpected KW_MEASURE at line 25[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 20[0m
+[31mError: Variable q is not a classical variable at line 21[0m
+[31mError: Variable x is undefined at line 22[0m
+[31mError: A classical expression takes integers only, not 1.5 at line 23[0m
+[31mError: Invalid atomic statement since it contains a measurement or an atomic statement at line 24[0m
+[31mError: Invalid atomic statement since it contains a measurement or an atomic statement at line 25[0m
+[31mError: Invalid atomic statement since it contains a measurement or an atomic statement at line 26[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 27[0m
+[31mError: syntax error, unexpected KW_MEASURE at line 28[0m
 ==========================================
 prog RANGE
 ==========================================

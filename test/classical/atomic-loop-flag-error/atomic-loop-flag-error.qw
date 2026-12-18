@@ -1,0 +1,17 @@
+set show timing off .
+
+// Run with -check-atomic-loop=yes, which is neither true nor false: qrat reports it before it loads
+// this file, leaves the check off, and runs the file as usual (i = 4).
+prog TWO is
+var q : qubit;
+    i : int;
+begin
+    atomic {
+        while i < 2 do i := i + 1; od;
+        while i < 4 do i := i + 1; od;
+    };
+end
+
+search in TWO with =>! such that true .
+
+quit .

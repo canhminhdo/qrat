@@ -123,6 +123,8 @@ TwoTargetOpWithTwoParam         XXminusYY|XXplusYY
 "off"       { return KW_OFF; }
 "seed"      { return KW_SEED; }
 "backend"   { return KW_BACKEND; }
+"loop"      { return KW_LOOP; }
+"check"     { return KW_CHECK; }
 "mqt"       { return KW_MQT; }
 "dw"        { return KW_DW; }
 

@@ -4,7 +4,8 @@ set random seed 0 .
 // Errors in the conditions of if and while. A measurement guard is exactly M[q] = 0 or M[q] = 1, and
 // M[q] is no classical expression, so M[q] anywhere else in a condition (also reversed, as 2 = M[q])
 // or in an assignment other than b := M[q] is a syntax error at the token where it stops fitting. A
-// classical condition with a qubit, an undefined variable or a decimal is a parse error too. Each
+// classical condition with a qubit, an undefined variable or a decimal is a parse error too, and so
+// is a measurement guard inside an atomic block, also nested in a classical if there. Each
 // parse error drops its program. A classical condition can also fail while running (an index out of
 // range, a division by zero): the search stops with an error naming the state and the if or while.
 // OK uses both kinds of guard; its two paths meet again in state 5 (b = 1, q in |0>, at the while).
@@ -20,7 +21,9 @@ prog INDEX is var q : qubit; c : bit[2]; begin if c[M[q]] = 1 then skip; else sk
 prog QUBIT is var q : qubit; begin if q = 1 then skip; else skip; fi; end
 prog UNDEF is var q : qubit; begin while x < 3 do skip; od; end
 prog REAL is var q : qubit; i : int; begin if i < 1.5 then skip; else skip; fi; end
-prog ATOM is var q : qubit; b : bit; begin atomic { H[q]; if b then skip; else skip; fi; }; end
+prog ATOM is var q : qubit; b : bit; begin atomic { H[q]; if M[q] = 1 then skip; else skip; fi; }; end
+prog ATOMW is var q : qubit; begin atomic { while M[q] = 1 do skip; od; }; end
+prog ATOMN is var q : qubit; b : bit; begin atomic { if b then if M[q] = 1 then skip; else skip; fi; else skip; fi; }; end
 prog MEASE is var q : qubit; i : int; begin i := 1 + M[q]; end
 prog MEASI is var q : qubit; c : bit[2]; begin c[M[q]] := 1; end
 prog RANGE is var q : qubit; i : int; c : bit[2]; begin while c[i] = 0 do i := i + 1; od; end

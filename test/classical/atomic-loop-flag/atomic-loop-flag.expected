@@ -1,0 +1,20 @@
+Show timing is off.
+==========================================
+prog SPIN
+==========================================
+prog TWO
+==========================================
+search in SPIN with =>! such that true .
+[31mError: Endless loop (it repeats a classical state) at state 1: while b = 0 do skip; od;[0m
+==========================================
+search in TWO with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+classical state: i = 4
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 2
+Bye.

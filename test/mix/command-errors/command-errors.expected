@@ -43,7 +43,7 @@ state 0, quantum state:
 00: (1,0)
 [31mError: syntax error, unexpected IDENTIFIER, expecting KW_MQT or KW_DW at line 36[0m
 [31mError: syntax error, unexpected IDENTIFIER, expecting KW_ON or KW_OFF at line 37[0m
-[31mError: syntax error, unexpected KW_SEED, expecting KW_KET_RANDOM or KW_SHOW or KW_BACKEND at line 38[0m
+[31mError: syntax error, unexpected KW_SEED, expecting KW_KET_RANDOM or KW_SHOW or KW_BACKEND or KW_LOOP at line 38[0m
 Simulation backend is set to mqt.
 [31mError: syntax error, unexpected INTEGER, expecting FILENAME at line 40[0m
 [31mError: PCheck in an undefined program: NOPE at line 41[0m

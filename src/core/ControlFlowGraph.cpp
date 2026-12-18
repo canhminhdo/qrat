@@ -21,11 +21,11 @@
 namespace {
     // Splits a measurement guard M[q] = b into its measurement and the outcome b that satisfies it.
     // A classical condition has no measurement and is satisfied when it is nonzero, so its b is 1.
-    std::pair<MeasExpNode *, int> guardOf(ExpNode *cond) {
-        auto *condExp = dynamic_cast<CondExpNode *>(cond);
-        if (condExp == nullptr) {
+    std::pair<MeasExpNode *, int> guardOf(ExpNode *cond, bool measGuard) {
+        if (!measGuard) {
             return {nullptr, 1};
         }
+        auto *condExp = static_cast<CondExpNode *>(cond);
         auto *measExp = dynamic_cast<MeasExpNode *>(condExp->getLeft());
         auto *numExp = dynamic_cast<NumExpNode *>(condExp->getRight());
         if (measExp == nullptr || numExp == nullptr) {
@@ -35,10 +35,10 @@ namespace {
     }
 
     // Makes the location of an if or while a BRANCH on the measurement of its guard or a CBRANCH on its classical condition.
-    void setGuard(ControlFlowGraph::Location &loc, ExpNode *cond) {
-        if (auto *meas = guardOf(cond).first; meas != nullptr) {
+    void setGuard(ControlFlowGraph::Location &loc, ExpNode *cond, bool measGuard) {
+        if (measGuard) {
             loc.kind = ControlFlowGraph::Kind::BRANCH;
-            loc.meas = meas;
+            loc.meas = guardOf(cond, measGuard).first;
         } else {
             loc.kind = ControlFlowGraph::Kind::CBRANCH;
             loc.cond = cond;
@@ -100,8 +100,7 @@ int ControlFlowGraph::size() const {
 // pre-order, and records the kind and the payload. Because a location is appended when its statement is
 // visited, the statements of a list sit at increasing indices, each followed by the locations nested in it.
 // A statement is identified by this position, never by its node: a shared node occurs at several positions.
-// Statements inside an atomic body get no location: the body is executed as a single transition, so no
-// program counter ever points into it.
+// An atomic body is numbered like the body of a loop; it is executed as a single transition.
 void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endOf) {
     if (seq == nullptr) {
         return;
@@ -123,21 +122,15 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
             locations[index].kind = Kind::MEASURE;
             locations[index].measAssign = measAssignStm;
         } else if (auto *condStm = dynamic_cast<CondStmNode *>(stm); condStm != nullptr) {
-            setGuard(locations[index], condStm->getCond());
+            setGuard(locations[index], condStm->getCond(), condStm->hasMeasGuard());
             numberLocations(condStm->getThenStm(), endOf);
             numberLocations(condStm->getElseStm(), endOf);
         } else if (auto *whileStm = dynamic_cast<WhileStmNode *>(stm); whileStm != nullptr) {
-            setGuard(locations[index], whileStm->getCond());
+            setGuard(locations[index], whileStm->getCond(), whileStm->hasMeasGuard());
             numberLocations(whileStm->getBody(), endOf);
         } else if (auto *atomicStm = dynamic_cast<AtomicStmNode *>(stm); atomicStm != nullptr) {
             locations[index].kind = Kind::ATOMIC;
-            for (auto *inner: atomicStm->getBody()->getStms()) {
-                if (dynamic_cast<UnitaryStmNode *>(inner) != nullptr || dynamic_cast<AssignStmNode *>(inner) != nullptr) {
-                    locations[index].body.push_back(inner);
-                } else if (dynamic_cast<SkipStmNode *>(inner) == nullptr) {
-                    throw std::runtime_error("Unknown statement type in atomic statement");
-                }
-            }
+            numberLocations(atomicStm->getBody(), endOf);
         } else {
             throw std::runtime_error("Unknown statement type");
         }
@@ -155,6 +148,8 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
 //     conditional; by the induction hypothesis the branch continues there once it has run.
 //   - A loop tests its guard again after the body, so the body is followed by the loop itself, and the loop is
 //     left through f when the guard fails.
+//   - An atomic block runs its body in one step: the body is followed by the atomic location itself, which marks
+//     where the step ends, and the block by f.
 // The outcome b satisfies the guard (b = 1 for a classical condition), so next[b] enters the then-branch or the body.
 int ControlFlowGraph::setNext(const StmSeq *seq, int first, int after, const std::vector<int> &endOf) {
     int index = first;
@@ -167,17 +162,20 @@ int ControlFlowGraph::setNext(const StmSeq *seq, int first, int after, const std
         const int end = endOf[index];
         const int f = i + 1 < stms.size() ? end : after;
         if (auto *condStm = dynamic_cast<CondStmNode *>(stm); condStm != nullptr) {
-            const int b = guardOf(condStm->getCond()).second;
+            const int b = guardOf(condStm->getCond(), condStm->hasMeasGuard()).second;
             const int thenFirst = index + 1;
             const int elseFirst = setNext(condStm->getThenStm(), thenFirst, f, endOf);
             setNext(condStm->getElseStm(), elseFirst, f, endOf);
             locations[index].next[b] = condStm->getThenStm()->empty() ? f : thenFirst;
             locations[index].next[1 - b] = condStm->getElseStm()->empty() ? f : elseFirst;
         } else if (auto *whileStm = dynamic_cast<WhileStmNode *>(stm); whileStm != nullptr) {
-            const int b = guardOf(whileStm->getCond()).second;
+            const int b = guardOf(whileStm->getCond(), whileStm->hasMeasGuard()).second;
             locations[index].next[b] = whileStm->getBody()->empty() ? index : index + 1;
             locations[index].next[1 - b] = f;
             setNext(whileStm->getBody(), index + 1, index, endOf);
+        } else if (auto *atomicStm = dynamic_cast<AtomicStmNode *>(stm); atomicStm != nullptr) {
+            locations[index].next[0] = f;
+            setNext(atomicStm->getBody(), index + 1, index, endOf);
         } else {
             locations[index].next[0] = f;
         }

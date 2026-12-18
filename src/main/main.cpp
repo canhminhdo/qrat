@@ -31,6 +31,14 @@ int main(int argc, char *argv[]) {
                 Tty::setEscapeSequencesAllowed(false);
             else if (const char *s = isFlag(arg, "-random-seed="))
                 Configuration::seed = strtoul(s, nullptr, 0);
+            else if (const char *v = isFlag(arg, "-check-atomic-loop=")) {
+                if (strcmp(v, "true") == 0)
+                    Configuration::checkAtomicLoops = true;
+                else if (strcmp(v, "false") == 0)
+                    Configuration::checkAtomicLoops = false;
+                else
+                    std::cerr << "Error: -check-atomic-loop expects true or false, not '" << v << "'" << std::endl;
+            }
         } else {
             pendingFiles.push_back(arg);
         }

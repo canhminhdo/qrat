@@ -161,6 +161,10 @@ TEST(ProgTest, classicalAtomicProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/atomic-classical"), 0);
 }
 
+TEST(ProgTest, classicalAtomicControlProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/atomic-control"), 0);
+}
+
 TEST(ProgTest, classicalDedupProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/dedup"), 0);
 }
@@ -205,6 +209,15 @@ TEST(ProgTest, nestedAtomicProg) {
 
 TEST(ProgTest, showAfterProgProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/show-after-prog"), 0);
+}
+
+TEST(ProgTest, classicalAtomicLoopFlagProg) {
+    // the check for loops in atomic blocks that never end, turned on from the command line
+    EXPECT_EQ(std::system("bash testScript.sh classical/atomic-loop-flag -check-atomic-loop=true"), 0);
+}
+
+TEST(ProgTest, classicalAtomicLoopFlagErrorProg) {
+    EXPECT_EQ(std::system("bash testScript.sh classical/atomic-loop-flag-error -check-atomic-loop=yes"), 0);
 }
 
 TEST(ProgTest, classicalPcheckProg) {

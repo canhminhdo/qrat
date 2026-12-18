@@ -162,6 +162,7 @@ extern std::vector<char *> pendingFiles;
 %token KW_SET KW_TIMING KW_ON KW_OFF
 %token KW_SEED
 %token KW_BACKEND KW_MQT KW_DW
+%token KW_LOOP KW_CHECK
 %token EOL
 %token <str> KW_ARGUMENT
 /* for atomic statement */
@@ -590,7 +591,7 @@ atomicStm   :   KW_ATOMIC '{' stmList  '}' expectedSemi
                 {
                     $$ = new AtomicStmNode($3);
                     if (!ATOMIC_STM_NODE($$)->isValid()) {
-                        yyerror("Invalid atomic statement since it contains a conditional, loop, measurement or atomic statement");
+                        yyerror("Invalid atomic statement since it contains a measurement or an atomic statement");
                         delete $$;
                         YYERROR;
                     }
@@ -933,10 +934,11 @@ loadFile    :   KW_LOAD filePath expectedDot
 filePath    :   FILENAME
             ;
 
-/* set showing time, random seed, and simulation backend */
+/* set showing time, random seed, simulation backend, and the endless-loop check inside atomic blocks */
 setParam    :   setShowingTime
             |   setRandomSeed
             |   setBackend
+            |   setLoopCheck
             ;
 
 setShowingTime  :   KW_SET KW_SHOW KW_TIMING KW_ON expectedDot
@@ -974,6 +976,18 @@ setBackend  :   KW_SET KW_BACKEND KW_MQT expectedDot
                         std::cout << "Simulation backend is set to exact." << std::endl;
                     }
             ;
+
+setLoopCheck    :   KW_SET KW_LOOP KW_CHECK KW_ON expectedDot
+                        {
+                            Configuration::checkAtomicLoops = true;
+                            std::cout << "Loop check is on." << std::endl;
+                        }
+                |   KW_SET KW_LOOP KW_CHECK KW_OFF expectedDot
+                        {
+                            Configuration::checkAtomicLoops = false;
+                            std::cout << "Loop check is off." << std::endl;
+                        }
+                ;
 
 /* pcheck command, with an optional depth bound [, d] */
 pcheck  :   KW_PCHECK searchParams KW_IN token

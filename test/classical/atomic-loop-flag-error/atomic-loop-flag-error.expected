@@ -1,0 +1,16 @@
+Error: -check-atomic-loop expects true or false, not 'yes'
+Show timing is off.
+==========================================
+prog TWO
+==========================================
+search in TWO with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+classical state: i = 4
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 2
+Bye.

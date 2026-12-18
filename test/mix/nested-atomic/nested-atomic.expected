@@ -1,7 +1,7 @@
 Show timing is off.
 Random seed is set to 0.
-[31mError: Invalid atomic statement since it contains a conditional, loop, measurement or atomic statement at line 9[0m
-[31mError: Invalid atomic statement since it contains a conditional, loop, measurement or atomic statement at line 16[0m
+[31mError: Invalid atomic statement since it contains a measurement or an atomic statement at line 9[0m
+[31mError: Invalid atomic statement since it contains a measurement or an atomic statement at line 16[0m
 ==========================================
 prog FLAT
 ==========================================

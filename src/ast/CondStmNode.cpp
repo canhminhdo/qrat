@@ -3,11 +3,12 @@
 //
 
 #include "ast/CondStmNode.hpp"
+#include "ast/CondExpNode.hpp"
 
 #include <iostream>
 
-CondStmNode::CondStmNode(ExpNode *cond, StmSeq *then_stm, StmSeq *else_stm) : cond{cond}, thenStm{then_stm},
-                                                                              elseStm{else_stm} {
+CondStmNode::CondStmNode(ExpNode *cond, StmSeq *then_stm, StmSeq *else_stm)
+    : cond{cond}, thenStm{then_stm}, elseStm{else_stm}, measGuard{dynamic_cast<CondExpNode *>(cond) != nullptr} {
 }
 
 CondStmNode::~CondStmNode() {
@@ -25,6 +26,10 @@ StmSeq *CondStmNode::getThenStm() const {
 
 StmSeq *CondStmNode::getElseStm() const {
     return elseStm;
+}
+
+bool CondStmNode::hasMeasGuard() const {
+    return measGuard;
 }
 
 void CondStmNode::info() {

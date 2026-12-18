@@ -3,9 +3,11 @@
 //
 
 #include "ast/WhileStmNode.hpp"
+#include "ast/CondExpNode.hpp"
 #include <iostream>
 
-WhileStmNode::WhileStmNode(ExpNode *cond, StmSeq *body) : cond{cond}, body{body} {
+WhileStmNode::WhileStmNode(ExpNode *cond, StmSeq *body)
+    : cond{cond}, body{body}, measGuard{dynamic_cast<CondExpNode *>(cond) != nullptr} {
 }
 
 WhileStmNode::~WhileStmNode() {
@@ -18,6 +20,10 @@ ExpNode *WhileStmNode::getCond() const {
 
 StmSeq *WhileStmNode::getBody() const {
     return body;
+}
+
+bool WhileStmNode::hasMeasGuard() const {
+    return measGuard;
 }
 
 void WhileStmNode::dump(bool recursive) {

@@ -20,6 +20,8 @@ class UnitaryStmNode;
 // Each location is identified by its index in that vector; this index is the program counter in a search state.
 // Successors are indices into the same vector. There is one location per statement occurrence in program order.
 // If a statement node is shared across positions (see `StmNode::isShared()`), each position still gets its own location.
+// The statements of an atomic body have locations too, right after the ATOMIC one; the last of them continues at the
+// ATOMIC location, which marks the end of the body.
 class ControlFlowGraph {
 public:
     enum class Kind : std::uint8_t {
@@ -36,7 +38,7 @@ public:
     struct Location {
         Kind kind{Kind::HALT};
         // indices into locations. BRANCH uses next[measurement outcome], CBRANCH next[1] when its condition holds
-        // and next[0] otherwise, the others next[0]
+        // and next[0] otherwise, the others next[0] (for ATOMIC, the location after the whole block)
         int next[2]{0, 0};
         StmNode *stm{nullptr};                  // source statement (for printing); null for HALT
         UnitaryStmNode *gate{nullptr};          // UNITARY
@@ -44,7 +46,6 @@ public:
         MeasAssignStmNode *measAssign{nullptr}; // MEASURE
         MeasExpNode *meas{nullptr};             // BRANCH, for a conditional and a loop alike
         ExpNode *cond{nullptr};                 // CBRANCH: the classical condition, for a conditional and a loop alike
-        std::vector<StmNode *> body;            // ATOMIC: the gates and assignments of the body in order, without skips
     };
 
     void build(const StmSeq *seq);
