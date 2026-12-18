@@ -11,6 +11,7 @@
 #include "core/Token.hpp"
 #include "dd/SimulationBase.hpp"
 #include "core/SearchGraph.hpp"
+#include <random>
 
 class Interpreter {
 public:
@@ -43,6 +44,12 @@ public:
 
     void initRunner(std::vector<char *> *args);
 
+    // prepares a run of the program
+    void initializeRun(int progName);
+
+    // the next run seeds its generator again
+    void reseedRuns();
+
     void cleanSearch();
 
     void finalizeProg();
@@ -59,5 +66,9 @@ private:
     SearchGraph *graphSearch{nullptr};
     Runner *runner{nullptr};
     std::unordered_map<int, SyntaxProg *> savedProgs;
+
+    // draws the measurement outcomes of the run command, shared by all runs of the session
+    std::mt19937_64 runRng;
+    bool runRngSeeded{false};
 };
 #endif//INTERPRETER_HPP

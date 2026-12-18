@@ -1,0 +1,72 @@
+Show timing is off.
+Random seed is set to 7.
+==========================================
+prog TELEPORT
+==========================================
+run in TELEPORT .
+
+Final state (state 0)
+state 0, classical state: c = {1, 1}
+quantum state:
+011: (0.965,-0.247)
+111: (0.0864,0.0221)
+==========================================
+run in TELEPORT .
+
+Final state (state 0)
+state 0, classical state: c = {1, 0}
+quantum state:
+001: (0.965,-0.247)
+101: (0.0864,0.0221)
+==========================================
+run in TELEPORT .
+
+Final state (state 0)
+state 0, classical state: c = {0, 0}
+quantum state:
+000: (0.965,-0.247)
+100: (0.0864,0.0221)
+==========================================
+run in TELEPORT .
+
+Final state (state 0)
+state 0, classical state: c = {1, 1}
+quantum state:
+011: (0.965,-0.247)
+111: (0.0864,0.0221)
+[33mProbability of basis state |110> in state 0 is 0.992051[0m
+[33mAmplitude of basis state |111> in state 0 is (0.0863741,0.0221028)[0m
+[31mError: State ID is invalid[0m
+state 0, classical state: c = {1, 1}
+quantum state:
+011: (0.965,-0.247)
+111: (0.0864,0.0221)
+Random seed is set to 7.
+==========================================
+run in TELEPORT .
+
+Final state (state 0)
+state 0, classical state: c = {1, 1}
+quantum state:
+011: (0.965,-0.247)
+111: (0.0864,0.0221)
+Simulation backend is set to exact.
+==========================================
+run in TELEPORT .
+
+Final state (state 0)
+state 0, classical state: c = {1, 0}
+quantum state:
+001: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+101: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+==========================================
+run in TELEPORT .
+
+Final state (state 0)
+state 0, classical state: c = {0, 0}
+quantum state:
+000: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+100: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+[33mProbability of basis state |001> in state 0 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)[0m
+[33mAmplitude of basis state |001> in state 0 is (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (of unnormalized state; squared norm = (2 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1))[0m
+Bye.

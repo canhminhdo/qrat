@@ -224,3 +224,25 @@ TEST(ProgTest, classicalPcheckProg) {
     // a stub stands in for PRISM, so this checks the command, the state spaces and the saved models
     EXPECT_EQ(std::system("bash pcheckScript.sh classical/pcheck"), 0);
 }
+
+// run: one random execution of a program, whose final state is state 0
+
+TEST(ProgTest, runTeleportProg) {
+    EXPECT_EQ(std::system("bash testScript.sh run/teleport"), 0);
+}
+
+TEST(ProgTest, runRusProg) {
+    EXPECT_EQ(std::system("bash testScript.sh run/rus"), 0);
+}
+
+TEST(ProgTest, runFrequencyProg) {
+    EXPECT_EQ(std::system("bash testScript.sh run/frequency"), 0);
+}
+
+TEST(ProgTest, runAtomicProg) {
+    EXPECT_EQ(std::system("bash testScript.sh run/atomic"), 0);
+}
+
+TEST(ProgTest, runErrorsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh run/errors"), 0);
+}

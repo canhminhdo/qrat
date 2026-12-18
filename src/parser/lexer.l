@@ -93,6 +93,7 @@ TwoTargetOpWithTwoParam         XXminusYY|XXplusYY
 
 "search"    { return KW_SEARCH; }
 "psearch"   { return KW_PSEARCH; }
+"run"       { return KW_RUN; }
 "in"        { return KW_IN; }
 "with"      { return KW_WITH; }
 "such"      { return KW_SUCH; }

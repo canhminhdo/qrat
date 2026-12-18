@@ -25,6 +25,9 @@ namespace classical {
     // the classical state with the outcome (0 or 1) of the measurement stored in its target
     CState storeOutcome(MeasAssignStmNode *stm, CState c, int outcome, CStateTable &table);
 
+    // store the outcome of the measurement in its target within temporary values, without interning them
+    void storeOutcomeInPlace(MeasAssignStmNode *stm, std::vector<int> &values, int outcome);
+
     // whether the classical condition of the if or while statement holds
     bool holds(StmNode *stm, ExpNode *cond, const CState &c);
 }// namespace classical

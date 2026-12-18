@@ -16,8 +16,11 @@
 #include "model/RunnerFactory.hpp"
 #include "dd/SimulationFactory.hpp"
 #include "core/ClassicalError.hpp"
+#include "core/ProgramRun.hpp"
 #include <algorithm>
+#include <array>
 #include <exception>
+#include <random>
 
 void Interpreter::setCurrentProg(Token progName) {
     currentProg = new SyntaxProg(progName);
@@ -157,6 +160,33 @@ void Interpreter::initializePCheck(int progName, char *property, std::vector<cha
     }
     initGraphSearch(property, args, maxDepth);
     initRunner(args);
+}
+
+void Interpreter::initializeRun(int progName) {
+    assert(currentProg != nullptr && progName == currentProg->getName());
+    cleanSearch();
+    initDDSimulation();
+    if (ddSim == nullptr) {
+        return;
+    }
+    if (!runRngSeeded) {
+        if (Configuration::seedSet) {
+            runRng.seed(Configuration::seed);
+        } else {
+            // run the simulation without a seed
+            std::array<std::mt19937_64::result_type, std::mt19937_64::state_size> randomData{};
+            std::random_device rd;
+            std::generate(randomData.begin(), randomData.end(), [&rd]() { return rd(); });
+            std::seed_seq seeds(randomData.begin(), randomData.end());
+            runRng.seed(seeds);
+        }
+        runRngSeeded = true;
+    }
+    graphSearch = new ProgramRun(currentProg, ddSim, runRng);
+}
+
+void Interpreter::reseedRuns() {
+    runRngSeeded = false;
 }
 
 void Interpreter::initRunner(std::vector<char *> *args) {

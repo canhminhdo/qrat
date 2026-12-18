@@ -43,6 +43,9 @@ public:
 
     MeasureResult measureWithProb(MeasExpNode *expr, const QState &v) override;
 
+    // sets the root weight to one
+    QState dropGlobalFactor(const QState &v) const override;
+
     void printState(const QState &v) const override;
 
     std::string basisProb(const QState &v, const std::string &basis) const override;

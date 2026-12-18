@@ -153,6 +153,7 @@ extern std::vector<char *> pendingFiles;
 %token KW_EQUAL KW_NE KW_LE KW_GE
 /* for commands */
 %token KW_PCHECK
+%token KW_RUN
 %token <str> FORMULA_STR BASIS_STR
 %token KW_SEARCH KW_PSEARCH KW_IN KW_WITH KW_SUCH KW_THAT KW_BASIS KW_PROB KW_AMP KW_OF KW_STATE
 %token KW_ARROW_ONE KW_ARROW_STAR KW_ARROW_PLUS KW_ARROW_EXCLAMATION
@@ -910,6 +911,7 @@ command :   loadFile
         |   pcheck
         |   search
         |   psearch
+        |   run
         |   showPath
         |   showState
         |   showBasisProb
@@ -959,6 +961,8 @@ setRandomSeed   :   KW_SET KW_KET_RANDOM KW_SEED signedNumber expectedDot
                                 yyerror("The seed must be an integer");
                             } else {
                                 Configuration::seed = NUM_EXP_NODE($4)->getIntVal();
+                                Configuration::seedSet = true;
+                                interpreter.reseedRuns();
                                 std::cout << "Random seed is set to "<< Configuration::seed << "." << std::endl;
                             }
                             delete $4;
@@ -1031,6 +1035,18 @@ arguments   :   /* empty */
             ;
 
 argument    :   KW_ARGUMENT;
+
+/* run command: one random execution of a program, whose final state becomes state 0 */
+run :   KW_RUN KW_IN token expectedDot
+            {
+                if (!interpreter.existProg($3)) {
+                    yyerror(("Run of an undefined program: " + std::string($3.name())).c_str());
+                } else {
+                    interpreter.initializeRun($3.code());
+                    interpreter.execute();
+                }
+            }
+    ;
 
 /* psearch command */
 psearch :   KW_PSEARCH searchParams KW_IN

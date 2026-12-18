@@ -29,8 +29,10 @@ int main(int argc, char *argv[]) {
                 Configuration::outputBanner = false;
             else if (strcmp(arg, "-no-color") == 0)
                 Tty::setEscapeSequencesAllowed(false);
-            else if (const char *s = isFlag(arg, "-random-seed="))
+            else if (const char *s = isFlag(arg, "-random-seed=")) {
                 Configuration::seed = strtoul(s, nullptr, 0);
+                Configuration::seedSet = true;
+            }
             else if (const char *v = isFlag(arg, "-check-atomic-loop=")) {
                 if (strcmp(v, "true") == 0)
                     Configuration::checkAtomicLoops = true;

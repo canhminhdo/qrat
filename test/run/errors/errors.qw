@@ -1,0 +1,74 @@
+set show timing off .
+set random seed 2 .
+
+// a run of a program that is not defined
+run in NOPE .
+
+// An index out of range in a measurement assignment stops the run. The state before the failing step
+// (after H[q] and i := i + 1) is kept as state 0.
+prog ERR is
+var q : qubit;
+    c : bit[2];
+    i : int;
+init
+    i := 1;
+begin
+    H[q];
+    i := i + 1;
+    c[i] := M[q];
+end
+
+run in ERR .
+show state 0 .
+show state 1 .
+
+// A division by zero inside an atomic block: state 0 is the state before the whole block, so X[q]
+// and i := 1 are not in it.
+prog DIV is
+var q : qubit;
+    i, j : int;
+begin
+    H[q];
+    atomic {
+        X[q];
+        i := 1;
+        j := 1 / (i - 1);
+    };
+end
+
+run in DIV .
+show state 0 .
+
+// redefining the program drops the final state of its run
+prog DIV is
+var q : qubit;
+begin
+    skip;
+end
+
+show state 0 .
+run in DIV .
+show state 0 .
+
+// a gate the exact backend rejects: no run, and no state 0
+set backend dw .
+
+prog RXTEST is
+var q : qubit;
+begin
+    RX[q](0.5);
+end
+
+run in RXTEST .
+show state 0 .
+
+set backend mqt .
+
+run in RXTEST .
+show state 0 .
+
+// a malformed run, then one that works
+run RXTEST .
+run in RXTEST .
+
+quit .

@@ -1,0 +1,34 @@
+set show timing off .
+set random seed 3 .
+
+// A classical loop and a conditional inside an atomic block run in one step: s sums 0..4, and X[q]
+// is applied five times when the measured b is 1, so q ends in |0> after either outcome.
+prog ATOM is
+var q : qubit;
+    i, s : int;
+    b : bit;
+begin
+    H[q];
+    b := M[q];
+    atomic {
+        while i < 5 do
+            s := s + i;
+            if b = 1 then X[q]; else skip; fi;
+            i := i + 1;
+        od;
+    };
+end
+
+run in ATOM .
+show state 0 .
+run in ATOM .
+show state 0 .
+
+set backend dw .
+
+run in ATOM .
+show state 0 .
+run in ATOM .
+show state 0 .
+
+quit .

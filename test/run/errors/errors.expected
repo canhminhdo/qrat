@@ -1,0 +1,52 @@
+Show timing is off.
+Random seed is set to 2.
+[31mError: Run of an undefined program: NOPE at line 5[0m
+==========================================
+prog ERR
+==========================================
+run in ERR .
+[31mError: Index 2 is out of range for c (size 2) at state 0: c[i] := M[q];[0m
+state 0, classical state: c = {0, 0}, i = 2
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+[31mError: State ID is invalid[0m
+==========================================
+prog DIV
+==========================================
+run in DIV .
+[31mError: Division by zero at state 0: j := 1 / (i - 1);[0m
+state 0, classical state: i = 0, j = 0
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+==========================================
+prog DIV
+[32mAdvisory: [0mredefining program [35mDIV[0m.
+[31mWarning: [0mno state graph.
+==========================================
+run in DIV .
+
+Final state (state 0)
+state 0, quantum state:
+0: (1,0)
+Simulation backend is set to exact.
+==========================================
+prog RXTEST
+[31mError: gate 'rx' is not supported by the exact backend (Clifford+T only: i, x, y, z, h, s, sdg, t, tdg, v, vdg, sx, sxdg, swap, iswap, iswapdg, dcx, and their controlled variants). Switch back with 'set backend mqt .'[0m
+[31mError: no simulation available[0m
+[31mWarning: [0mno state graph.
+Simulation backend is set to mqt.
+==========================================
+run in RXTEST .
+
+Final state (state 0)
+state 0, quantum state:
+0: (0.969,0)
+1: (0,-0.247)
+[31mError: syntax error, unexpected IDENTIFIER, expecting KW_IN at line 71[0m
+==========================================
+run in RXTEST .
+
+Final state (state 0)
+Bye.

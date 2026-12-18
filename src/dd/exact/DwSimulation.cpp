@@ -175,6 +175,14 @@ SimulationBase::MeasureResult DwSimulation::measureWithProb(MeasExpNode *expr, c
             QState{r1.state}, Prob{r1.probability * invNorm}};
 }
 
+QState DwSimulation::dropGlobalFactor(const QState &v) const {
+    const auto &e = v.exact();
+    if (e.p == nullptr) {
+        return v;
+    }
+    return QState{dd::exact::DwVEdge{e.p, dd::exact::Dw::one()}};
+}
+
 void DwSimulation::ensureProjector(PropExpNode *propNode) {
     if (projectorMap.find(propNode) == projectorMap.end()) {
         auto projector = buildProjector(propNode);

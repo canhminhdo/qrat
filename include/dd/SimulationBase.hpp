@@ -51,6 +51,10 @@ public:
 
     [[nodiscard]] virtual MeasureResult measureWithProb(MeasExpNode *expr, const QState &v) = 0;
 
+    [[nodiscard]] virtual QState dropGlobalFactor(const QState &v) const {
+        return v;
+    }
+
     // Compile a property formula into its projector.
     void initProperty(ExpNode *expNode);
 

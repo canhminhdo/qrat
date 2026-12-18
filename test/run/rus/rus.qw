@@ -1,0 +1,38 @@
+set show timing off .
+set random seed 1 .
+
+// Repeat-until-success with no retry limit: H[a] and measure until the outcome is 1, counting the
+// retries in i. Every run ends with a in |1> (probability 1), after a number of retries that differs
+// between runs. Under dw the final state has dropped its global factor.
+prog RUS is
+var a : qubit;
+    i : int;
+    b : bit;
+begin
+    H[a];
+    b := M[a];
+    while b = 0 do
+        i := i + 1;
+        H[a];
+        b := M[a];
+    od;
+end
+
+run in RUS .
+show state 0 .
+show prob of basis '1' in state 0 .
+run in RUS .
+show state 0 .
+run in RUS .
+show state 0 .
+
+set backend dw .
+
+run in RUS .
+show state 0 .
+show prob of basis '1' in state 0 .
+show amp of basis '1' in state 0 .
+run in RUS .
+show state 0 .
+
+quit .

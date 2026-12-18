@@ -160,6 +160,15 @@ CState classical::storeOutcome(MeasAssignStmNode *stm, CState c, int outcome, CS
     }
 }
 
+void classical::storeOutcomeInPlace(MeasAssignStmNode *stm, std::vector<int> &values, int outcome) {
+    try {
+        values[slotOf(stm->getTarget(), CState(&values))] = outcome;
+    } catch (ClassicalError &e) {
+        e.setStm(stm);
+        throw;
+    }
+}
+
 bool classical::holds(StmNode *stm, ExpNode *cond, const CState &c) {
     try {
         return eval(cond, c) != 0;

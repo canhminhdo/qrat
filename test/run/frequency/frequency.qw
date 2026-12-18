@@ -1,0 +1,35 @@
+set show timing off .
+set random seed 1 .
+
+// One run of 10000 rounds: prepare H T H|0>, measure it into b, count the ones in k, and reset the
+// qubit. Outcome 1 has probability (1 - cos(pi/4))/2 = 0.1464..., so k should be near 1464 (standard
+// deviation 35). The run keeps no states along the way, and under dw the state drops its global factor
+// after each measurement, so the exact numbers do not grow with the rounds. With the same seed both
+// backends draw the same outcomes, since their probabilities agree to far more digits than a draw
+// can tell apart.
+prog FREQ is
+var q : qubit;
+    n, k : int;
+    b : bit;
+begin
+    while n < 10000 do
+        H[q];
+        T[q];
+        H[q];
+        b := M[q];
+        k := k + b;
+        if b = 1 then X[q]; else skip; fi;
+        n := n + 1;
+    od;
+end
+
+run in FREQ .
+show state 0 .
+
+set backend dw .
+set random seed 1 .
+
+run in FREQ .
+show state 0 .
+
+quit .

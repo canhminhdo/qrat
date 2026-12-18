@@ -1,0 +1,21 @@
+Show timing is off.
+Random seed is set to 1.
+==========================================
+prog FREQ
+==========================================
+run in FREQ .
+
+Final state (state 0)
+state 0, classical state: n = 10000, k = 1482, b = 0
+quantum state:
+0: (-1,0)
+Simulation backend is set to exact.
+Random seed is set to 1.
+==========================================
+run in FREQ .
+
+Final state (state 0)
+state 0, classical state: n = 10000, k = 1482, b = 0
+quantum state:
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+Bye.

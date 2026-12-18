@@ -38,7 +38,7 @@ ctest --test-dir build -R teleportProg # run a single test by name
 ctest --test-dir build --output-on-failure
 ```
 
-Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four groups:
+Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five groups:
 
 - `test/<name>/` — programs run under the default (`mqt`) backend (`teleport`, `loop`, `rus`, `grover`).
 - `test/exact/<name>/` — the exact backend, selected by `set backend dw .` in the `.qw` script. `teleport`,
@@ -87,6 +87,9 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in four g
   runtime errors of a condition, and both kinds of guard in one program whose paths merge), `grouping` (`a/b`
   after `*`, `/`, `%`, and the parentheses printed around `not`) and `pcheck` (run by `test/pcheckScript.sh`
   with a stub for PRISM: the saved models, `pcheck [, d]` and its errors).
+- `test/run/<name>/` — the `run` command, under both backends with a fixed seed: `teleport` (bits differ between
+  runs, q2 always holds q0's initial state, reseeding repeats a run), `rus`, `frequency` (10000 measured rounds in
+  one run, count near the expected 1464), `atomic` and `errors` (state 0 after a runtime error, no run under `dw`).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -228,6 +231,10 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    init values. A program without classical variables has one empty store, so its states are unchanged.
    `show path`/`show state` and search solutions print a `classical state: b = 1, c = {0, 1, 0}` line before
    the quantum state, only when the program declares classical variables (`SearchGraph::printClassicalState`).
+   - `ProgramRun` (`run` command, `include/core/ProgramRun.hpp`) — a third `SearchGraph` subclass for simulation,
+     not verification: it runs the program once with its own step loop, follows one drawn outcome per
+     measurement, keeps nothing along the way and stores only the final state, as state 0, for the `show`
+     commands.
 7. **Model export & checking** (`src/model/`, `include/model/`) — `DTMC` serializes a `StateSpaceGraph` into a PRISM
    `.pm` model file with labeled properties; `Runner` is the abstract interface for invoking an external model
    checker binary as a subprocess and parsing its result, implemented by `PrismRunner` and `StormRunner`;
@@ -363,7 +370,8 @@ with <arrow> such that <property> .` and `psearch ...` (qualitative vs. probabil
 one of `=>1 =>* =>+ =>!`, see `Search::Type`), `pcheck [, depth] in <Prog> with "<formula>" <args> .` (export to
 PRISM/Storm), `show path/state <id> .`, `show prob|amp of basis '<bits>' in state <id> .` (`<bits>` lists the qubits in declaration
 order — first character = first declared qubit — in both backends; the `quantum state:` listing prints its
-labels the other way round, last declared qubit first), `set show timing on|off
+labels the other way round, last declared qubit first), `run in <Prog> .` (one random execution; prints
+only `Final state (state 0)`, which the `show` commands then query), `set show timing on|off
 .`, `set random seed <n> .`, `set backend mqt|dw .` (selects the simulation backend for subsequent
 commands; `backend` is a reserved keyword), `set loop check on|off .` (reports loops in `atomic` that never end;
 `loop` and `check` are reserved; the command-line flag `-check-atomic-loop=true|false` sets the same value before

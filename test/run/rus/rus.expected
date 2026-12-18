@@ -1,0 +1,44 @@
+Show timing is off.
+Random seed is set to 1.
+==========================================
+prog RUS
+==========================================
+run in RUS .
+
+Final state (state 0)
+state 0, classical state: i = 5, b = 1
+quantum state:
+1: (1,0)
+[33mProbability of basis state |1> in state 0 is 1[0m
+==========================================
+run in RUS .
+
+Final state (state 0)
+state 0, classical state: i = 2, b = 1
+quantum state:
+1: (1,0)
+==========================================
+run in RUS .
+
+Final state (state 0)
+state 0, classical state: i = 0, b = 1
+quantum state:
+1: (1,0)
+Simulation backend is set to exact.
+==========================================
+run in RUS .
+
+Final state (state 0)
+state 0, classical state: i = 1, b = 1
+quantum state:
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+[33mProbability of basis state |1> in state 0 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)[0m
+[33mAmplitude of basis state |1> in state 0 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (of unnormalized state; squared norm = (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1))[0m
+==========================================
+run in RUS .
+
+Final state (state 0)
+state 0, classical state: i = 0, b = 1
+quantum state:
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+Bye.

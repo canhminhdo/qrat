@@ -14,6 +14,7 @@ struct Configuration {
     // configuration options for the simulation scheme
     inline static double fidelityThreshold = 1e-8;
     inline static std::size_t seed = 0U;
+    inline static bool seedSet = false;
     inline static bool outputBanner = true;
     inline static SystemMode systemMode = INTERACTIVE_MODE;
     inline static bool showTiming = true;

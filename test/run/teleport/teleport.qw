@@ -1,0 +1,62 @@
+set show timing off .
+set random seed 7 .
+
+// The run command on teleportation with both outcomes stored in bits (test/classical/teleport-bits).
+// Each run follows one pair of outcomes, drawn with their probabilities, and prints only the name of
+// its final state, state 0; show state 0 then shows the bits of that run. Whatever the bits, q2 ends
+// in the random initial state of q0 (the state that search finds for P(q2, init[q0]) with this seed).
+// Consecutive runs share one generator, so their bits differ; setting the seed again repeats them.
+// Under dw the state drops its global factor after each measurement, so q2 shows the same state up to
+// a scalar.
+prog TELEPORT is
+var q0, q1, q2 : qubit;
+    c : bit[2];
+init
+    q0 := random;
+    q1 := |0>;
+    q2 := |0>;
+begin
+    atomic {
+        H[q1];
+        CX[q1, q2];
+        CX[q0, q1];
+        H[q0];
+    };
+    c[1] := M[q1];
+    c[0] := M[q0];
+    if c[1] = 1 then X[q2]; else skip; fi;
+    if c[0] then Z[q2]; else skip; fi;
+end
+
+run in TELEPORT .
+show state 0 .
+run in TELEPORT .
+show state 0 .
+run in TELEPORT .
+show state 0 .
+run in TELEPORT .
+show state 0 .
+
+// basis strings list q0 q1 q2: here c = {1, 1}
+show prob of basis '110' in state 0 .
+show amp of basis '111' in state 0 .
+
+// a run keeps only state 0, and no path
+show state 1 .
+show path 0 .
+
+// the same seed repeats the first run
+set random seed 7 .
+run in TELEPORT .
+show state 0 .
+
+set backend dw .
+
+run in TELEPORT .
+show state 0 .
+run in TELEPORT .
+show state 0 .
+show prob of basis '001' in state 0 .
+show amp of basis '001' in state 0 .
+
+quit .

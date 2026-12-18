@@ -59,6 +59,7 @@ add_library(
     ../core/SearchGraph.cpp
     ../core/StateSpaceGraph.cpp
     ../core/StateTransitionGraph.cpp
+    ../core/ProgramRun.cpp
     ../ast/PropExpNode.cpp
     ../ast/InitExpNode.cpp
     ../ast/BoolExpNode.cpp
