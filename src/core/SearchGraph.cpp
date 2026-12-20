@@ -4,53 +4,14 @@
 
 #include "core/SearchGraph.hpp"
 #include "ast/AssignStmNode.hpp"
-#include "ast/WhileStmNode.hpp"
 #include "core/ClassicalError.hpp"
 #include "core/ClassicalEval.hpp"
+#include "core/EndlessLoopCheck.hpp"
 #include "core/global.hpp"
 #include "utility/Tty.hpp"
-#include <Configuration.hpp>
 #include <algorithm>
-#include <climits>
-#include <cstdint>
 #include <iomanip>
 #include <stdexcept>
-
-namespace {
-    // Brent's cycle detection on the visits to loop heads inside one atomic step.
-    class EndlessLoopCheck {
-    public:
-        // Records a visit to the loop head at location `head`.
-        int visit(int head, const std::vector<int> &values) {
-            minHead = std::min(minHead, head);
-            if (head == savedHead && values == savedValues) {
-                // the visits since the saved one form one cycle
-                return minHead;
-            }
-            if (++count == power) {
-                savedHead = head;
-                savedValues = values;
-                minHead = head;
-                power *= 2;
-                count = 0;
-            }
-            return -1;
-        }
-
-    private:
-        int savedHead{-1};
-        std::vector<int> savedValues;
-        int minHead{INT_MAX};
-        std::uint64_t power{1};
-        std::uint64_t count{0};
-    };
-
-    ClassicalError endlessLoop(StmNode *loop) {
-        ClassicalError error("Endless loop (it repeats a classical state)");
-        error.setStm(loop);
-        return error;
-    }
-}// namespace
 
 SearchGraph::~SearchGraph() {
     for (auto state: seenStates) {
@@ -204,11 +165,7 @@ void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *cu
                 pc = inner.next[0];
                 break;
             case ControlFlowGraph::Kind::CBRANCH:
-                if (Configuration::checkAtomicLoops && dynamic_cast<WhileStmNode *>(inner.stm) != nullptr) {
-                    if (const int head = loopCheck.visit(pc, values); head >= 0) {
-                        throw endlessLoop(cfg.at(head).stm);
-                    }
-                }
+                loopCheck.visit(cfg, pc, values);
                 pc = inner.next[classical::holds(inner.stm, inner.cond, CState(&values)) ? 1 : 0];
                 break;
             default:

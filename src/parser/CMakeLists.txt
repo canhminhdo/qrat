@@ -32,6 +32,7 @@ add_library(
     ../core/CStateTable.cpp
     ../core/ClassicalError.cpp
     ../core/ClassicalEval.cpp
+    ../core/EndlessLoopCheck.cpp
     ../core/global.cpp
     ../core/SymbolTable.cpp
     ../core/VarSymbol.cpp

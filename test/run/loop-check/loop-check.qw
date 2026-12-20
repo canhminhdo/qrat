@@ -1,0 +1,56 @@
+set show timing off .
+set random seed 1 .
+
+// run applies the check for loops in atomic blocks that never end, as search does. With set loop
+// check on, a run that reaches such a loop stops with the error, and state 0 is the state before the
+// block, as after any runtime error (see run/errors). SPIN repeats at once, after H[q]. In INNER the
+// outer loop would end, but its inner loop never does, and the error names the inner one. Without the
+// check, both would run forever.
+prog SPIN is
+var q : qubit;
+    i : int;
+begin
+    H[q];
+    atomic { while 1 do i := 0; od; };
+end
+
+prog INNER is
+var q : qubit;
+    i, j : int;
+begin
+    H[q];
+    atomic { while i < 3 do j := 0; while j < 2 do X[q]; od; i := i + 1; od; };
+end
+
+// The two loops of TWO end: i = 4 and q = |1>, with the check on and with it off.
+prog TWO is
+var q : qubit;
+    i : int;
+begin
+    X[q];
+    atomic {
+        while i < 2 do i := i + 1; od;
+        while i < 4 do i := i + 1; od;
+    };
+end
+
+set loop check on .
+run in SPIN .
+show state 0 .
+run in INNER .
+show state 0 .
+run in TWO .
+show state 0 .
+
+set backend dw .
+
+run in SPIN .
+show state 0 .
+
+set backend mqt .
+set loop check off .
+
+run in TWO .
+show state 0 .
+
+quit .

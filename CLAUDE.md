@@ -97,7 +97,9 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five g
   with a stub for PRISM: the saved models, `pcheck [, d]` and its errors).
 - `test/run/<name>/` — the `run` command, under both backends with a fixed seed: `teleport` (bits differ between
   runs, q2 always holds q0's initial state, reseeding repeats a run), `rus`, `frequency` (10000 measured rounds in
-  one run, count near the expected 1464), `atomic` and `errors` (state 0 after a runtime error, no run under `dw`).
+  one run, count near the expected 1464), `atomic`, `errors` (state 0 after a runtime error, no run under `dw`) and
+  `loop-check` (a loop in `atomic` that never ends stops the run after `set loop check on .`, reported at state 0
+  with the right loop under both backends; loops that end give the same final state with the check on and off).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -232,7 +234,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    quantum state, so it measures nothing; `atomic` passes the classical state through its body, and reports a loop
    head reached twice with the same classical values as an endless loop (Brent's cycle check; there only the
    classical values decide the path) when `Configuration::checkAtomicLoops` is on (`set loop check on|off .`, off
-   by default, when such a loop runs forever). A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
+   by default, when such a loop runs forever; `EndlessLoopCheck` in `include/core/EndlessLoopCheck.hpp`, one object
+   per atomic step, shared with `run`). A state is final when its `pc` is the graph's `halt()` (`SearchGraph::isFinalState`).
    A search state is `State { pc, classical, current }`, in the order `(pc, CState, QState)` everywhere
    (members, constructor, hashing, printing). The classical state holds every classical (`bit`/`int`) variable
    as one `int` slot per scalar and per array element (arrays in consecutive slots, bits hold 0/1; the slot
@@ -247,7 +250,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    - `ProgramRun` (`run` command, `include/core/ProgramRun.hpp`) — a third `SearchGraph` subclass for simulation,
      not verification: it runs the program once with its own step loop, follows one drawn outcome per
      measurement, keeps nothing along the way and stores only the final state, as state 0, for the `show`
-     commands.
+     commands. An `atomic` body runs under the same endless-loop check as in the search; like any runtime error,
+     it stops the run and keeps the state before the failing step as state 0.
 7. **Model export & checking** (`src/model/`, `include/model/`) — `DTMC` serializes a `StateSpaceGraph` into a PRISM
    `.pm` model file with labeled properties; `Runner` is the abstract interface for invoking an external model
    checker binary as a subprocess and parsing its result, implemented by `PrismRunner` and `StormRunner`;

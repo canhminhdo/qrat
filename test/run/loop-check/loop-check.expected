@@ -1,0 +1,48 @@
+Show timing is off.
+Random seed is set to 1.
+==========================================
+prog SPIN
+==========================================
+prog INNER
+==========================================
+prog TWO
+Loop check is on.
+==========================================
+run in SPIN .
+[31mError: Endless loop (it repeats a classical state) at state 0: while 1 do i := 0; od;[0m
+state 0, classical state: i = 0
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+==========================================
+run in INNER .
+[31mError: Endless loop (it repeats a classical state) at state 0: while j < 2 do q = X[q]; od;[0m
+state 0, classical state: i = 0, j = 0
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+==========================================
+run in TWO .
+
+Final state (state 0)
+state 0, classical state: i = 4
+quantum state:
+1: (1,0)
+Simulation backend is set to exact.
+==========================================
+run in SPIN .
+[31mError: Endless loop (it repeats a classical state) at state 0: while 1 do i := 0; od;[0m
+state 0, classical state: i = 0
+quantum state:
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+Simulation backend is set to mqt.
+Loop check is off.
+==========================================
+run in TWO .
+
+Final state (state 0)
+state 0, classical state: i = 4
+quantum state:
+1: (1,0)
+Bye.

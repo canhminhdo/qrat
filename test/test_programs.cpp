@@ -258,3 +258,8 @@ TEST(ProgTest, runAtomicProg) {
 TEST(ProgTest, runErrorsProg) {
     EXPECT_EQ(std::system("bash testScript.sh run/errors"), 0);
 }
+
+TEST(ProgTest, runLoopCheckProg) {
+    // a loop in an atomic block that never ends stops the run with an error once the loop check is on
+    EXPECT_EQ(std::system("bash testScript.sh run/loop-check"), 0);
+}

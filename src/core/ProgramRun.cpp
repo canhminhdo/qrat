@@ -6,6 +6,7 @@
 #include "Configuration.hpp"
 #include "core/ClassicalError.hpp"
 #include "core/ClassicalEval.hpp"
+#include "core/EndlessLoopCheck.hpp"
 #include "core/Token.hpp"
 #include "utility/Tty.hpp"
 #include <algorithm>
@@ -87,6 +88,7 @@ int ProgramRun::stepAtomic(int pc, std::vector<int> &values, QState &v) {
     auto bodyValues = values;
     QState w = v;
     ddSim->incRef(w);
+    EndlessLoopCheck loopCheck;
     try {
         for (int inner = pc + 1; inner != pc;) {
             const auto &loc = cfg.at(inner);
@@ -103,6 +105,7 @@ int ProgramRun::stepAtomic(int pc, std::vector<int> &values, QState &v) {
                     inner = loc.next[0];
                     break;
                 case ControlFlowGraph::Kind::CBRANCH:
+                    loopCheck.visit(cfg, inner, bodyValues);
                     inner = loc.next[classical::holds(loc.stm, loc.cond, CState(&bodyValues)) ? 1 : 0];
                     break;
                 default:
