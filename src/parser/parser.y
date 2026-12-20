@@ -26,6 +26,8 @@
 #include "ast/CVarExpNode.hpp"
 #include "ast/MeasAssignStmNode.hpp"
 #include "ast/SkipStmNode.hpp"
+#include "ast/BreakStmNode.hpp"
+#include "ast/ContinueStmNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
 #include "ast/MeasExpNode.hpp"
 #include "ast/CondExpNode.hpp"
@@ -74,6 +76,16 @@ static VarSymbol *checkCVar(const Token &token);
 
 // the numerator and denominator of a rational literal a/b in a classical expression, or null after reporting an error
 static std::pair<ExpNode *, ExpNode *> *makeRatio(const char *text);
+
+// how many loops were already open when the innermost atomic block began
+static int loopDepth = 0;
+static int atomicLoopBase = 0;
+
+// reports a break or continue outside a loop, or one that leaves its atomic block for a loop outside it
+static bool checkLoopJump(const char *keyword);
+
+// the keyword of a break or continue statement, or null for any other statement
+static const char *loopJumpName(StmNode *stm);
 
 // deletes the numbers of a brace list of initial values together with the list
 struct InitNumberListDeleter {
@@ -138,6 +150,7 @@ extern std::vector<char *> pendingFiles;
 %token KW_SKIP
 %token KW_IF KW_THEN KW_ELSE KW_FI
 %token KW_WHILE KW_DO KW_OD
+%token KW_BREAK KW_CONTINUE
 %token KW_ASSIGN
 %token KW_KET_ZERO KW_KET_ONE KW_KET_RANDOM KW_KET_PLUS KW_KET_MINUS KW_KET_PHI_PLUS KW_KET_PHI_MINUS KW_KET_PSI_PLUS KW_KET_PSI_MINUS
 %token INTEGER RATIONAL REAL
@@ -177,7 +190,7 @@ extern std::vector<char *> pendingFiles;
 %nterm <expr> number basis bellState measure condExp property basisProp initValue signedNumber
 %nterm <expr> ketExp signedKetTerm ketTerm ketAtom scalar scalarFactor
 %nterm <exprList> ketList initNumberList
-%nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm assignStm
+%nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm assignStm breakStm continueStm
 %nterm <expr> cVar cexp cOr cAnd cNot cRel cSum cProd cUnary cPrimary
 %nterm <ratio> ratUnary
 %nterm <stmSeq> stmList
@@ -220,6 +233,8 @@ prog    :   KW_PROG
                 {
                     interpreter.setCurrentProg($2);
                     currentSyntaxProg = interpreter.getCurrentProg();
+                    loopDepth = 0;
+                    atomicLoopBase = 0;
                 }
             KW_IS startDecl startConst startWhere startInit startProp begin KW_END
                 {
@@ -575,6 +590,14 @@ stmList :   stm
                 }
         |   stmList stm
                 {
+                    if (const char *name = loopJumpName($1->getStms().back()); name != nullptr) {
+                        yyerror(("The statement after " + std::string(name) + " is never executed").c_str());
+                        if (!$2->isShared()) {
+                            delete $2;
+                        }
+                        delete $1;
+                        YYERROR;
+                    }
                     $1->addStm($2);
                     $$ = $1;
                 }
@@ -584,13 +607,22 @@ stm :   skipStm
     |   assignStm
     |   condStm
     |   loopStm
+    |   breakStm
+    |   continueStm
     |   atomicStm
     ;
 
 /* atomic statement */
-atomicStm   :   KW_ATOMIC '{' stmList  '}' expectedSemi
+atomicStm   :   KW_ATOMIC '{'
+                    {
+                        // a break or continue in the block can only reach the loops opened inside it
+                        $<codeNr>$ = atomicLoopBase;
+                        atomicLoopBase = loopDepth;
+                    }
+                stmList  '}' expectedSemi
                 {
-                    $$ = new AtomicStmNode($3);
+                    atomicLoopBase = $<codeNr>3;
+                    $$ = new AtomicStmNode($4);
                     if (!ATOMIC_STM_NODE($$)->isValid()) {
                         yyerror("Invalid atomic statement since it contains a measurement or an atomic statement");
                         delete $$;
@@ -877,11 +909,33 @@ condStm :   KW_IF condExp KW_THEN stmList KW_ELSE stmList KW_FI expectedSemi
                 }
         ;
 /* loop statement */
-loopStm :   KW_WHILE condExp KW_DO stmList KW_OD expectedSemi
+loopStm :   KW_WHILE condExp KW_DO
                 {
-                    $$ = new WhileStmNode($2, $4);
+                    ++loopDepth;
+                }
+            stmList KW_OD expectedSemi
+                {
+                    --loopDepth;
+                    $$ = new WhileStmNode($2, $5);
                 }
         ;
+/* break and continue statements */
+breakStm    :   KW_BREAK expectedSemi
+                {
+                    if (!checkLoopJump("break")) {
+                        YYERROR;
+                    }
+                    $$ = currentSyntaxProg->makeNode(new BreakStmNode());
+                }
+            ;
+continueStm :   KW_CONTINUE expectedSemi
+                {
+                    if (!checkLoopJump("continue")) {
+                        YYERROR;
+                    }
+                    $$ = currentSyntaxProg->makeNode(new ContinueStmNode());
+                }
+            ;
 
 /* measurement */
 measure :   KW_MEASURE '[' varName ']'
@@ -1470,6 +1524,30 @@ void yyerror(const char *s)
     } else {
         std::cout << Tty(Tty::RED) << "Error: " << s << Tty(Tty::RESET) << std::endl;
     }
+}
+
+static bool checkLoopJump(const char *keyword)
+{
+    if (loopDepth == 0) {
+        yyerror((std::string(keyword) + " is not inside a loop").c_str());
+        return false;
+    }
+    if (loopDepth == atomicLoopBase) {
+        yyerror((std::string(keyword) + " would leave its atomic block").c_str());
+        return false;
+    }
+    return true;
+}
+
+static const char *loopJumpName(StmNode *stm)
+{
+    if (auto *breakStm = dynamic_cast<BreakStmNode *>(stm); breakStm != nullptr) {
+        return breakStm->getName();
+    }
+    if (auto *continueStm = dynamic_cast<ContinueStmNode *>(stm); continueStm != nullptr) {
+        return continueStm->getName();
+    }
+    return nullptr;
 }
 
 static bool checkQVar(const Token &token)

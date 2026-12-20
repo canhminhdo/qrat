@@ -1,0 +1,270 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog RusBreak
+==========================================
+prog ContM
+==========================================
+prog Inner
+==========================================
+prog AtomicLoop
+==========================================
+prog Spin
+==========================================
+search in RusBreak with =>! such that true .
+
+Solution 1 (state 7)
+states: 8
+classical state: i = 1
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 13)
+states: 14
+classical state: i = 2
+quantum state: 
+0: (1,0)
+
+Solution 3 (state 18)
+states: 19
+classical state: i = 3
+quantum state: 
+1: (1,0)
+
+Solution 4 (state 19)
+states: 20
+classical state: i = 3
+quantum state: 
+0: (-1,0)
+
+No more solutions.
+states: 20
+state 0, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ while i < 3 do i := i + 1;q = H[q];if M[q] = 0 then break; fi; od; ]===>
+state 1, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ i := i + 1; ]===>
+state 2, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ q = H[q]; ]===>
+state 3, classical state: i = 1
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ if M[q] = 0 then break; fi; ]===>
+(with measurement result: 0)
+state 5, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ break; ]===>
+state 7, classical state: i = 1
+quantum state:
+0: (1,0)
+==========================================
+psearch in RusBreak with =>! such that P(q, |0>) .
+
+Result: 0.875
+
+states: 20
+==========================================
+search in ContM with =>! such that true .
+
+Solution 1 (state 14)
+states: 15
+classical state: i = 3
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 15
+state 0, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ q = X[q]; ]===>
+state 1, classical state: i = 0
+quantum state:
+1: (1,0)
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+(with measurement result: 1)
+state 2, classical state: i = 0
+quantum state:
+1: (1,0)
+===[ i := i + 1; ]===>
+state 3, classical state: i = 1
+quantum state:
+1: (1,0)
+===[ if i < 3 then continue; fi; ]===>
+state 4, classical state: i = 1
+quantum state:
+1: (1,0)
+===[ continue; ]===>
+state 5, classical state: i = 1
+quantum state:
+1: (1,0)
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+(with measurement result: 1)
+state 6, classical state: i = 1
+quantum state:
+1: (1,0)
+===[ i := i + 1; ]===>
+state 7, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ if i < 3 then continue; fi; ]===>
+state 8, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ continue; ]===>
+state 9, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+(with measurement result: 1)
+state 10, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ i := i + 1; ]===>
+state 11, classical state: i = 3
+quantum state:
+1: (1,0)
+===[ if i < 3 then continue; fi; ]===>
+state 12, classical state: i = 3
+quantum state:
+1: (1,0)
+===[ q = X[q]; ]===>
+state 13, classical state: i = 3
+quantum state:
+0: (1,0)
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+(with measurement result: 0)
+state 14, classical state: i = 3
+quantum state:
+0: (1,0)
+==========================================
+search in Inner with =>! such that true .
+
+Solution 1 (state 33)
+states: 34
+classical state: i = 2, j = 3, n = 6
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 34
+==========================================
+search in AtomicLoop with =>! such that true .
+
+Solution 1 (state 4)
+states: 5
+classical state: i = 4, n = 2
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 5
+state 0, classical state: i = 0, n = 0
+quantum state:
+0: (1,0)
+===[ atomic  { while 1 do i := i + 1;if i = 2 then continue; fi;if i = 4 then break; fi;q = X[q];n := n + 1; od; }  ]===>
+state 1, classical state: i = 4, n = 2
+quantum state:
+0: (1,0)
+===[ while 1 do atomic  { q = H[q]; } break; od; ]===>
+state 2, classical state: i = 4, n = 2
+quantum state:
+0: (1,0)
+===[ atomic  { q = H[q]; }  ]===>
+state 3, classical state: i = 4, n = 2
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ break; ]===>
+state 4, classical state: i = 4, n = 2
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+Loop check is on.
+==========================================
+search in Spin with =>! such that true .
+[31mError: Endless loop (it repeats a classical state) at state 0: while 1 do continue; od;[0m
+Loop check is off.
+==========================================
+run in ContM .
+
+Final state (state 0)
+state 0, classical state: i = 3
+quantum state:
+0: (1,0)
+==========================================
+run in AtomicLoop .
+
+Final state (state 0)
+state 0, classical state: i = 4, n = 2
+quantum state:
+0: (0.707,0)
+1: (0.707,0)
+Simulation backend is set to exact.
+==========================================
+search in RusBreak with =>! such that true .
+
+Solution 1 (state 7)
+states: 8
+classical state: i = 1
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 13)
+states: 14
+classical state: i = 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 3 (state 18)
+states: 19
+classical state: i = 3
+quantum state: 
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+
+Solution 4 (state 19)
+states: 20
+classical state: i = 3
+quantum state: 
+0: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+
+No more solutions.
+states: 20
+==========================================
+psearch in RusBreak with =>! such that P(q, |0>) .
+
+Result: (7 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^6 * 1) (approx. 0.875)
+
+states: 20
+==========================================
+search in ContM with =>! such that true .
+
+Solution 1 (state 14)
+states: 15
+classical state: i = 3
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 15
+==========================================
+search in AtomicLoop with =>! such that true .
+
+Solution 1 (state 4)
+states: 5
+classical state: i = 4, n = 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 5
+Bye.

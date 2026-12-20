@@ -1,0 +1,25 @@
+set show timing off .
+set random seed 0 .
+
+// Parse errors of break; and continue;, and of if ... then ... fi. Both must be inside a while loop,
+// and inside an atomic block inside a loop of that block, since the block runs as one step. A
+// statement right after break; or continue; in the same list never runs, so it is an error too. Each
+// error drops its program. DEAD fails inside a loop body and TOP2 follows it, so a loop count left
+// over from DEAD would accept TOP2's break; OK follows ATOMB, which fails inside an atomic block in a
+// loop, and must still accept its break. An if needs at least one statement after then, and break is
+// a keyword. OK reaches one final state, i = 2.
+prog TOP is var q : qubit; begin break; end
+prog CONT is var q : qubit; b : bit; begin if b then continue; fi; end
+prog ATOMTOP is var q : qubit; begin atomic { break; }; end
+prog ATOMB is var q : qubit; i : int; begin while i < 2 do atomic { i := i + 1; break; }; od; end
+prog OK is var q : qubit; i : int; begin while i < 2 do i := i + 1; if i = 2 then break; fi; od; end
+prog ATOMC is var q : qubit; i : int; begin while i < 2 do i := i + 1; atomic { if i = 1 then continue; fi; }; od; end
+prog DEAD is var q : qubit; i : int; begin while i < 2 do i := i + 1; break; H[q]; od; end
+prog TOP2 is var q : qubit; begin break; end
+prog DEADC is var q : qubit; i : int; begin while i < 2 do i := i + 1; continue; skip; od; end
+prog EMPTY is var q : qubit; begin if M[q] = 1 then fi; end
+prog NAME is var break : qubit; begin skip; end
+
+search in OK with =>! such that true .
+
+quit .

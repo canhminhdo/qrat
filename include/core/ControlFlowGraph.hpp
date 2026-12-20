@@ -25,7 +25,7 @@ class UnitaryStmNode;
 class ControlFlowGraph {
 public:
     enum class Kind : std::uint8_t {
-        SKIP,
+        SKIP,// skip, break and continue is a step that changes nothing
         UNITARY,
         ASSIGN,
         MEASURE,
@@ -38,7 +38,8 @@ public:
     struct Location {
         Kind kind{Kind::HALT};
         // indices into locations. BRANCH uses next[measurement outcome], CBRANCH next[1] when its condition holds
-        // and next[0] otherwise, the others next[0] (for ATOMIC, the location after the whole block)
+        // and next[0] otherwise, the others next[0] (for ATOMIC, the location after the whole block; for break,
+        // the location after the innermost loop; for continue, that loop itself)
         int next[2]{0, 0};
         StmNode *stm{nullptr};                  // source statement (for printing); null for HALT
         UnitaryStmNode *gate{nullptr};          // UNITARY
@@ -64,7 +65,7 @@ public:
 private:
     void numberLocations(const StmSeq *seq, std::vector<int> &endOf);
 
-    int setNext(const StmSeq *seq, int first, int after, const std::vector<int> &endOf);
+    int setNext(const StmSeq *seq, int first, int after, int breakTo, int continueTo, const std::vector<int> &endOf);
 
     std::vector<Location> locations;
 };

@@ -44,6 +44,8 @@ add_library(
     ../ast/UnitaryStmNode.cpp
     ../ast/StmSeq.cpp
     ../ast/SkipStmNode.cpp
+    ../ast/BreakStmNode.cpp
+    ../ast/ContinueStmNode.cpp
     ../ast/MeasExpNode.cpp
     ../ast/CVarExpNode.cpp
     ../ast/AssignStmNode.cpp

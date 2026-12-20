@@ -64,7 +64,12 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five g
   the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors),
   `signed-numbers` (signs in gate parameters, coefficients, ket terms, array sizes and command arguments, which became their
   own token), `if-then` (`if … then … fi` without `else`: one state fewer than `else skip;`, nested `fi; fi;`
-  ending a loop body, inside `atomic`, printed without `else`, under both backends), and `command-errors` (an error in each command — found before or after its dot — followed by a
+  ending a loop body, inside `atomic`, printed without `else`, under both backends), `break-continue` (`break;`
+  and `continue;` as steps: repeat-until-success leaving by `break` (20 states, probability 7/8, exact under
+  `dw`), `continue` back to a measurement guard, `break` from an inner loop only, both inside `atomic` and a
+  `break` after an `atomic` block, the endless-loop check on `continue`, and `run`), `control-errors` (each parse
+  error of `break;`/`continue;`, an error inside a loop body or an `atomic` block followed by a program that must
+  still parse correctly, an empty `then`, and `break` as a keyword), and `command-errors` (an error in each command — found before or after its dot — followed by a
   command that works, two errors in a row, and a program whose name is a keyword or missing).
 - `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
   init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),
@@ -135,7 +140,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    the build tree) — parses `.qw` source and interactive REPL commands into an AST.
 2. **AST** (`src/ast/`, `include/ast/`) — statement/expression node hierarchy (`StmNode`, `ExpNode` base classes;
    `UnitaryStmNode`, `AssignStmNode`, `MeasAssignStmNode`, `CondStmNode`, `WhileStmNode`, `AtomicStmNode`,
-   `SkipStmNode`, `MeasExpNode`, `CVarExpNode`,
+   `SkipStmNode`, `BreakStmNode`, `ContinueStmNode`, `MeasExpNode`, `CVarExpNode`,
    `PropExpNode`, `KetExpNode`, `QubitExpNode`, `CondExpNode`, `BoolExpNode`, `OpExpNode`, `NumExpNode`,
    `ConstExpNode`, `InitExpNode`, `SpanExpNode`, `ProductKetExpNode`, `MathConstExpNode`, `CachedNode`,
    `StmSeq`). A `StmSeq` is a plain
@@ -143,7 +148,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    not walk the lists (see the control-flow graph below). Equal nodes are represented once through the program's
    `CachedNode`, which stores any `Node` by content (`Node::getHash()`/`isEqual()`): all expressions
    and the statements that can be shared — gates (same name, type, qubits and parameters), assignments
-   (`x := e`, `x := M[q]`) and `skip` (`StmNode::isShared()`) — all through the one template `SyntaxProg::makeNode()`. `if`, `while` and `atomic` nodes keep
+   (`x := e`, `x := M[q]`), `skip`, `break` and `continue` (`StmNode::isShared()`; where `break` and `continue`
+   go is decided by the control-flow graph, per position) — all through the one template `SyntaxProg::makeNode()`. `if`, `while` and `atomic` nodes keep
    the identity defaults of `StmNode`, are created with plain `new`, and are never shared. Ownership follows
    from that: the `CachedNode` owns the shared nodes, and a `StmSeq` owns the non-shared statements it contains
    (`StmSeq::~StmSeq` skips shared ones). A shared node therefore must not hold anything tied to one position.
@@ -197,9 +203,13 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    at `next[0]` with either outcome) and pointers to the AST nodes it needs (gate, assignment, measured qubit,
    classical condition, source statement for printing). Two
    passes build it, both by position and never by node: `numberLocations()` appends the locations in source
-   pre-order, `setNext(list, first, after)` fills in the successors of the list starting at index `first`, where
-   `after` is the location that runs once the whole list has finished (an `if` passes its own successor to both
-   branches, a `while` and an `atomic` pass themselves to their body).
+   pre-order, `setNext(list, first, after, breakTo, continueTo)` fills in the successors of the list starting at
+   index `first`, where `after` is the location that runs once the whole list has finished (an `if` passes its own
+   successor to both branches, a `while` and an `atomic` pass themselves to their body), and `breakTo`/`continueTo`
+   are the location after the innermost loop and that loop itself, or -1 outside any loop (a `while` passes its
+   own successor and itself to its body, an `if` passes on what it got, an `atomic` passes -1). `break;` and
+   `continue;` get a `SKIP` location whose `next[0]` is `breakTo` or `continueTo`, so the search, `atomic` and
+   `run` execute them like `skip`.
 6. **Graph search** (`include/core/SearchGraph.hpp` and its two subclasses):
    - `StateTransitionGraph` (`search`/`psearch` commands) — explores reachable
      `(program counter, classical state, quantum state)` triples up to a search type (`Search::Type`: `=>1`, `=>*`, `=>+`, `=>!`) and depth/solution bounds; in
@@ -299,6 +309,8 @@ read and write them, and `if`/`while` conditions test them (see below).
   step of its own with probability 1. A bit takes only 0 or 1.
 - `x := M[q];` or `a[<cexp>] := M[q];` — measurement assignment (`MeasAssignStmNode`): measures q and stores the
   outcome in a bit, an int or an array element, one successor per possible outcome.
+- `break;` and `continue;` (`BreakStmNode`, `ContinueStmNode`) — act on the innermost `while` (no labels): `break`
+  continues after the loop, `continue` at the loop itself. Each is a step of its own with probability 1, like `skip`.
 - `atomic { <stmts> };` — groups statements into a single transition/state-graph step (`AtomicStmNode`).
   Measurements (measurement assignments and `M[q]` guards) and nested `atomic` statements are rejected inside
   `atomic` blocks, also inside the classical `if`/`while` they may hold (`AtomicStmNode::isValid()`, enforced at

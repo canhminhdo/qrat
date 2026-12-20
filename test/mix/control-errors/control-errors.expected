@@ -1,0 +1,26 @@
+Show timing is off.
+Random seed is set to 0.
+[31mError: break is not inside a loop at line 11[0m
+[31mError: continue is not inside a loop at line 12[0m
+[31mError: break is not inside a loop at line 13[0m
+[31mError: break would leave its atomic block at line 14[0m
+==========================================
+prog OK
+[31mError: continue would leave its atomic block at line 16[0m
+[31mError: The statement after break is never executed at line 17[0m
+[31mError: break is not inside a loop at line 18[0m
+[31mError: The statement after continue is never executed at line 19[0m
+[31mError: syntax error, unexpected KW_FI at line 20[0m
+[31mError: syntax error, unexpected KW_BREAK, expecting IDENTIFIER at line 21[0m
+==========================================
+search in OK with =>! such that true .
+
+Solution 1 (state 7)
+states: 8
+classical state: i = 2
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 8
+Bye.

@@ -1,0 +1,119 @@
+set show timing off .
+set random seed 0 .
+
+// break; and continue; act on the innermost while loop, and each is a step of its own with
+// probability 1, like skip: break continues after the loop, continue at the loop itself, which tests
+// its guard again (and measures again for M[q] = b).
+// RusBreak: repeat-until-success with at most three tries, leaving the loop by break as soon as a
+// try measures 0: 20 states and four final states, i = 1, 2, 3 with q = |0> (state 7 is i = 1,
+// reached through break) and i = 3 with q = |1>; the probability of q = |0> is 1/2 + 1/4 + 1/8 = 7/8,
+// exactly under dw.
+// ContM: continue jumps to a measurement guard, which measures q = |1> again (outcome 1 with
+// probability 1) until i = 3: 15 states, one final state (state 14), i = 3 and q = |0>.
+// Inner: break leaves only the inner loop, which runs three rounds in each of the two outer rounds:
+// 34 states, one final state, i = 2, j = 3, n = 6.
+// AtomicLoop: continue and break inside an atomic block for a loop in that block (X runs for i = 1
+// and 3, so q = |0>), then a while whose body is an atomic block followed by break, and the two
+// breaks share one node with different targets: 5 states, one final state (state 4), i = 4, n = 2,
+// q = |+>.
+// Spin: an atomic block whose loop only continues repeats its classical state, which the loop check
+// reports. run follows ContM and AtomicLoop to the same final states.
+prog RusBreak is
+var q : qubit;
+    i : int;
+begin
+    while i < 3 do
+        i := i + 1;
+        H[q];
+        if M[q] = 0 then break; fi;
+    od;
+end
+
+prog ContM is
+var q : qubit;
+    i : int;
+begin
+    X[q];
+    while M[q] = 1 do
+        i := i + 1;
+        if i < 3 then continue; fi;
+        X[q];
+    od;
+end
+
+prog Inner is
+var q : qubit;
+    i, j, n : int;
+begin
+    while i < 2 do
+        i := i + 1;
+        j := 0;
+        while 1 do
+            j := j + 1;
+            n := n + 1;
+            if j = 3 then break; fi;
+        od;
+    od;
+end
+
+prog AtomicLoop is
+var q : qubit;
+    i, n : int;
+begin
+    atomic {
+        while 1 do
+            i := i + 1;
+            if i = 2 then continue; fi;
+            if i = 4 then break; fi;
+            X[q];
+            n := n + 1;
+        od;
+    };
+    while 1 do
+        atomic { H[q]; };
+        break;
+    od;
+end
+
+prog Spin is
+var q : qubit;
+begin
+    atomic { while 1 do continue; od; };
+end
+
+search in RusBreak with =>! such that true .
+show path 7 .
+
+psearch in RusBreak with =>! such that P(q, |0>) .
+
+search in ContM with =>! such that true .
+show path 14 .
+
+search in Inner with =>! such that true .
+
+search in AtomicLoop with =>! such that true .
+show path 4 .
+
+set loop check on .
+
+search in Spin with =>! such that true .
+
+set loop check off .
+
+run in ContM .
+show state 0 .
+
+run in AtomicLoop .
+show state 0 .
+
+set backend dw .
+
+search in RusBreak with =>! such that true .
+
+psearch in RusBreak with =>! such that P(q, |0>) .
+
+search in ContM with =>! such that true .
+
+search in AtomicLoop with =>! such that true .
+
+quit .

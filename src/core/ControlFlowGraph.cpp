@@ -5,8 +5,10 @@
 #include "core/ControlFlowGraph.hpp"
 #include "ast/AssignStmNode.hpp"
 #include "ast/AtomicStmNode.hpp"
+#include "ast/BreakStmNode.hpp"
 #include "ast/CondExpNode.hpp"
 #include "ast/CondStmNode.hpp"
+#include "ast/ContinueStmNode.hpp"
 #include "ast/MeasAssignStmNode.hpp"
 #include "ast/MeasExpNode.hpp"
 #include "ast/NumExpNode.hpp"
@@ -77,7 +79,7 @@ void ControlFlowGraph::build(const StmSeq *seq) {
     numberLocations(seq, endOf);
     locations.emplace_back();
     // pass 2: the program starts at entry() and is followed by HALT
-    setNext(seq, entry(), halt(), endOf);
+    setNext(seq, entry(), halt(), -1, -1, endOf);
 }
 
 int ControlFlowGraph::entry() const {
@@ -110,7 +112,8 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
         locations.emplace_back();
         endOf.push_back(0);
         locations[index].stm = stm;
-        if (dynamic_cast<SkipStmNode *>(stm) != nullptr) {
+        if (dynamic_cast<SkipStmNode *>(stm) != nullptr || dynamic_cast<BreakStmNode *>(stm) != nullptr ||
+            dynamic_cast<ContinueStmNode *>(stm) != nullptr) {
             locations[index].kind = Kind::SKIP;
         } else if (auto *unitaryStm = dynamic_cast<UnitaryStmNode *>(stm); unitaryStm != nullptr) {
             locations[index].kind = Kind::UNITARY;
@@ -140,7 +143,8 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
 
 // Pass 2. Fills in next[] for every location of the list whose first statement sits at `first`, and returns
 // the index one past the list. A statement is followed by the next statement of its list, and the last
-// statement by `after`, the location that runs once the whole list has finished.
+// statement by `after`, the location that runs once the whole list has finished. `breakTo` and `continueTo`
+// are the location after the innermost loop around the list and that loop itself, or -1 outside any loop.
 // Executing the list L from its first statement runs its statements in order and then continues at `after`.
 //   - A statement that is not the last one is followed by the next statement of L, which is where f points.
 //   - The last statement is followed by `after`.
@@ -149,9 +153,14 @@ void ControlFlowGraph::numberLocations(const StmSeq *seq, std::vector<int> &endO
 //   - A loop tests its guard again after the body, so the body is followed by the loop itself, and the loop is
 //     left through f when the guard fails.
 //   - An atomic block runs its body in one step: the body is followed by the atomic location itself, which marks
-//     where the step ends, and the block by f.
+//     where the step ends, and the block by f. The parser keeps break and continue inside the block from
+//     reaching a loop outside it, so the body starts with no enclosing loop.
+//   - break leaves the innermost loop, so it is followed by that loop's f, which the loop passes to its body
+//     as breakTo; continue tests the loop's guard again, so it is followed by the loop itself (continueTo).
+//     Both are followed by their target, not by the next statement, and a conditional passes them on.
 // The outcome b satisfies the guard (b = 1 for a classical condition), so next[b] enters the then-branch or the body.
-int ControlFlowGraph::setNext(const StmSeq *seq, int first, int after, const std::vector<int> &endOf) {
+int ControlFlowGraph::setNext(const StmSeq *seq, int first, int after, int breakTo, int continueTo,
+                              const std::vector<int> &endOf) {
     int index = first;
     if (seq == nullptr) {
         return index;
@@ -164,18 +173,24 @@ int ControlFlowGraph::setNext(const StmSeq *seq, int first, int after, const std
         if (auto *condStm = dynamic_cast<CondStmNode *>(stm); condStm != nullptr) {
             const int b = guardOf(condStm->getCond(), condStm->hasMeasGuard()).second;
             const int thenFirst = index + 1;
-            const int elseFirst = setNext(condStm->getThenStm(), thenFirst, f, endOf);
-            setNext(condStm->getElseStm(), elseFirst, f, endOf);
+            const int elseFirst = setNext(condStm->getThenStm(), thenFirst, f, breakTo, continueTo, endOf);
+            setNext(condStm->getElseStm(), elseFirst, f, breakTo, continueTo, endOf);
             locations[index].next[b] = condStm->getThenStm()->empty() ? f : thenFirst;
             locations[index].next[1 - b] = condStm->getElseStm()->empty() ? f : elseFirst;
         } else if (auto *whileStm = dynamic_cast<WhileStmNode *>(stm); whileStm != nullptr) {
             const int b = guardOf(whileStm->getCond(), whileStm->hasMeasGuard()).second;
             locations[index].next[b] = whileStm->getBody()->empty() ? index : index + 1;
             locations[index].next[1 - b] = f;
-            setNext(whileStm->getBody(), index + 1, index, endOf);
+            setNext(whileStm->getBody(), index + 1, index, f, index, endOf);
         } else if (auto *atomicStm = dynamic_cast<AtomicStmNode *>(stm); atomicStm != nullptr) {
             locations[index].next[0] = f;
-            setNext(atomicStm->getBody(), index + 1, index, endOf);
+            setNext(atomicStm->getBody(), index + 1, index, -1, -1, endOf);
+        } else if (dynamic_cast<BreakStmNode *>(stm) != nullptr || dynamic_cast<ContinueStmNode *>(stm) != nullptr) {
+            const int target = dynamic_cast<BreakStmNode *>(stm) != nullptr ? breakTo : continueTo;
+            if (target < 0) {
+                throw std::logic_error("break or continue outside a loop reached the control-flow graph");
+            }
+            locations[index].next[0] = target;
         } else {
             locations[index].next[0] = f;
         }

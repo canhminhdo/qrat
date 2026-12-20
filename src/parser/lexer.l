@@ -72,6 +72,8 @@ TwoTargetOpWithTwoParam         XXminusYY|XXplusYY
 "while"     { return KW_WHILE; }
 "do"        { return KW_DO; }
 "od"        { return KW_OD; }
+"break"     { return KW_BREAK; }
+"continue"  { return KW_CONTINUE; }
 "if"        { return KW_IF; }
 "then"      { return KW_THEN; }
 "else"      { return KW_ELSE; }

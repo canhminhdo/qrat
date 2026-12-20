@@ -141,6 +141,14 @@ TEST(ProgTest, ifThenProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/if-then"), 0);
 }
 
+TEST(ProgTest, breakContinueProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/break-continue"), 0);
+}
+
+TEST(ProgTest, controlErrorsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/control-errors"), 0);
+}
+
 TEST(ProgTest, classicalDeclareInitProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/declare-init"), 0);
 }
