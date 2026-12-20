@@ -1,0 +1,162 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog IfThen
+==========================================
+prog IfSkip
+==========================================
+prog NestedThen
+==========================================
+search in IfThen with =>! such that true .
+
+Solution 1 (state 11)
+states: 12
+classical state: b = 1
+quantum state: 
+01: (1,0)
+
+Solution 2 (state 12)
+states: 13
+classical state: b = 1
+quantum state: 
+10: (1,0)
+
+No more solutions.
+states: 13
+state 0, classical state: b = 0
+quantum state:
+00: (1,0)
+===[ q = H[q]; ]===>
+state 1, classical state: b = 0
+quantum state:
+00: (0.707,0)
+01: (0.707,0)
+===[ if M[q] = 1 then r = X[r]; fi; ]===>
+(with measurement result: 1)
+state 2, classical state: b = 0
+quantum state:
+01: (1,0)
+===[ r = X[r]; ]===>
+state 4, classical state: b = 0
+quantum state:
+11: (1,0)
+===[ b := 1; ]===>
+state 6, classical state: b = 1
+quantum state:
+11: (1,0)
+===[ if b = 0 then r = X[r]; fi; ]===>
+state 8, classical state: b = 1
+quantum state:
+11: (1,0)
+===[ if b = 1 then q = X[q]; fi; ]===>
+state 10, classical state: b = 1
+quantum state:
+11: (1,0)
+===[ q = X[q]; ]===>
+state 12, classical state: b = 1
+quantum state:
+10: (1,0)
+==========================================
+search in IfSkip with =>! such that true .
+
+Solution 1 (state 12)
+states: 13
+classical state: b = 1
+quantum state: 
+10: (1,0)
+
+Solution 2 (state 13)
+states: 14
+classical state: b = 1
+quantum state: 
+01: (1,0)
+
+No more solutions.
+states: 14
+==========================================
+search in NestedThen with =>! such that true .
+
+Solution 1 (state 10)
+states: 11
+classical state: i = 2
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 11
+state 0, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ while i < 2 do i := i + 1;if i = 2 then if i > 0 then q = X[q]; fi; fi; od; ]===>
+state 1, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ i := i + 1; ]===>
+state 2, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ if i = 2 then if i > 0 then q = X[q]; fi; fi; ]===>
+state 3, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ while i < 2 do i := i + 1;if i = 2 then if i > 0 then q = X[q]; fi; fi; od; ]===>
+state 4, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ i := i + 1; ]===>
+state 5, classical state: i = 2
+quantum state:
+0: (1,0)
+===[ if i = 2 then if i > 0 then q = X[q]; fi; fi; ]===>
+state 6, classical state: i = 2
+quantum state:
+0: (1,0)
+===[ if i > 0 then q = X[q]; fi; ]===>
+state 7, classical state: i = 2
+quantum state:
+0: (1,0)
+===[ q = X[q]; ]===>
+state 8, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ while i < 2 do i := i + 1;if i = 2 then if i > 0 then q = X[q]; fi; fi; od; ]===>
+state 9, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ atomic  { if i = 2 then q = H[q]; fi; }  ]===>
+state 10, classical state: i = 2
+quantum state:
+0: (0.707,0)
+1: (-0.707,0)
+Simulation backend is set to exact.
+==========================================
+search in IfThen with =>! such that true .
+
+Solution 1 (state 11)
+states: 12
+classical state: b = 1
+quantum state: 
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 12)
+states: 13
+classical state: b = 1
+quantum state: 
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 13
+==========================================
+search in NestedThen with =>! such that true .
+
+Solution 1 (state 10)
+states: 11
+classical state: i = 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 11
+Bye.

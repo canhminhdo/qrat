@@ -37,8 +37,11 @@ void CondStmNode::info() {
     cond->info();
     std::cout << " then ";
     thenStm->info();
-    std::cout << " else ";
-    elseStm->info();
+    // an if without else has an empty else branch, printed as written
+    if (!elseStm->empty()) {
+        std::cout << " else ";
+        elseStm->info();
+    }
     std::cout << " fi;";
 }
 
@@ -48,10 +51,12 @@ void CondStmNode::dump(bool recursive) {
     if (recursive) {
         std::cout << "then" << std::endl;
         thenStm->dump();
-        std::cout << "else" << std::endl;
-        elseStm->dump();
+        if (!elseStm->empty()) {
+            std::cout << "else" << std::endl;
+            elseStm->dump();
+        }
         std::cout << "fi" << std::endl;
     } else {
-        std::cout << "then ... else ... fi" << std::endl;
+        std::cout << (elseStm->empty() ? "then ... fi" : "then ... else ... fi") << std::endl;
     }
 }

@@ -1,0 +1,61 @@
+set show timing off .
+set random seed 0 .
+
+// if ... then ... fi without an else branch. When the guard fails, the program continues right after
+// the if, with no step of its own, so the outcome-0 path of IfThen is one state shorter than the
+// same path of IfSkip, which writes the missing branch as else skip;. A measurement guard still
+// measures on both outcomes. IfThen: 13 states and two final states, q = |1>, r = |0> (outcome 0,
+// state 11) and q = |0>, r = |1> (outcome 1, state 12), both with b = 1. IfSkip: 14 states.
+// NestedThen ends an if with another if (fi; fi;) as the last statement of a while body, and has an
+// if without else inside atomic: 11 states and one final state (state 10), i = 2 and q = |->.
+// The paths print the if statements without else. The exact backend gives the same states.
+prog IfThen is
+var q, r : qubit;
+    b : bit;
+begin
+    H[q];
+    if M[q] = 1 then X[r]; fi;
+    b := 1;
+    if b = 0 then X[r]; fi;
+    if b = 1 then X[q]; fi;
+end
+
+prog IfSkip is
+var q, r : qubit;
+    b : bit;
+begin
+    H[q];
+    if M[q] = 1 then X[r]; else skip; fi;
+    b := 1;
+    if b = 0 then X[r]; fi;
+    if b = 1 then X[q]; fi;
+end
+
+prog NestedThen is
+var q : qubit;
+    i : int;
+begin
+    while i < 2 do
+        i := i + 1;
+        if i = 2 then
+            if i > 0 then X[q]; fi;
+        fi;
+    od;
+    atomic { if i = 2 then H[q]; fi; };
+end
+
+search in IfThen with =>! such that true .
+show path 12 .
+
+search in IfSkip with =>! such that true .
+
+search in NestedThen with =>! such that true .
+show path 10 .
+
+set backend dw .
+
+search in IfThen with =>! such that true .
+
+search in NestedThen with =>! such that true .
+
+quit .

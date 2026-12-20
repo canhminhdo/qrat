@@ -870,6 +870,11 @@ condStm :   KW_IF condExp KW_THEN stmList KW_ELSE stmList KW_FI expectedSemi
                 {
                     $$ = new CondStmNode($2, $4, $6);
                 }
+        |   KW_IF condExp KW_THEN stmList KW_FI expectedSemi
+                {
+                    // no else branch: when the guard fails, the program continues after the if
+                    $$ = new CondStmNode($2, $4, new StmSeq());
+                }
         ;
 /* loop statement */
 loopStm :   KW_WHILE condExp KW_DO stmList KW_OD expectedSemi

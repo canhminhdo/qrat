@@ -63,7 +63,8 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five g
   (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
   the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors),
   `signed-numbers` (signs in gate parameters, coefficients, ket terms, array sizes and command arguments, which became their
-  own token), and `command-errors` (an error in each command — found before or after its dot — followed by a
+  own token), `if-then` (`if … then … fi` without `else`: one state fewer than `else skip;`, nested `fi; fi;`
+  ending a loop body, inside `atomic`, printed without `else`, under both backends), and `command-errors` (an error in each command — found before or after its dot — followed by a
   command that works, two errors in a row, and a program whose name is a keyword or missing).
 - `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
   init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),
@@ -281,7 +282,10 @@ read and write them, and `if`/`while` conditions test them (see below).
   backend only accepts the Clifford+T subset of this gate set (see `DwSimulation` above); anything else is
   rejected with a clear error rather than being silently approximated.
 - `if <guard> then <stmts> else <stmts> fi;` (`CondStmNode`) and `while <guard> do <stmts> od;`
-  (`WhileStmNode`). The guard (`condExp`) is one of two alternatives:
+  (`WhileStmNode`). The `else` part may be left out (`if <guard> then <stmts> fi;`, a `CondStmNode` with an
+  empty else list): when the guard fails the program continues after the `if`, with no step of its own, so
+  such a path has one state fewer than with `else skip;`; a measurement guard still measures on both
+  outcomes. The guard (`condExp`) is one of two alternatives:
   - a measurement guard `M[q] = 0|1` (`CondExpNode` + `MeasExpNode`), which measures q and branches on the
     outcome in one step (location `BRANCH`); this measurement-driven guard is what makes the language "quantum
     while", and is what the probabilistic search (`psearch`) solves reachability probabilities over;

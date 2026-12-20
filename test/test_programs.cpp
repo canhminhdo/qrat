@@ -137,6 +137,10 @@ TEST(ProgTest, commandErrorsProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/command-errors"), 0);
 }
 
+TEST(ProgTest, ifThenProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/if-then"), 0);
+}
+
 TEST(ProgTest, classicalDeclareInitProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/declare-init"), 0);
 }
