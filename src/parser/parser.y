@@ -101,6 +101,8 @@ extern DeclMode declFlag;
 
 // for lexer
 void yyerror(const char *s);
+// reports an error at a given line instead of the current one (yylineno)
+static void yyerrorAt(const char *s, int line);
 int yyparse(void);
 int yylex (void);
 extern FILE *yyin;
@@ -588,17 +590,21 @@ stmList :   stm
                     $$ = new StmSeq();
                     $$->addStm($1);
                 }
-        |   stmList stm
+        |   stmList
+                {
+                    $<codeNr>$ = yylineno;
+                }
+            stm
                 {
                     if (const char *name = loopJumpName($1->getStms().back()); name != nullptr) {
-                        yyerror(("The statement after " + std::string(name) + " is never executed").c_str());
-                        if (!$2->isShared()) {
-                            delete $2;
+                        yyerrorAt(("The statement after " + std::string(name) + " is never executed").c_str(), $<codeNr>2);
+                        if (!$3->isShared()) {
+                            delete $3;
                         }
                         delete $1;
                         YYERROR;
                     }
-                    $1->addStm($2);
+                    $1->addStm($3);
                     $$ = $1;
                 }
         ;
@@ -1519,8 +1525,13 @@ int main(int argc, char **argv)
 
 void yyerror(const char *s)
 {
+    yyerrorAt(s, yylineno);
+}
+
+static void yyerrorAt(const char *s, int line)
+{
     if (Configuration::systemMode == LOADING_FILE_MODE) {
-        std::cout << Tty(Tty::RED) << "Error: " << s << " at line " << yylineno << Tty(Tty::RESET) << std::endl;
+        std::cout << Tty(Tty::RED) << "Error: " << s << " at line " << line << Tty(Tty::RESET) << std::endl;
     } else {
         std::cout << Tty(Tty::RED) << "Error: " << s << Tty(Tty::RESET) << std::endl;
     }

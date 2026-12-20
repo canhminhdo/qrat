@@ -50,7 +50,7 @@ public:
 
     Symbol *lookup(const Token &token);
 
-    // Caching for expressions and for statements that can be shared (gates and skip)
+    // Caching for expressions and for the statements that can be shared
     template <class T>
     T *makeNode(T *node) {
         return static_cast<T *>(cachedNodes.makeNode(node));
@@ -81,7 +81,7 @@ private:
     SymbolTable symTab; // store variables and constants
     StmSeq *stmSeq; // store statements (quantum programs)
     ControlFlowGraph cfg; // control flow of the statements, built once in addStmSeq()
-    CachedNode cachedNodes; // owns the shared nodes of the ASTs: expressions, gate and skip statements
+    CachedNode cachedNodes; // owns the shared nodes of the ASTs: expressions and shared statements
     PropTable propTab; // store propositions
 };
 #endif//SYNTAXPROG_HPP

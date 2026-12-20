@@ -17,7 +17,10 @@ set random seed 0 .
 // breaks share one node with different targets: 5 states, one final state (state 4), i = 4, n = 2,
 // q = |+>.
 // Spin: an atomic block whose loop only continues repeats its classical state, which the loop check
-// reports. run follows ContM and AtomicLoop to the same final states.
+// reports. run follows ContM, AtomicLoop and Both to the same final states.
+// Both: in nested loops, one if continues the inner loop in its then-branch and breaks it in its
+// else-branch, and the outer loop skips round 2 by continue, so X runs in rounds 1 and 3 only:
+// 46 states, one final state, i = 3, j = 3, n = 6 and q = |0>.
 prog RusBreak is
 var q : qubit;
     i : int;
@@ -81,6 +84,23 @@ begin
     atomic { while 1 do continue; od; };
 end
 
+prog Both is
+var q : qubit;
+    i, j, n : int;
+begin
+    while i < 3 do
+        i := i + 1;
+        if i = 2 then continue; fi;
+        j := 0;
+        while 1 do
+            j := j + 1;
+            n := n + 1;
+            if j < 3 then continue; else break; fi;
+        od;
+        X[q];
+    od;
+end
+
 search in RusBreak with =>! such that true .
 show path 7 .
 
@@ -90,6 +110,8 @@ search in ContM with =>! such that true .
 show path 14 .
 
 search in Inner with =>! such that true .
+
+search in Both with =>! such that true .
 
 search in AtomicLoop with =>! such that true .
 show path 4 .
@@ -106,6 +128,9 @@ show state 0 .
 run in AtomicLoop .
 show state 0 .
 
+run in Both .
+show state 0 .
+
 set backend dw .
 
 search in RusBreak with =>! such that true .
@@ -115,5 +140,7 @@ psearch in RusBreak with =>! such that P(q, |0>) .
 search in ContM with =>! such that true .
 
 search in AtomicLoop with =>! such that true .
+
+search in Both with =>! such that true .
 
 quit .

@@ -12,6 +12,8 @@ prog OK
 [31mError: The statement after continue is never executed at line 19[0m
 [31mError: syntax error, unexpected KW_FI at line 20[0m
 [31mError: syntax error, unexpected KW_BREAK, expecting IDENTIFIER at line 21[0m
+[31mError: The statement after continue is never executed at line 31[0m
+[31mError: syntax error, unexpected KW_FI at line 36[0m
 ==========================================
 search in OK with =>! such that true .
 

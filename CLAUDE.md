@@ -67,9 +67,11 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five g
   ending a loop body, inside `atomic`, printed without `else`, under both backends), `break-continue` (`break;`
   and `continue;` as steps: repeat-until-success leaving by `break` (20 states, probability 7/8, exact under
   `dw`), `continue` back to a measurement guard, `break` from an inner loop only, both inside `atomic` and a
-  `break` after an `atomic` block, the endless-loop check on `continue`, and `run`), `control-errors` (each parse
-  error of `break;`/`continue;`, an error inside a loop body or an `atomic` block followed by a program that must
-  still parse correctly, an empty `then`, and `break` as a keyword), and `command-errors` (an error in each command — found before or after its dot — followed by a
+  `break` after an `atomic` block, `continue` and `break` in the two branches of one `if` in nested loops, the
+  endless-loop check on `continue`, and `run`), `control-errors` (each parse error of `break;`/`continue;`, an
+  error inside a loop body or an `atomic` block followed by a program that must still parse correctly, a dead
+  statement over several lines reported at its first line, a token that cannot follow `break;` reported as a
+  syntax error, an empty `then`, and `break` as a keyword), and `command-errors` (an error in each command — found before or after its dot — followed by a
   command that works, two errors in a row, and a program whose name is a keyword or missing).
 - `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
   init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),

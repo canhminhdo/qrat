@@ -11,6 +11,8 @@ prog AtomicLoop
 ==========================================
 prog Spin
 ==========================================
+prog Both
+==========================================
 search in RusBreak with =>! such that true .
 
 Solution 1 (state 7)
@@ -156,6 +158,17 @@ quantum state:
 No more solutions.
 states: 34
 ==========================================
+search in Both with =>! such that true .
+
+Solution 1 (state 45)
+states: 46
+classical state: i = 3, j = 3, n = 6
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 46
+==========================================
 search in AtomicLoop with =>! such that true .
 
 Solution 1 (state 4)
@@ -208,6 +221,13 @@ state 0, classical state: i = 4, n = 2
 quantum state:
 0: (0.707,0)
 1: (0.707,0)
+==========================================
+run in Both .
+
+Final state (state 0)
+state 0, classical state: i = 3, j = 3, n = 6
+quantum state:
+0: (1,0)
 Simulation backend is set to exact.
 ==========================================
 search in RusBreak with =>! such that true .
@@ -267,4 +287,15 @@ quantum state:
 
 No more solutions.
 states: 5
+==========================================
+search in Both with =>! such that true .
+
+Solution 1 (state 45)
+states: 46
+classical state: i = 3, j = 3, n = 6
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 46
 Bye.
