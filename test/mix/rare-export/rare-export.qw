@@ -1,0 +1,29 @@
+set show timing off .
+prog RARE is
+var q : qubit;
+prop done := P(q, |1>);
+begin
+    while M[q] = 0 do RX[q](0.001); od;
+end
+prog REVERSE is
+var q : qubit;
+init q := |1>;
+prop done := P(q, |0>);
+begin
+    while M[q] = 1 do RX[q](0.001); od;
+end
+pcheck in RARE with 'P=? [ F "done" ]' --backend=PRISM --save-model=true .
+pcheck in REVERSE with 'P=? [ F "done" ]' --backend=PRISM --save-model=true .
+
+set backend dw .
+// The probability of outcome 0 is 1/(10^32 + 1). Rounding outcome 1 to 30
+// digits before taking its complement would drop this second branch.
+prog TINY is
+var q : qubit;
+init q := |1> + 1/10000000000000000 . |0>;
+prop done := P(q, |0>);
+begin
+    M[q];
+end
+pcheck in TINY with 'P=? [ F "done" ]' --backend=PRISM --save-model=true .
+quit .

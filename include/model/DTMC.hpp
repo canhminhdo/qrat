@@ -17,7 +17,7 @@ public:
 
     void addHeader();
 
-    void buildModel();
+    [[nodiscard]] bool buildModel();
 
     void addFooter();
 

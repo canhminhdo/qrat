@@ -39,6 +39,10 @@ void StateTransitionGraph::search() {
     int savedStateId = 0;
     if (isArrowStar(searchType) || isArrowExclamation(searchType)) {
         checkState(seenStates.at(0), timer);
+    } else {
+        // =>+ and =>1 exclude only the zero-step visit. Keep the root for paths and
+        // probability solving, but let the first return create a normal cached state.
+        stateTab.erase(seenStates.at(0));
     }
     while (solutionCount < numSols && savedStateId < seenStates.size()) {
         State *currentState = seenStates.at(savedStateId);

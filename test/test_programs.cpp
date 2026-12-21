@@ -3,7 +3,11 @@
 //
 
 #include <gtest/gtest.h>
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <string>
 
 TEST(ProgTest, teleportProg) {
     // Define a buffer to store the current working directory
@@ -71,6 +75,10 @@ TEST(ProgTest, unsupportedExactProg) {
 TEST(ProgTest, mixedBackendProg) {
     int res = std::system("bash testScript.sh mix/mixed-backend");
     EXPECT_EQ(res, 0);
+}
+
+TEST(ProgTest, positiveReturnProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/positive-return"), 0);
 }
 
 TEST(ProgTest, nestedIfProg) {
@@ -253,6 +261,44 @@ TEST(ProgTest, classicalAtomicLoopFlagErrorProg) {
 TEST(ProgTest, classicalPcheckProg) {
     // a stub stands in for PRISM, so this checks the command, the state spaces and the saved models
     EXPECT_EQ(std::system("bash pcheckScript.sh classical/pcheck"), 0);
+}
+
+TEST(ProgTest, rareExportProg) {
+    // Keep these files separate from pcheckScript.sh, which collects *.pm in its working directory.
+    ASSERT_EQ(std::system("cd mix/rare-export && PRISM_PATH=\"$PWD/../../classical/pcheck\" "
+                          "../../../src/qrat rare-export.qw -no-banner < /dev/null"), 0);
+    // Compare the probability numerically so platform differences in sin() do not affect the test.
+    auto checkRow = [](const std::string &file, int source, int target, double expected) {
+        const std::string path = "mix/rare-export/" + file;
+        std::ifstream model(path);
+        ASSERT_TRUE(model.is_open()) << file;
+        std::remove(path.c_str());
+        const auto prefix = "[] s=" + std::to_string(source) + " -> ";
+        std::string line;
+        while (std::getline(model, line)) {
+            auto start = line.find(prefix);
+            if (start == std::string::npos) {
+                continue;
+            }
+            start += prefix.size();
+            const auto end = line.find(":(s'=" + std::to_string(target) + ")", start);
+            ASSERT_NE(end, std::string::npos) << line;
+            const auto split = line.find(" + ", start);
+            ASSERT_NE(split, std::string::npos) << line;
+            if (split < end) {
+                start = split + 3;
+            }
+            const auto small = line.substr(start, end - start);
+            EXPECT_NEAR(std::stod(small), expected, expected * 1e-13) << line;
+            EXPECT_NE(line.find("(1 - " + small + ")"), std::string::npos) << line;
+            return;
+        }
+        FAIL() << "Missing transition in " << file;
+    };
+    const double exitProb = std::pow(std::sin(0.0005), 2);
+    checkRow("RARE.pm", 2, 3, exitProb);
+    checkRow("REVERSE.pm", 2, 3, exitProb);
+    checkRow("TINY.pm", 0, 2, 1e-32);
 }
 
 // run: one random execution of a program, whose final state is state 0

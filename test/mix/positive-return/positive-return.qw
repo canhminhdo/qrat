@@ -1,0 +1,29 @@
+set show timing off .
+
+// Only the initial configuration satisfies P(q, |+>). Outcome 1 returns to it
+// in three steps with probability 1/2. Outcome 0 terminates in |0>.
+prog RETURNQ is
+var q : qubit;
+init q := |+>;
+begin
+    while M[q] = 1 do
+        X[q];
+        H[q];
+    od;
+end
+
+search in RETURNQ with =>+ such that P(q, |+>) .
+show path 4 .
+psearch in RETURNQ with =>+ such that P(q, |+>) .
+psearch [, 2] in RETURNQ with =>+ such that P(q, |+>) .
+psearch [, 3] in RETURNQ with =>+ such that P(q, |+>) .
+psearch in RETURNQ with =>1 such that P(q, |+>) .
+psearch in RETURNQ with =>* such that P(q, |+>) .
+psearch in RETURNQ with =>! such that P(q, |+>) .
+
+set backend dw .
+search in RETURNQ with =>+ such that P(q, |+>) .
+psearch in RETURNQ with =>+ such that P(q, |+>) .
+psearch in RETURNQ with =>* such that P(q, |+>) .
+
+quit .

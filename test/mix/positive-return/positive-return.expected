@@ -1,0 +1,89 @@
+Show timing is off.
+==========================================
+prog RETURNQ
+==========================================
+search in RETURNQ with =>+ such that P(q, |+>) .
+
+Solution 1 (state 4)
+states: 5
+quantum state: 
+0: (0.707,0)
+1: (0.707,0)
+
+No more solutions.
+states: 5
+state 0, quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ while M[q] = 1 do X[q];H[q]; od; ]===>
+(with measurement result: 1)
+state 1, quantum state:
+1: (1,0)
+===[ X[q]; ]===>
+state 3, quantum state:
+0: (1,0)
+===[ H[q]; ]===>
+state 4, quantum state:
+0: (0.707,0)
+1: (0.707,0)
+==========================================
+psearch in RETURNQ with =>+ such that P(q, |+>) .
+
+Result: 0.5
+
+states: 5
+==========================================
+psearch [, 2] in RETURNQ with =>+ such that P(q, |+>) .
+
+Result: 0
+
+states: 4
+==========================================
+psearch [, 3] in RETURNQ with =>+ such that P(q, |+>) .
+
+Result: 0.5
+
+states: 5
+==========================================
+psearch in RETURNQ with =>1 such that P(q, |+>) .
+
+Result: 0
+
+states: 3
+==========================================
+psearch in RETURNQ with =>* such that P(q, |+>) .
+
+Result: 1
+
+states: 4
+==========================================
+psearch in RETURNQ with =>! such that P(q, |+>) .
+
+Result: 0
+
+states: 4
+Simulation backend is set to exact.
+==========================================
+search in RETURNQ with =>+ such that P(q, |+>) .
+
+Solution 1 (state 4)
+states: 5
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+No more solutions.
+states: 5
+==========================================
+psearch in RETURNQ with =>+ such that P(q, |+>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 5
+==========================================
+psearch in RETURNQ with =>* such that P(q, |+>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 4
+Bye.

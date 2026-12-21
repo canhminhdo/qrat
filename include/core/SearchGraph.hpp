@@ -36,6 +36,8 @@ public:
             : pc{pc}, classical{classical}, current{std::move(current)}, parent{parent}, depth{depth} {
         }
 
+        virtual ~State() = default;
+
         virtual bool hasOutcome() const {
             return false;
         }

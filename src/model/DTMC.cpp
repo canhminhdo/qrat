@@ -4,21 +4,63 @@
 
 #include "model/DTMC.hpp"
 #include "Configuration.hpp"
-#include "dd/exact/Dw.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <iomanip>
+#include <iostream>
+#include <limits>
+#include <locale>
 #include <map>
 #include <sstream>
 #include <string>
 #include <vector>
 
 namespace {
-// 30-significant-digit decimal of an exact probability (PRISM/Storm model
-// syntax cannot express exact Q[w] values, so exactness necessarily ends here)
-std::string exactProbToString(const Prob &p) {
+// A step is deterministic or measures one qubit. Print the smaller probability
+// directly, even when it comes last. Subtracting a rounded value near 1 can
+// otherwise erase the only exit from a loop. Both checkers accept expressions.
+bool formatProbabilities(const std::vector<std::pair<int, Prob>> &edges, std::array<std::string, 2> &values) {
+    if (edges.empty() || edges.size() > 2) {
+        return false;
+    }
+    constexpr double rowTolerance = 1e-9;
+    const auto &first = edges[0].second;
+    if (edges.size() == 1) {
+        values[0] = "1";
+        return first.exact ? first.exact->isOne() : std::abs(first.raw() - 1.0) <= rowTolerance;
+    }
+
+    const auto &second = edges[1].second;
+    std::size_t small;
     std::ostringstream os;
-    os << std::setprecision(30)
-       << (p.exact ? p.exact->toComplexFloat().real() : dd::exact::Float(p.raw()));
-    return os.str();
+    os.imbue(std::locale::classic());
+    if (first.exact || second.exact) {
+        if (!first.exact || !second.exact || !(*first.exact + *second.exact).isOne()) {
+            return false;
+        }
+        // Keep the exact backend's 30 significant digits, even below double range.
+        const auto p = first.exact->toComplexFloat().real();
+        const auto q = second.exact->toComplexFloat().real();
+        if (p <= 0 || q <= 0) {
+            return false;
+        }
+        small = p <= q ? 0 : 1;
+        os << std::setprecision(30) << std::min(p, q);
+    } else {
+        const double p = first.raw();
+        const double q = second.raw();
+        const double sum = p + q;
+        // Normalize only small errors from floating-point gate operations.
+        if (p <= 0 || q <= 0 || !std::isfinite(sum) || std::abs(sum - 1.0) > rowTolerance) {
+            return false;
+        }
+        small = p <= q ? 0 : 1;
+        os << std::setprecision(std::numeric_limits<double>::max_digits10) << std::min(p, q) / sum;
+    }
+    values[small] = os.str();
+    values[1 - small] = values[small] == "0.5" ? "0.5" : "(1 - " + values[small] + ")";
+    return true;
 }
 
 // label "name" = s=1 | s=4; for the states, or false for none
@@ -55,58 +97,35 @@ void DTMC::addHeader() {
     fileWriter->writeLine("module " + std::string(Token::name(currentProg->getName())));
 }
 
-void DTMC::buildModel() {
+bool DTMC::buildModel() {
     Timer timer(true);
     addHeader();
     auto &seenStates = graphSearch->getSeenStates();
     fileWriter->writeLine("\ts : [0.." + std::to_string(seenStates.size() - 1) + "] init 0;");
     fileWriter->writeEmptyLine();
-    int stateNr = 0;
-    while (stateNr < seenStates.size()) {
-        auto *state = seenStates[stateNr];
-        auto &nextStates = state->nextStates;
-        std::string transition = "\t[] s=" + std::to_string(stateNr) + " -> ";
-        if (nextStates.size() > 0) {
-            if (Configuration::backend != Configuration::SimBackend::EXACT) {
-                for (auto it = nextStates.begin(); it != nextStates.end(); it++) {
-                    const auto &[stateId, prob] = *it;
-                    transition += std::to_string(prob.raw()) + ":(s'=" + std::to_string(stateId) + ")";
-                    if (std::next(it) != nextStates.end()) {
-                        transition += " + ";
-                    }
-                }
-            } else {
-                // print branches 1..n-1 as 30-digit decimals and the LAST
-                // branch as the textual complement 1 - sum(printed values),
-                // so the row sums to exactly 1 textually (the exact row
-                // probabilities sum to exactly 1, but their printed
-                // decimals are rounded)
-                dd::exact::Float printedSum{0};
-                for (std::size_t i = 0; i + 1 < nextStates.size(); i++) {
-                    auto probStr = exactProbToString(nextStates[i].second);
-                    printedSum += dd::exact::Float(probStr);
-                    transition += probStr + ":(s'=" + std::to_string(nextStates[i].first) + ") + ";
-                }
-                auto last = dd::exact::Float(1) - printedSum;
-                if (last < 0) {
-                    last = 0;
-                }
-                std::ostringstream os;
-                os << std::setprecision(45) << last;
-                transition += os.str() + ":(s'=" + std::to_string(nextStates.back().first) + ")";
-            }
-            transition += ";";
-            fileWriter->writeLine(transition);
-        } else {
-            // transition += "1.0:(s'=" + std::to_string(stateNr) + ")";
-            // transition += ";";
-            // fileWriter->writeLine(transition);
+    for (const auto *state: seenStates) {
+        const auto &edges = state->nextStates;
+        if (edges.empty()) {
+            continue;
         }
-        stateNr++;
+        std::array<std::string, 2> values;
+        if (!formatProbabilities(edges, values)) {
+            std::cerr << "Error: invalid transition probabilities at state " << state->stateNr << std::endl;
+            return false;
+        }
+        std::string transition = "\t[] s=" + std::to_string(state->stateNr) + " -> ";
+        for (std::size_t i = 0; i < edges.size(); ++i) {
+            if (i != 0) {
+                transition += " + ";
+            }
+            transition += values[i] + ":(s'=" + std::to_string(edges[i].first) + ")";
+        }
+        fileWriter->writeLine(transition + ";");
     }
     fileWriter->writeEmptyLine();
     addFooter();
     this->printDtmcTiming(timer);
+    return true;
 }
 
 void DTMC::addFooter() {

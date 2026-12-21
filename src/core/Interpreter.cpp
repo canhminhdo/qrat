@@ -118,9 +118,11 @@ void Interpreter::executePCheck() {
             return;
         }
         auto dtmc = DTMC(currentProg, stateSpaceGraph);
-        dtmc.buildModel();
-        runner->modelCheck(dtmc.getFileModel()->getFileName(), std::string(stateSpaceGraph->getProperty()));
-        if (!runner->getSaveModel()) {
+        const bool built = dtmc.buildModel();
+        if (built) {
+            runner->modelCheck(dtmc.getFileModel()->getFileName(), std::string(stateSpaceGraph->getProperty()));
+        }
+        if (!built || !runner->getSaveModel()) {
             dtmc.cleanup();
         }
         if (Configuration::showTiming) timer.total();
