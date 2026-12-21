@@ -9,7 +9,8 @@
 #include "ast/MeasExpNode.hpp"
 #include "ast/StmNode.hpp"
 
-// `x := M[q];` or `a[i] := M[q];`: measures qubit q and stores the outcome in a classical variable.
+// `x := M[q];`, `a[i] := M[q];` or `M[q];`: measures qubit q and stores the outcome in its target, a classical
+// variable, if it has one. The target of `M[q];` is null, so that measurement keeps nothing.
 class MeasAssignStmNode : public StmNode {
 public:
     MeasAssignStmNode(CVarExpNode *target, MeasExpNode *meas);
@@ -21,6 +22,8 @@ public:
     bool isEqual(const Node &other) const override;
 
     bool isShared() const override;
+
+    bool hasTarget() const;
 
     CVarExpNode *getTarget() const;
 

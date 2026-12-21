@@ -157,6 +157,16 @@ TEST(ProgTest, controlErrorsProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/control-errors"), 0);
 }
 
+TEST(ProgTest, measureStmProg) {
+    // M[q]; measures and keeps no outcome: the same states as an if with empty branches, under both backends
+    EXPECT_EQ(std::system("bash testScript.sh mix/measure-stm"), 0);
+}
+
+TEST(ProgTest, emptyBranchProg) {
+    // empty then and else branches, in a loop body and inside atomic, under both backends
+    EXPECT_EQ(std::system("bash testScript.sh mix/empty-branch"), 0);
+}
+
 TEST(ProgTest, classicalDeclareInitProg) {
     EXPECT_EQ(std::system("bash testScript.sh classical/declare-init"), 0);
 }

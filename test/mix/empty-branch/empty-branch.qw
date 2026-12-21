@@ -1,0 +1,48 @@
+set show timing off .
+set random seed 0 .
+
+// Either branch of an if may be empty. The guard is still a step of its own, and a measurement guard
+// still measures, and an empty branch continues right after the if. EmptyThen: 13 states and two
+// final states, q = r = |0> (state 10, outcome 1) and q = r = |1> (state 12, outcome 0), so
+// r = |1> with probability 1/2. Nested has an if with an empty then as the last statement of a while
+// body, and an empty else and an if with both branches empty inside atomic: 10 states and one final
+// state (state 9), i = 2 and q = |->. The paths print an empty then as "then else" and leave out an
+// empty else. The exact backend gives the same states.
+prog EmptyThen is
+var q, r : qubit;
+    b : bit;
+begin
+    H[q];
+    if M[q] = 1 then else X[r]; fi;
+    b := 1;
+    if b = 1 then fi;
+    if b = 0 then else fi;
+    X[q];
+end
+
+prog Nested is
+var q : qubit;
+    i : int;
+begin
+    while i < 2 do
+        i := i + 1;
+        if i = 1 then else X[q]; fi;
+    od;
+    atomic { if i = 2 then H[q]; else fi; if i = 0 then fi; };
+end
+
+search in EmptyThen with =>! such that true .
+psearch in EmptyThen with =>! such that P(r, |1>) .
+show path 12 .
+
+search in Nested with =>! such that true .
+show path 9 .
+
+set backend dw .
+
+search in EmptyThen with =>! such that true .
+psearch in EmptyThen with =>! such that P(r, |1>) .
+
+search in Nested with =>! such that true .
+
+quit .

@@ -10,10 +10,14 @@ prog OK
 [31mError: The statement after break is never executed at line 17[0m
 [31mError: break is not inside a loop at line 18[0m
 [31mError: The statement after continue is never executed at line 19[0m
-[31mError: syntax error, unexpected KW_FI at line 20[0m
+[31mError: The body of a while loop is empty, so the loop never ends once its guard holds at line 20[0m
 [31mError: syntax error, unexpected KW_BREAK, expecting IDENTIFIER at line 21[0m
 [31mError: The statement after continue is never executed at line 31[0m
-[31mError: syntax error, unexpected KW_FI at line 36[0m
+[31mError: syntax error, unexpected KW_FI, expecting KW_OD at line 36[0m
+[31mError: The body of a while loop is empty, so the loop never ends once its guard holds at line 39[0m
+[31mError: The body of a while loop is empty, so the loop never ends once its guard holds at line 40[0m
+[31mError: break is not inside a loop at line 41[0m
+[31mError: The body of a while loop is empty, so the loop never ends once its guard holds at line 47[0m
 ==========================================
 search in OK with =>! such that true .
 

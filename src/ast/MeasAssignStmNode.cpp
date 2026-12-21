@@ -23,6 +23,10 @@ bool MeasAssignStmNode::isShared() const {
     return true;
 }
 
+bool MeasAssignStmNode::hasTarget() const {
+    return target != nullptr;
+}
+
 CVarExpNode *MeasAssignStmNode::getTarget() const {
     return target;
 }
@@ -37,8 +41,10 @@ void MeasAssignStmNode::dump(bool recursive) {
 }
 
 void MeasAssignStmNode::info() {
-    target->info();
-    std::cout << " := ";
+    if (hasTarget()) {
+        target->info();
+        std::cout << " := ";
+    }
     meas->info();
     std::cout << ";";
 }

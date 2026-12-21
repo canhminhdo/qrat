@@ -1,0 +1,283 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog Meas
+==========================================
+prog MeasIf
+==========================================
+prog MeasSkip
+==========================================
+prog Bell
+==========================================
+prog IndexOk
+==========================================
+prog IndexErr
+[31mError: Invalid atomic statement since it contains a measurement or an atomic statement at line 63[0m
+==========================================
+prog AFTER
+==========================================
+search in Meas with =>! such that true .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+1: (1,0)
+
+Solution 2 (state 3)
+states: 4
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 4
+==========================================
+psearch in Meas with =>! such that P(q, |1>) .
+
+Result: 0.5
+
+states: 4
+state 0, quantum state:
+0: (1,0)
+===[ H[q]; ]===>
+state 1, quantum state:
+0: (0.707,0)
+1: (0.707,0)
+===[ M[q]; ]===>
+(with measurement result: 1)
+state 2, quantum state:
+1: (1,0)
+==========================================
+search in MeasIf with =>! such that true .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+1: (1,0)
+
+Solution 2 (state 3)
+states: 4
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 4
+==========================================
+psearch in MeasIf with =>! such that P(q, |1>) .
+
+Result: 0.5
+
+states: 4
+==========================================
+search in MeasSkip with =>! such that true .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+0: (1,0)
+
+Solution 2 (state 4)
+states: 5
+quantum state: 
+1: (1,0)
+
+No more solutions.
+states: 5
+==========================================
+search in Bell with =>! such that true .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+11: (1,0)
+
+Solution 2 (state 4)
+states: 5
+quantum state: 
+00: (1,0)
+
+No more solutions.
+states: 5
+==========================================
+psearch in Bell with =>! such that P(q1, |1>) .
+
+Result: 0.5
+
+states: 5
+state 0, quantum state:
+00: (1,0)
+===[ H[q0]; ]===>
+state 1, quantum state:
+00: (0.707,0)
+01: (0.707,0)
+===[ CX[q0, q1]; ]===>
+state 2, quantum state:
+00: (0.707,0)
+11: (0.707,0)
+===[ M[q0]; ]===>
+(with measurement result: 1)
+state 3, quantum state:
+11: (1,0)
+==========================================
+search in IndexOk with =>! such that true .
+
+Solution 1 (state 19)
+states: 20
+classical state: i = 2
+quantum state: 
+11: (1,0)
+
+Solution 2 (state 20)
+states: 21
+classical state: i = 2
+quantum state: 
+01: (1,0)
+
+Solution 3 (state 21)
+states: 22
+classical state: i = 2
+quantum state: 
+10: (1,0)
+
+Solution 4 (state 22)
+states: 23
+classical state: i = 2
+quantum state: 
+00: (1,0)
+
+No more solutions.
+states: 23
+==========================================
+psearch in IndexOk with =>! such that P(q[0], |1>) and P(q[1], |1>) .
+
+Result: 0.25
+
+states: 23
+==========================================
+search in IndexErr with =>! such that true .
+[31mError: Index 2 is out of range for q (size 2) at state 1: M[q[i]];[0m
+state 0, classical state: i = 0
+quantum state:
+00: (1,0)
+===[ i := 2; ]===>
+state 1, classical state: i = 2
+quantum state:
+00: (1,0)
+==========================================
+search in AFTER with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0: (1,0)
+
+No more solutions.
+states: 2
+==========================================
+run in Bell .
+
+Final state (state 0)
+[33mProbability of basis state |00> in state 0 is 1[0m
+[33mProbability of basis state |11> in state 0 is 0[0m
+Simulation backend is set to exact.
+==========================================
+search in Meas with =>! such that true .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 3)
+states: 4
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+psearch in Meas with =>! such that P(q, |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 4
+==========================================
+search in MeasIf with =>! such that true .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+1: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 3)
+states: 4
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 4
+==========================================
+search in Bell with =>! such that true .
+
+Solution 1 (state 3)
+states: 4
+quantum state: 
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 4)
+states: 5
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 5
+==========================================
+psearch in Bell with =>! such that P(q1, |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 5
+==========================================
+search in IndexOk with =>! such that true .
+
+Solution 1 (state 19)
+states: 20
+classical state: i = 2
+quantum state: 
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 2 (state 20)
+states: 21
+classical state: i = 2
+quantum state: 
+01: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 3 (state 21)
+states: 22
+classical state: i = 2
+quantum state: 
+10: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+Solution 4 (state 22)
+states: 23
+classical state: i = 2
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1)
+
+No more solutions.
+states: 23
+==========================================
+psearch in IndexOk with =>! such that P(q[0], |1>) and P(q[1], |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^4 * 1) (approx. 0.25)
+
+states: 23
+==========================================
+search in IndexErr with =>! such that true .
+[31mError: Index 2 is out of range for q (size 2) at state 1: M[q[i]];[0m
+==========================================
+run in Bell .
+
+Final state (state 0)
+[33mProbability of basis state |00> in state 0 is (0 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 0)[0m
+[33mProbability of basis state |11> in state 0 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)[0m
+Bye.

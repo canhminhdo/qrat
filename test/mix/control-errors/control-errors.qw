@@ -1,12 +1,12 @@
 set show timing off .
 set random seed 0 .
 
-// Parse errors of break; and continue;, and of if ... then ... fi. Both must be inside a while loop,
+// Parse errors of break; and continue;, and of empty loop bodies. Both must be inside a while loop,
 // and inside an atomic block inside a loop of that block, since the block runs as one step. A
 // statement right after break; or continue; in the same list never runs, so it is an error too. Each
 // error drops its program. DEAD fails inside a loop body and TOP2 follows it, so a loop count left
 // over from DEAD would accept TOP2's break; OK follows ATOMB, which fails inside an atomic block in a
-// loop, and must still accept its break. An if needs at least one statement after then, and break is
+// loop, and must still accept its break. A while body needs a statement (EMPTYW), and break is
 // a keyword. OK reaches one final state, i = 2.
 prog TOP is var q : qubit; begin break; end
 prog CONT is var q : qubit; b : bit; begin if b then continue; fi; end
@@ -17,7 +17,7 @@ prog ATOMC is var q : qubit; i : int; begin while i < 2 do i := i + 1; atomic { 
 prog DEAD is var q : qubit; i : int; begin while i < 2 do i := i + 1; break; H[q]; od; end
 prog TOP2 is var q : qubit; begin break; end
 prog DEADC is var q : qubit; i : int; begin while i < 2 do i := i + 1; continue; skip; od; end
-prog EMPTY is var q : qubit; begin if M[q] = 1 then fi; end
+prog EMPTYW is var q : qubit; i : int; begin while i < 2 do od; end
 prog NAME is var break : qubit; begin skip; end
 // DEADM: a dead statement written over several lines is reported at its first line (31). AFTER: a
 // token that cannot follow break; is a syntax error, not a dead statement.
@@ -34,6 +34,19 @@ begin
     od;
 end
 prog AFTER is var q : qubit; i : int; begin while i < 2 do break; fi; end
+// An empty while body is an error with a measurement guard too (EMPTYM) and inside atomic (EMPTYA),
+// and is reported at the line of do (47 in EMPTYL). TOP3 follows EMPTYA, so its break must still fail.
+prog EMPTYM is var q : qubit; begin while M[q] = 1 do od; end
+prog EMPTYA is var q : qubit; i : int; begin atomic { while i < 2 do od; }; end
+prog TOP3 is var q : qubit; begin break; end
+prog EMPTYL is
+var q : qubit;
+    i : int;
+begin
+    while i < 2
+    do
+    od;
+end
 
 search in OK with =>! such that true .
 

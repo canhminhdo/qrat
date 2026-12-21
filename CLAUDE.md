@@ -74,7 +74,11 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in six gr
   endless-loop check on `continue`, and `run`), `control-errors` (each parse error of `break;`/`continue;`, an
   error inside a loop body or an `atomic` block followed by a program that must still parse correctly, a dead
   statement over several lines reported at its first line, a token that cannot follow `break;` reported as a
-  syntax error, an empty `then`, and `break` as a keyword), and `command-errors` (an error in each command — found before or after its dot — followed by a
+  syntax error, an empty `while` body (also with a measurement guard and in `atomic`, reported at the line of
+  `do`), and `break` as a keyword), `measure-stm` (`M[q];`: the same states as `if M[q] = 1 then else fi;`, one
+  fewer than with `then skip;`, a Bell pair, `M[q[i]]` and its index error, rejected in `atomic`, `run`, under
+  both backends), `empty-branch` (empty `then`/`else` with both kinds of guard, in a loop body and inside
+  `atomic`, under both backends), and `command-errors` (an error in each command — found before or after its dot — followed by a
   command that works, two errors in a row, and a program whose name is a keyword or missing).
 - `test/classical/<name>/` — classical variables: `declare-init` (`bit`, `int` and array declarations, every
   init form, the `classical state:` line in solutions, `show state` and `show path`, under both backends),
@@ -162,7 +166,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    not walk the lists (see the control-flow graph below). Equal nodes are represented once through the program's
    `CachedNode`, which stores any `Node` by content (`Node::getHash()`/`isEqual()`): all expressions
    and the statements that can be shared — gates (same name, type, qubits and parameters), assignments
-   (`x := e`, `x := M[q]`), `skip`, `break` and `continue` (`StmNode::isShared()`; where `break` and `continue`
+   (`x := e`, `x := M[q]`, `M[q]`), `skip`, `break` and `continue` (`StmNode::isShared()`; where `break` and `continue`
    go is decided by the control-flow graph, per position) — all through the one template `SyntaxProg::makeNode()`. `if`, `while` and `atomic` nodes keep
    the identity defaults of `StmNode`, are created with plain `new`, and are never shared. Ownership follows
    from that: the `CachedNode` owns the shared nodes, and a `StmSeq` owns the non-shared statements it contains
@@ -218,7 +222,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    program by `SyntaxProg::addStmSeq()` and owned by the `SyntaxProg` (`getCfg()`). It is a
    `std::vector<Location>`; a location is identified by its index in that vector, and that integer is the
    program counter stored in a search state. There is one location per statement (`SKIP`, `UNITARY`, `ASSIGN`,
-   `MEASURE` for a measurement assignment, `ATOMIC`, and for an `if` or `while` `BRANCH` when its guard is
+   `MEASURE` for a measurement assignment or `M[q];`, `ATOMIC`, and for an `if` or `while` `BRANCH` when its guard is
    `M[q] = 0|1` or `CBRANCH` when it is a classical condition) plus one `HALT`;
    the statements of an `atomic` body get locations right after it, whose last one continues at the `ATOMIC`
    location itself, and `procAtomicStm` runs them in one step, so no search state points into them. A location
@@ -342,7 +346,8 @@ classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used
   (`WhileStmNode`). The `else` part may be left out (`if <guard> then <stmts> fi;`, a `CondStmNode` with an
   empty else list): when the guard fails the program continues after the `if`, with no step of its own, so
   such a path has one state fewer than with `else skip;`; a measurement guard still measures on both
-  outcomes. The guard (`condExp`) is one of two alternatives:
+  outcomes. Either branch may be empty (`if M[q] = 1 then else X[r]; fi;`, grammar `optStmList`); a `while`
+  body may not, a parse error, since nothing in it could change the guard. The guard (`condExp`) is one of two alternatives:
   - a measurement guard `M[q] = 0|1` (`CondExpNode` + `MeasExpNode`), which measures q and branches on the
     outcome in one step (location `BRANCH`); this measurement-driven guard is what makes the language "quantum
     while", and is what the probabilistic search (`psearch`) solves reachability probabilities over;
@@ -355,7 +360,8 @@ classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used
 - `x := <cexp>;` or `a[<cexp>] := <cexp>;` — classical assignment (`AssignStmNode`, target `CVarExpNode`), one
   step of its own with probability 1. A bit takes only 0 or 1.
 - `x := M[q];` or `a[<cexp>] := M[q];` — measurement assignment (`MeasAssignStmNode`): measures q and stores the
-  outcome in a bit, an int or an array element, one successor per possible outcome.
+  outcome in a bit, an int or an array element, one successor per possible outcome. `M[q];` measures and keeps
+  nothing: a `MeasAssignStmNode` with a null target (`hasTarget()`), which `classical::storeOutcome` skips.
 - `break;` and `continue;` (`BreakStmNode`, `ContinueStmNode`) — act on the innermost `while` (no labels): `break`
   continues after the loop, `continue` at the loop itself. Each is a step of its own with probability 1, like `skip`.
 - `atomic { <stmts> };` — groups statements into a single transition/state-graph step (`AtomicStmNode`).

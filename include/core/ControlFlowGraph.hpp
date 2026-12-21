@@ -28,7 +28,7 @@ public:
         SKIP,// skip, break and continue is a step that changes nothing
         UNITARY,
         ASSIGN,
-        MEASURE,
+        MEASURE,// a measurement statement, x := M[q]; or M[q]
         ATOMIC,
         BRANCH,
         CBRANCH,
@@ -44,7 +44,7 @@ public:
         StmNode *stm{nullptr};                  // source statement (for printing); null for HALT
         UnitaryStmNode *gate{nullptr};          // UNITARY
         AssignStmNode *assign{nullptr};         // ASSIGN
-        MeasAssignStmNode *measAssign{nullptr}; // MEASURE
+        MeasAssignStmNode *measAssign{nullptr}; // MEASURE, with a null target for M[q];
         MeasExpNode *meas{nullptr};             // BRANCH, for a conditional and a loop alike
         ExpNode *cond{nullptr};                 // CBRANCH: the classical condition, for a conditional and a loop alike
     };

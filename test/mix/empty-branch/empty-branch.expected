@@ -1,0 +1,151 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog EmptyThen
+==========================================
+prog Nested
+==========================================
+search in EmptyThen with =>! such that true .
+
+Solution 1 (state 10)
+states: 11
+classical state: b = 1
+quantum state: 
+00: (1,0)
+
+Solution 2 (state 12)
+states: 13
+classical state: b = 1
+quantum state: 
+11: (1,0)
+
+No more solutions.
+states: 13
+==========================================
+psearch in EmptyThen with =>! such that P(r, |1>) .
+
+Result: 0.5
+
+states: 13
+state 0, classical state: b = 0
+quantum state:
+00: (1,0)
+===[ H[q]; ]===>
+state 1, classical state: b = 0
+quantum state:
+00: (0.707,0)
+01: (0.707,0)
+===[ if M[q] = 1 then else X[r]; fi; ]===>
+(with measurement result: 0)
+state 3, classical state: b = 0
+quantum state:
+00: (1,0)
+===[ X[r]; ]===>
+state 5, classical state: b = 0
+quantum state:
+10: (1,0)
+===[ b := 1; ]===>
+state 7, classical state: b = 1
+quantum state:
+10: (1,0)
+===[ if b = 1 then fi; ]===>
+state 9, classical state: b = 1
+quantum state:
+10: (1,0)
+===[ if b = 0 then fi; ]===>
+state 11, classical state: b = 1
+quantum state:
+10: (1,0)
+===[ X[q]; ]===>
+state 12, classical state: b = 1
+quantum state:
+11: (1,0)
+==========================================
+search in Nested with =>! such that true .
+
+Solution 1 (state 9)
+states: 10
+classical state: i = 2
+quantum state: 
+0: (0.707,0)
+1: (-0.707,0)
+
+No more solutions.
+states: 10
+state 0, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ while i < 2 do i := i + 1;if i = 1 then else X[q]; fi; od; ]===>
+state 1, classical state: i = 0
+quantum state:
+0: (1,0)
+===[ i := i + 1; ]===>
+state 2, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ if i = 1 then else X[q]; fi; ]===>
+state 3, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ while i < 2 do i := i + 1;if i = 1 then else X[q]; fi; od; ]===>
+state 4, classical state: i = 1
+quantum state:
+0: (1,0)
+===[ i := i + 1; ]===>
+state 5, classical state: i = 2
+quantum state:
+0: (1,0)
+===[ if i = 1 then else X[q]; fi; ]===>
+state 6, classical state: i = 2
+quantum state:
+0: (1,0)
+===[ X[q]; ]===>
+state 7, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ while i < 2 do i := i + 1;if i = 1 then else X[q]; fi; od; ]===>
+state 8, classical state: i = 2
+quantum state:
+1: (1,0)
+===[ atomic  { if i = 2 then H[q]; fi;if i = 0 then fi; }  ]===>
+state 9, classical state: i = 2
+quantum state:
+0: (0.707,0)
+1: (-0.707,0)
+Simulation backend is set to exact.
+==========================================
+search in EmptyThen with =>! such that true .
+
+Solution 1 (state 10)
+states: 11
+classical state: b = 1
+quantum state: 
+00: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 12)
+states: 13
+classical state: b = 1
+quantum state: 
+11: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 13
+==========================================
+psearch in EmptyThen with =>! such that P(r, |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 13
+==========================================
+search in Nested with =>! such that true .
+
+Solution 1 (state 9)
+states: 10
+classical state: i = 2
+quantum state: 
+0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+1: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 10
+Bye.

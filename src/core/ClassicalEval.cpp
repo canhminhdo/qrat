@@ -152,6 +152,9 @@ void classical::assignInPlace(AssignStmNode *stm, std::vector<int> &values) {
 }
 
 CState classical::storeOutcome(MeasAssignStmNode *stm, CState c, int outcome, CStateTable &table) {
+    if (!stm->hasTarget()) {
+        return c;
+    }
     try {
         return table.set(c, slotOf(stm->getTarget(), c), outcome);
     } catch (ClassicalError &e) {
@@ -161,6 +164,9 @@ CState classical::storeOutcome(MeasAssignStmNode *stm, CState c, int outcome, CS
 }
 
 void classical::storeOutcomeInPlace(MeasAssignStmNode *stm, std::vector<int> &values, int outcome) {
+    if (!stm->hasTarget()) {
+        return;
+    }
     try {
         values[slotOf(stm->getTarget(), CState(&values))] = outcome;
     } catch (ClassicalError &e) {

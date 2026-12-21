@@ -1,0 +1,110 @@
+set show timing off .
+set random seed 0 .
+
+// M[q]; measures q and keeps no outcome. It is one step with one successor per outcome of nonzero
+// probability (outcome 1 first), both continuing at the next statement with the classical state
+// unchanged. Meas: 4 states, final states q = |1> (state 2) and q = |0> (state 3), probability 1/2.
+// MeasIf writes it as an if with both branches empty and gives the same 4 states; MeasSkip writes it
+// as if M[q] = 1 then skip; fi; and has one state more, 5. Bell measures one half of a Bell pair, and
+// the other half collapses with it: 5 states, final states |11> (state 3) and |00> (state 4),
+// probability 1/2 that q1 = |1>. IndexOk measures q[i] with a loop counter: 23 states and four final
+// states, one per pair of outcomes, so q[0] = q[1] = |1> with probability 1/4. IndexErr measures q[2]
+// of an array of size 2, a runtime error at state 1 reported with M[q[i]];. ATOM measures inside atomic,
+// a parse error; AFTER follows it and measures |0>: only outcome 0 is possible, 2 states. run follows
+// one outcome of Bell, so q0 and q1 agree. The exact backend gives the same states and probabilities.
+prog Meas is
+var q : qubit;
+begin
+    H[q];
+    M[q];
+end
+
+prog MeasIf is
+var q : qubit;
+begin
+    H[q];
+    if M[q] = 1 then else fi;
+end
+
+prog MeasSkip is
+var q : qubit;
+begin
+    H[q];
+    if M[q] = 1 then skip; fi;
+end
+
+prog Bell is
+var q0, q1 : qubit;
+begin
+    H[q0];
+    CX[q0, q1];
+    M[q0];
+end
+
+prog IndexOk is
+var q : qubit[2];
+    i : int;
+begin
+    while i < 2 do
+        H[q[i]];
+        M[q[i]];
+        i := i + 1;
+    od;
+end
+
+prog IndexErr is
+var q : qubit[2];
+    i : int;
+begin
+    i := 2;
+    M[q[i]];
+end
+
+prog ATOM is var q : qubit; begin atomic { H[q]; M[q]; }; end
+prog AFTER is var q : qubit; begin M[q]; end
+
+search in Meas with =>! such that true .
+psearch in Meas with =>! such that P(q, |1>) .
+show path 2 .
+
+search in MeasIf with =>! such that true .
+psearch in MeasIf with =>! such that P(q, |1>) .
+
+search in MeasSkip with =>! such that true .
+
+search in Bell with =>! such that true .
+psearch in Bell with =>! such that P(q1, |1>) .
+show path 3 .
+
+search in IndexOk with =>! such that true .
+psearch in IndexOk with =>! such that P(q[0], |1>) and P(q[1], |1>) .
+
+search in IndexErr with =>! such that true .
+show path 1 .
+
+search in AFTER with =>! such that true .
+
+run in Bell .
+show prob of basis '00' in state 0 .
+show prob of basis '11' in state 0 .
+
+set backend dw .
+
+search in Meas with =>! such that true .
+psearch in Meas with =>! such that P(q, |1>) .
+
+search in MeasIf with =>! such that true .
+
+search in Bell with =>! such that true .
+psearch in Bell with =>! such that P(q1, |1>) .
+
+search in IndexOk with =>! such that true .
+psearch in IndexOk with =>! such that P(q[0], |1>) and P(q[1], |1>) .
+
+search in IndexErr with =>! such that true .
+
+run in Bell .
+show prob of basis '00' in state 0 .
+show prob of basis '11' in state 0 .
+
+quit .

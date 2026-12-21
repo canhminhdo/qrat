@@ -210,10 +210,10 @@ extern std::vector<char *> pendingFiles;
 %nterm <expr> number basis bellState measure condExp property basisProp initValue signedNumber qVar
 %nterm <expr> ketExp signedKetTerm ketTerm ketAtom scalar scalarFactor
 %nterm <exprList> ketList initValueList qVarList
-%nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm assignStm breakStm continueStm
+%nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm assignStm measStm breakStm continueStm
 %nterm <expr> cVar cexp cOr cAnd cNot cRel cSum cProd cUnary cPrimary
 %nterm <ratio> ratUnary
-%nterm <stmSeq> stmList
+%nterm <stmSeq> stmList optStmList
 %nterm <searchType> arrow
 %nterm <param> param
 %nterm <params> params
@@ -669,9 +669,17 @@ stmList :   stm
                     $$ = $1;
                 }
         ;
+/* a statement list that may be empty in the branches of an if */
+optStmList  :   /* empty */
+                    {
+                        $$ = new StmSeq();
+                    }
+            |   stmList
+            ;
 stm :   skipStm
     |   unitaryStm
     |   assignStm
+    |   measStm
     |   condStm
     |   loopStm
     |   breakStm
@@ -715,6 +723,13 @@ assignStm   :   cVar KW_ASSIGN cexp expectedSemi
                         $$ = currentSyntaxProg->makeNode(new MeasAssignStmNode(CVAR_EXP_NODE($1), MEAS_EXP_NODE($3)));
                     }
             ;
+
+/* measurement M[q] without a target */
+measStm :   measure expectedSemi
+                {
+                    $$ = currentSyntaxProg->makeNode(new MeasAssignStmNode(nullptr, MEAS_EXP_NODE($1)));
+                }
+        ;
 
 /* a classical scalar x or array element a[e] */
 cVar    :   varName
@@ -966,11 +981,11 @@ param   :   KW_PI      {   $$ = qc::PI; }
         ;
 
 /* conditional statement */
-condStm :   KW_IF condExp KW_THEN stmList KW_ELSE stmList KW_FI expectedSemi
+condStm :   KW_IF condExp KW_THEN optStmList KW_ELSE optStmList KW_FI expectedSemi
                 {
                     $$ = new CondStmNode($2, $4, $6);
                 }
-        |   KW_IF condExp KW_THEN stmList KW_FI expectedSemi
+        |   KW_IF condExp KW_THEN optStmList KW_FI expectedSemi
                 {
                     // no else branch: when the guard fails, the program continues after the if
                     $$ = new CondStmNode($2, $4, new StmSeq());
@@ -980,10 +995,16 @@ condStm :   KW_IF condExp KW_THEN stmList KW_ELSE stmList KW_FI expectedSemi
 loopStm :   KW_WHILE condExp KW_DO
                 {
                     ++loopDepth;
+                    $<codeNr>$ = yylineno;
                 }
-            stmList KW_OD expectedSemi
+            optStmList KW_OD expectedSemi
                 {
                     --loopDepth;
+                    if ($5->empty()) {
+                        yyerrorAt("The body of a while loop is empty, so the loop never ends once its guard holds", $<codeNr>4);
+                        delete $5;
+                        YYERROR;
+                    }
                     $$ = new WhileStmNode($2, $5);
                 }
         ;
