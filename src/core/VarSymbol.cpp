@@ -7,10 +7,12 @@
 #include <cassert>
 #include <iostream>
 
-VarSymbol::VarSymbol(int name, Type type, Node *value, int arraySize, int slot)
-    : name(name), type(type), value(value), arraySize(arraySize), slot(slot) {
+VarSymbol::VarSymbol(int name, Type type, int arraySize, int slot)
+    : name(name), type(type), arraySize(arraySize), slot(slot) {
     if (isCVar()) {
         initValues.assign(getNumSlots(), 0);
+    } else {
+        qInitValues.assign(getNumSlots(), nullptr);
     }
 }
 
@@ -20,14 +22,6 @@ int VarSymbol::getName() const {
 
 Type VarSymbol::getType() const {
     return type;
-}
-
-void VarSymbol::setValue(Node *value) {
-    this->value = value;
-}
-
-Node *VarSymbol::getValue() {
-    return value;
 }
 
 bool VarSymbol::isQVar() const {
@@ -68,13 +62,25 @@ void VarSymbol::setInitValues(const std::vector<int> &values) {
     initValues = values;
 }
 
+Node *VarSymbol::getQInitValue(int element) const {
+    assert(element >= 0 && element < static_cast<int>(qInitValues.size()));
+    return qInitValues[element];
+}
+
+void VarSymbol::setQInitValue(int element, Node *value) {
+    assert(element >= 0 && element < static_cast<int>(qInitValues.size()));
+    qInitValues[element] = value;
+}
+
 void VarSymbol::dump() const {
     std::cout << "\tVariable: " << Token::name(name) << ", type: " << getTypeName(type);
     if (isArray()) {
         std::cout << "[" << arraySize << "]";
     }
     std::cout << std::endl;
-    if (value != nullptr) {
-        value->dump();
+    for (auto *value: qInitValues) {
+        if (value != nullptr) {
+            value->dump();
+        }
     }
 }

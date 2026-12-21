@@ -5,6 +5,7 @@
 #ifndef DDOPERATION_HPP
 #define DDOPERATION_HPP
 
+#include "ast/QVarExpNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
 #include "core/SyntaxProg.hpp"
 #include "ir/operations/StandardOperation.hpp"
@@ -40,11 +41,12 @@ struct GateInfo {
 
 class DDOperation {
 public:
-    inline static UnitaryStmNode *makeOperation(SyntaxProg *prog, GateInfo gateInfo, TokenList *vars, std::vector<qc::fp> *params, std::string& errorMsg) {
+    // the gate on its operands, each a qubit or qubit array element (QVarExpNode)
+    inline static UnitaryStmNode *makeOperation(SyntaxProg *prog, GateInfo gateInfo, std::vector<ExpNode *> *vars, std::vector<qc::fp> *params, std::string& errorMsg) {
         std::string opName(gateInfo.token.name());
         std::transform(opName.begin(), opName.end(), opName.begin(), [](unsigned char c) { return std::tolower(c); });
         qc::OpType type = qc::opTypeFromString(opName);
-        auto varSymbols = validateSymbols(prog, vars, errorMsg);
+        auto varSymbols = validateOperands(vars, gateInfo.token, errorMsg);
         if (!errorMsg.empty()) return nullptr;
         UnitaryStmNode *unitaryStmNode;
         auto parameters = params == nullptr ? std::vector<qc::fp>{} : *params;
@@ -90,7 +92,7 @@ public:
             case SINGLE_TARGET_MCOP: {
             SINGLE_TARGET_MCOP:
                 if (!validateTwoOrMoreArgs(vars, errorMsg)) return nullptr;
-                std::vector<Symbol *> controls(varSymbols.begin(), varSymbols.end() - 1);
+                std::vector<QVarExpNode *> controls(varSymbols.begin(), varSymbols.end() - 1);
                 unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, controls, {varSymbols.back()},
                                                     parameters);
                 break;
@@ -117,7 +119,7 @@ public:
             case TWO_TARGET_COP: {
             TWO_TARGET_COP:
                 if (!validateThreeArgs(vars, errorMsg)) return nullptr;
-                std::vector<Symbol *> targets(varSymbols.end() - 2, varSymbols.end());
+                std::vector<QVarExpNode *> targets(varSymbols.end() - 2, varSymbols.end());
                 unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, {varSymbols.front()}, targets,
                                                     parameters);
                 break;
@@ -131,8 +133,8 @@ public:
             case TWO_TARGET_MCOP: {
             TWO_TARGET_MCOP:
                 if (!validateThreeOrMoreArgs(vars, errorMsg)) return nullptr;
-                std::vector<Symbol *> controls(varSymbols.begin(), varSymbols.end() - 2);
-                std::vector<Symbol *> targets(varSymbols.end() - 2, varSymbols.end());
+                std::vector<QVarExpNode *> controls(varSymbols.begin(), varSymbols.end() - 2);
+                std::vector<QVarExpNode *> targets(varSymbols.end() - 2, varSymbols.end());
                 unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, controls, targets, parameters);
                 break;
             }
@@ -164,21 +166,7 @@ public:
         return true;
     }
 
-    inline static bool validateArgs(TokenList *vars1, TokenList *vars2, std::string &errorMsg) {
-        if (vars1->size() != vars2->size()) {
-            errorMsg = "Invalid number of variables for the operation";
-            return false;
-        }
-        for (int i = 0; i < vars1->size(); i++) {
-            if (vars1->at(i).code() != vars2->at(i).code()) {
-                errorMsg = "Variables are not the same for the operation";
-                return false;
-            }
-        }
-        return true;
-    }
-
-    inline static bool validateOneArgs(TokenList *vars, std::string &errorMsg) {
+    inline static bool validateOneArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
         if (vars->size() != 1) {
             errorMsg = "The number of variables should be one for the operation";
             return false;
@@ -186,7 +174,7 @@ public:
         return true;
     }
 
-    inline static bool validateTwoArgs(TokenList *vars, std::string &errorMsg) {
+    inline static bool validateTwoArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
         if (vars->size() != 2) {
             errorMsg = "The number of variables should be two for the operation";
             return false;
@@ -194,7 +182,7 @@ public:
         return true;
     }
 
-    inline static bool validateThreeArgs(TokenList *vars, std::string &errorMsg) {
+    inline static bool validateThreeArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
         if (vars->size() != 3) {
             errorMsg = "The number of variables should be three for the operation";
             return false;
@@ -202,7 +190,7 @@ public:
         return true;
     }
 
-    inline static bool validateTwoOrMoreArgs(TokenList *vars, std::string &errorMsg) {
+    inline static bool validateTwoOrMoreArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
         if (vars->size() < 2) {
             errorMsg = "The number of variables should be less than two for the operation";
             return false;
@@ -210,7 +198,7 @@ public:
         return true;
     }
 
-    inline static bool validateThreeOrMoreArgs(TokenList *vars, std::string &errorMsg) {
+    inline static bool validateThreeOrMoreArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
         if (vars->size() < 3) {
             errorMsg = "The number of variables should be less than three for the operation";
             return false;
@@ -218,18 +206,26 @@ public:
         return true;
     }
 
-    inline static std::vector<Symbol *> validateSymbols(SyntaxProg *prog, TokenList *vars, std::string &errorMsg) {
-        std::vector<Symbol *> varSymbols;
-        for (int i = 0; i < vars->size(); i++) {
-            if (!prog->hasVarSymbol(vars->at(i))) {
-                errorMsg = "Variable " + std::string(vars->at(i).name()) + " is undefined";
-            } else if (!prog->isQVar(vars->at(i))) {
-                errorMsg = "Variable " + std::string(vars->at(i).name()) + " is not a qubit";
-            } else {
-                varSymbols.push_back(dynamic_cast<VarSymbol *>(prog->lookup(vars->at(i))));
+    inline static std::vector<QVarExpNode *> validateOperands(std::vector<ExpNode *> *vars, const Token &gate, std::string &errorMsg) {
+        std::vector<QVarExpNode *> operands;
+        for (auto *var: *vars) {
+            auto *operand = static_cast<QVarExpNode *>(var);
+            if (operand->isConstant()) {
+                for (auto *other: operands) {
+                    if (other->isConstant() && other->getVar() == operand->getVar() &&
+                        other->constIndex() == operand->constIndex()) {
+                        std::string name = Token::name(operand->getVar()->getName());
+                        if (operand->getIndex() != nullptr) {
+                            name += "[" + std::to_string(operand->constIndex()) + "]";
+                        }
+                        errorMsg = "Qubit " + name + " is used twice in " + gate.name();
+                        return {};
+                    }
+                }
             }
+            operands.push_back(operand);
         }
-        return varSymbols;
+        return operands;
     }
 };
 

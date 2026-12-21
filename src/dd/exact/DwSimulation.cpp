@@ -70,38 +70,41 @@ void DwSimulation::checkSupported(UnitaryStmNode *stm) {
 }
 
 void DwSimulation::initQState() {
-    std::vector<VarSymbol *> vars = prog->getQVars();
-    for (const auto &var: vars) {
-        auto qubit = static_cast<std::size_t>(qVarMap[var->getName()]);
-        if (Node *node = var->getValue(); node != nullptr) {
-            auto *ketNode = dynamic_cast<KetExpNode *>(node);
-            if (ketNode != nullptr && ketNode->getType() == KetType::KET_RANDOM) {
-                initStateMap[var->getName()] = dd->makeRandomSingleQubitState(mt, 10, qubit);
-            } else {
-                // a|0> + b|1> at this qubit, exactly as written (not normalized)
-                const auto amps = subspace::initAmplitudes<Dw>(dynamic_cast<ExpNode *>(node));
-                vEdge state = vEdge::zero();
-                for (std::size_t bit = 0; bit < 2; bit++) {
-                    if (amps[bit].isZero()) {
-                        continue;
+    // random states are drawn in declaration order, the elements of an array in index order
+    for (const auto *var: prog->getQVars()) {
+        for (int element = 0; element < var->getNumSlots(); element++) {
+            const auto qubit = static_cast<std::size_t>(getQubit(var, element));
+            const auto position = static_cast<int>(qubit);
+            if (Node *node = var->getQInitValue(element); node != nullptr) {
+                auto *ketNode = dynamic_cast<KetExpNode *>(node);
+                if (ketNode != nullptr && ketNode->getType() == KetType::KET_RANDOM) {
+                    initStateMap[position] = dd->makeRandomSingleQubitState(mt, 10, qubit);
+                } else {
+                    // a|0> + b|1> at this qubit, exactly as written (not normalized)
+                    const auto amps = subspace::initAmplitudes<Dw>(dynamic_cast<ExpNode *>(node));
+                    vEdge state = vEdge::zero();
+                    for (std::size_t bit = 0; bit < 2; bit++) {
+                        if (amps[bit].isZero()) {
+                            continue;
+                        }
+                        const vEdge basis = dd->makeBasisState(1, std::vector<bool>{bit == 1}, qubit);
+                        state = dd->add(state, vEdge{basis.p, amps[bit] * basis.w});
                     }
-                    const vEdge basis = dd->makeBasisState(1, std::vector<bool>{bit == 1}, qubit);
-                    state = dd->add(state, vEdge{basis.p, amps[bit] * basis.w});
+                    initStateMap[position] = state;
                 }
-                initStateMap[var->getName()] = state;
+            } else {
+                // not initialized, then set to |0> as default
+                initStateMap[position] = dd->makeBasisState(1, std::vector<bool>{false}, qubit);
             }
-        } else {
-            // not initialized, then set to |0> as default
-            initStateMap[var->getName()] = dd->makeBasisState(1, std::vector<bool>{false}, qubit);
         }
     }
-    assert(!vars.empty());
-    // building initial state in ascending qubit order; every per-variable
+    assert(nqubits > 0);
+    // building initial state in ascending qubit order; every per-qubit
     // state is already positioned at its final qubit index, so the factors
     // are combined without re-indexing (incIdx = false)
-    initialState = initStateMap[revQVarMap[0]];
-    for (int i = 1; i < vars.size(); i++) {
-        initialState = dd->kronecker(initStateMap[revQVarMap[i]], initialState, i, false);
+    initialState = initStateMap.at(0);
+    for (std::size_t i = 1; i < nqubits; i++) {
+        initialState = dd->kronecker(initStateMap.at(static_cast<int>(i)), initialState, i, false);
     }
     dd->incRef(initialState);
 }
@@ -110,34 +113,33 @@ QState DwSimulation::getInitialState() const {
     return initialState;
 }
 
-const DwSimulation::mEdge &DwSimulation::buildGate(UnitaryStmNode *stm) {
-    auto it = gateCache.find(stm);
+const DwSimulation::mEdge &DwSimulation::buildGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits) {
+    auto key = std::make_pair(stm, qubits);
+    auto it = gateCache.find(key);
     if (it != gateCache.end()) {
         return it->second;
     }
     auto name = qc::toString(stm->getOpType());
-    std::vector<std::size_t> controls;
-    for (int i = 0; i < stm->getControls().size(); i++) {
-        controls.push_back(static_cast<std::size_t>(qVarMap[stm->getControls().at(i)->getName()]));
-    }
+    const std::size_t nControls = stm->getControls().size();
+    std::vector<std::size_t> controls(qubits.begin(), qubits.begin() + static_cast<std::ptrdiff_t>(nControls));
     mEdge gate;
     if (stm->getTargets().size() == 1) {
-        auto target = static_cast<std::size_t>(getQubit(stm->getTargets().at(0)));
+        auto target = static_cast<std::size_t>(qubits.at(nControls));
         auto matrix = dd::exact::gates::byName(name);
         gate = dd->makeControlledSingleQubitGateDD(controls, target, matrix);
     } else {
-        auto target0 = static_cast<std::size_t>(getQubit(stm->getTargets().at(0)));
-        auto target1 = static_cast<std::size_t>(getQubit(stm->getTargets().at(1)));
+        auto target0 = static_cast<std::size_t>(qubits.at(nControls));
+        auto target1 = static_cast<std::size_t>(qubits.at(nControls + 1));
         auto matrix = dd::exact::gates::twoQubitByName(name);
         gate = dd->makeControlledTwoQubitGateDD(controls, target0, target1, matrix);
     }
     // keep cached gates alive across garbage collections
     dd->incRef(gate);
-    return gateCache.emplace(stm, gate).first->second;
+    return gateCache.emplace(std::move(key), gate).first->second;
 }
 
-QState DwSimulation::applyGate(UnitaryStmNode *stm, const QState &v) {
-    const auto &gate = buildGate(stm);
+QState DwSimulation::applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, const QState &v) {
+    const auto &gate = buildGate(stm, qubits);
     return QState{dd->multiply(gate, v.exact())};
 }
 
@@ -158,9 +160,8 @@ bool DwSimulation::garbageCollect(bool force) {
     return dd->garbageCollect(force);
 }
 
-SimulationBase::MeasureResult DwSimulation::measureWithProb(MeasExpNode *expr, const QState &v) {
-    auto var = expr->getVar();
-    auto target = static_cast<std::size_t>(qVarMap[var->getName()]);
+SimulationBase::MeasureResult DwSimulation::measureWithProb(qc::Qubit qubit, const QState &v) {
+    auto target = static_cast<std::size_t>(qubit);
     auto r0 = dd->measureOneQubit(v.exact(), target, false);
     auto r1 = dd->measureOneQubit(v.exact(), target, true);
     // <v|v> = <P0 v|P0 v> + <P1 v|P1 v>; stored states are unnormalized, so
@@ -204,7 +205,7 @@ DwSimulation::mEdge DwSimulation::buildProjector(PropExpNode *propNode) {
 }
 
 DwSimulation::mEdge DwSimulation::buildProjectorOne(PropExpNode *propNode) {
-    auto target = static_cast<std::size_t>(qVarMap[propNode->getVars().at(0)->getName()]);
+    auto target = static_cast<std::size_t>(getQubit(propNode->getVars().at(0)));
     if (auto *ketNode = dynamic_cast<KetExpNode *>(propNode->getExpr())) {
         if (ketNode->getType() == KetType::KET_ZERO) {
             return dd->makeSingleQubitGateDD(target, {Dw::one(), Dw::zero(), Dw::zero(), Dw::zero()});
@@ -223,8 +224,8 @@ DwSimulation::mEdge DwSimulation::buildProjectorOne(PropExpNode *propNode) {
     if (auto *initNode = dynamic_cast<InitExpNode *>(propNode->getExpr())) {
         // |v><v| / <v|v> of the initial single-qubit state of the referenced
         // variable, which is kept as written and so may be unnormalized
-        const auto &init = initStateMap[initNode->getVar()->getName()];
-        auto initQubit = static_cast<std::size_t>(qVarMap[initNode->getVar()->getName()]);
+        auto initQubit = static_cast<std::size_t>(getQubit(initNode->getVar()));
+        const auto &init = initStateMap.at(static_cast<int>(initQubit));
         std::vector<bool> bits0(nqubits, false);
         std::vector<bool> bits1(nqubits, false);
         bits1[initQubit] = true;
@@ -238,8 +239,8 @@ DwSimulation::mEdge DwSimulation::buildProjectorOne(PropExpNode *propNode) {
 }
 
 DwSimulation::mEdge DwSimulation::buildProjectorTwo(PropExpNode *propNode) {
-    auto target1 = static_cast<std::size_t>(qVarMap[propNode->getVars().at(0)->getName()]);
-    auto target2 = static_cast<std::size_t>(qVarMap[propNode->getVars().at(1)->getName()]);
+    auto target1 = static_cast<std::size_t>(getQubit(propNode->getVars().at(0)));
+    auto target2 = static_cast<std::size_t>(getQubit(propNode->getVars().at(1)));
     const auto O = Dw::zero();
     if (auto *ketNode = dynamic_cast<KetExpNode *>(propNode->getExpr())) {
         if (ketNode->getType() == KetType::KET_PHI_PLUS) {
@@ -324,8 +325,8 @@ std::vector<DwSimulation::Dw> DwSimulation::readLocal(const mEdge &op, const std
 
 QOperator DwSimulation::projSpan(SpanExpNode *spanNode) {
     std::vector<std::size_t> qubits;
-    for (auto *var: spanNode->getVars()) {
-        qubits.push_back(getQubit(var));
+    for (auto *ref: spanNode->getVars()) {
+        qubits.push_back(getQubit(ref));
     }
     return liftLocal(qubits, subspace::spanProjector<Dw>(spanNode));
 }
@@ -431,10 +432,10 @@ void DwSimulation::dump() {
         std::cout << Token::name(qVar.first) << " -> " << qVar.second << std::endl;
     }
     for (auto &refQVar: revQVarMap) {
-        std::cout << refQVar.first << " -> " << Token::name(refQVar.second) << std::endl;
+        std::cout << refQVar.first << " -> " << refQVar.second << std::endl;
     }
     for (auto &qVarVal: initStateMap) {
-        std::cout << Token::name(qVarVal.first) << " -> " << std::endl;
+        std::cout << revQVarMap.at(qVarVal.first) << " -> " << std::endl;
         dd->printVector(qVarVal.second);
     }
     std::cout << "Initial state: " << std::endl;

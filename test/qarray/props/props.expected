@@ -1,0 +1,207 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog PROPS
+==========================================
+search in PROPS with =>* such that P(q[0], |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0.408,0.408)
+011: (0.408,0.408)
+110: (0.408,0)
+111: (0.408,0)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that P(q[0], |0>) and P(q[1], |1>) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+010: (0.577,0.577)
+110: (0.577,0)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that P(q[2], init[q[2]]) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0.408,0.408)
+011: (0.408,0.408)
+110: (0.408,0)
+111: (0.408,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+010: (0.577,0.577)
+110: (0.577,0)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that P(q[2], init[q[0]]) .
+
+No solution.
+states: 2
+==========================================
+search in PROPS with =>* such that span[q[1], q[0]]{|1+>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0.408,0.408)
+011: (0.408,0.408)
+110: (0.408,0)
+111: (0.408,0)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that span[q[0], q[1]]{|1+>} .
+
+No solution.
+states: 2
+==========================================
+search in PROPS with =>* such that not P(q[1], |0>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0.408,0.408)
+011: (0.408,0.408)
+110: (0.408,0)
+111: (0.408,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+010: (0.577,0.577)
+110: (0.577,0)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that P(q[0], |0>) or P(q[0], |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0.408,0.408)
+011: (0.408,0.408)
+110: (0.408,0)
+111: (0.408,0)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+010: (0.577,0.577)
+110: (0.577,0)
+
+No more solutions.
+states: 2
+==========================================
+prog BELL
+==========================================
+search in BELL with =>* such that P(q[0], q[2], |phi+>) .
+
+Solution 1 (state 2)
+states: 3
+quantum state: 
+000: (0.707,0)
+101: (0.707,0)
+
+No more solutions.
+states: 3
+==========================================
+psearch in BELL with =>! such that P(q[0], q[2], |phi+>) .
+
+Result: 1
+
+states: 3
+Simulation backend is set to exact.
+==========================================
+search in PROPS with =>* such that P(q[0], |0>) and P(q[1], |1>) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+010: (1 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+110: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that P(q[2], init[q[2]]) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+011: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+110: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+111: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+010: (1 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+110: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that span[q[1], q[0]]{|1+>} .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+011: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+110: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+111: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in PROPS with =>* such that P(q[0], |0>) or P(q[0], |+>) .
+
+Solution 1 (state 0)
+states: 1
+quantum state: 
+010: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+011: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+110: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+111: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+Solution 2 (state 1)
+states: 2
+quantum state: 
+010: (1 + 0*w + 1*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+110: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 2
+==========================================
+psearch in BELL with =>! such that P(q[0], q[2], |phi+>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 3
+Simulation backend is set to mqt.
+==========================================
+prog IDX
+[31mError: The index of q in a property must be a number at line 57[0m
+[31mError: Index 2 is out of range for q (size 2) at line 58[0m
+[31mError: Array q needs an index at line 59[0m
+[31mError: The index of q in a property must be a number at line 60[0m
+[31mError: Variable q[0] is listed twice in a span at line 61[0m
+[31mError: The index of q in a property must be a number at line 62[0m
+[31mError: The index of q in a property must be a number at line 63[0m
+Bye.

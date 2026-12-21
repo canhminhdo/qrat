@@ -133,6 +133,14 @@ TEST(ProgTest, signedNumbersProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/signed-numbers"), 0);
 }
 
+TEST(ProgTest, gateParamsProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/gate-params"), 0);
+}
+
+TEST(ProgTest, phaseGateProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/phase-gate"), 0);
+}
+
 TEST(ProgTest, commandErrorsProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/command-errors"), 0);
 }
@@ -262,4 +270,29 @@ TEST(ProgTest, runErrorsProg) {
 TEST(ProgTest, runLoopCheckProg) {
     // a loop in an atomic block that never ends stops the run with an error once the loop check is on
     EXPECT_EQ(std::system("bash testScript.sh run/loop-check"), 0);
+}
+
+TEST(ProgTest, qarrayDeclareInitProg) {
+    // qubit arrays next to scalar qubits: every init form, the qubit order in show prob|amp, both backends
+    EXPECT_EQ(std::system("bash testScript.sh qarray/declare-init"), 0);
+}
+
+TEST(ProgTest, qarrayGroverProg) {
+    // test/grover with its qubits in an array and while loops in atomic: the same result in the same 126 states
+    EXPECT_EQ(std::system("bash testScript.sh qarray/grover"), 0);
+}
+
+TEST(ProgTest, qarrayDynamicIndexProg) {
+    // indices from a loop counter, a measured value, in measurement assignments and guards, and under run
+    EXPECT_EQ(std::system("bash testScript.sh qarray/dynamic-index"), 0);
+}
+
+TEST(ProgTest, qarrayErrorsProg) {
+    // runtime errors of indices (out of range, a qubit used twice) and the parse errors of qubit arrays
+    EXPECT_EQ(std::system("bash testScript.sh qarray/errors"), 0);
+}
+
+TEST(ProgTest, qarrayPropsProg) {
+    // properties, spans and init[...] on array elements with literal indices; other indices are rejected
+    EXPECT_EQ(std::system("bash testScript.sh qarray/props"), 0);
 }

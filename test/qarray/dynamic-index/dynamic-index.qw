@@ -1,0 +1,80 @@
+set show timing off .
+set random seed 0 .
+
+// An index from an int counter outside atomic: each test of the loop, gate and assignment is a step of its own,
+// so the path is s0 (test, i = 0), s1 (H[q[0]]), s2 (i := 1), s3 (test, i = 1), s4, s5, s6 (test, i = 2), s7, s8,
+// s9 (test, i = 3), s10 (end): 11 states, ending in the uniform superposition of the 8 basis states.
+prog COUNTER is
+var q : qubit[3]; i : int;
+begin
+    while i < 3 do
+        H[q[i]];
+        i := i + 1;
+    od;
+end
+
+search in COUNTER with =>! such that true .
+
+// An index from a measured value: r = |+> gives i = 1 or i = 0 with probability 1/2 each, and X flips q[i].
+// The qubits are ordered q[0], q[1], r.
+prog MEASURED is
+var r : qubit; q : qubit[2]; i : int;
+init
+    r := |+>;
+begin
+    i := M[r];
+    X[q[i]];
+end
+
+search in MEASURED with =>! such that P(q[1], |1>) .
+psearch in MEASURED with =>! such that P(q[1], |1>) .
+show path 3 .
+
+// M[q[e]] in a measurement assignment and as a guard: b := M[q[0]] gives 1 or 0, M[q[1]] = 1 always holds, and
+// X[q[i - 1]] flips q[0] back, so q[0] ends in 1 exactly when b = 0, with probability 1/2.
+prog GUARD is
+var q : qubit[2]; i : int; b : bit;
+init
+    q := {|+>, |1>};
+begin
+    i := 1;
+    b := M[q[i - 1]];
+    if M[q[i]] = 1 then X[q[i - 1]]; fi;
+end
+
+search in GUARD with =>! such that P(q[0], |1>) .
+psearch in GUARD with =>! such that P(q[0], |1>) .
+
+// A GHZ state built by a loop in atomic, then measured into b[i] := M[q[i]] in a loop: every outcome agrees, so the
+// search ends in two states, all 0 and all 1, with probability 1/2 each.
+prog GHZ is
+var q : qubit[4]; i : int; b : bit[4];
+begin
+    H[q[0]];
+    atomic { i := 1; while i < 4 do CX[q[i - 1], q[i]]; i := i + 1; od; };
+    i := 0;
+    while i < 4 do
+        b[i] := M[q[i]];
+        i := i + 1;
+    od;
+end
+
+search in GHZ with =>! such that true .
+psearch in GHZ with =>! such that P(q[3], |1>) .
+
+// one random execution each: all four bits are equal
+run in GHZ .
+show state 0 .
+run in GHZ .
+show state 0 .
+
+set backend dw .
+
+search in COUNTER with =>! such that true .
+psearch in MEASURED with =>! such that P(q[1], |1>) .
+psearch in GUARD with =>! such that P(q[0], |1>) .
+psearch in GHZ with =>! such that P(q[3], |1>) .
+run in GHZ .
+show state 0 .
+
+quit .

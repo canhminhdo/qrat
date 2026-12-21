@@ -14,14 +14,14 @@ No more solutions.
 states: 4
 state 0, quantum state:
 10: (-1,0)
-===[ q = RX[q]; ]===>
+===[ RX[q](-0.5); ]===>
 state 1, quantum state:
 10: (-0.969,0)
 11: (-0,-0.247)
-===[ q = RX[q]; ]===>
+===[ RX[q](0.5); ]===>
 state 2, quantum state:
 10: (-1,0)
-===[ r = RZ[r]; ]===>
+===[ RZ[r](-0.5); ]===>
 state 3, quantum state:
 10: (-0.969,0.247)
 [31mError: The measurement result must be 0 or 1 at line 25[0m

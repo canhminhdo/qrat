@@ -6,14 +6,14 @@
 #define PROPEXPNODE_HPP
 
 #include "ExpNode.hpp"
-#include "core/Symbol.hpp"
+#include "ast/QVarExpNode.hpp"
 #include <vector>
 
 class PropExpNode : public ExpNode {
 public:
-    PropExpNode(Symbol *var, ExpNode *expr);
+    PropExpNode(QVarExpNode *var, ExpNode *expr);
 
-    PropExpNode(Symbol *var1, Symbol *var2, ExpNode *expr);
+    PropExpNode(QVarExpNode *var1, QVarExpNode *var2, ExpNode *expr);
 
     ~PropExpNode() override = default;
 
@@ -21,7 +21,8 @@ public:
 
     bool isEqual(const Node &other) const override;
 
-    std::vector<Symbol *> getVars() const;
+    // the qubits, each with a constant index
+    const std::vector<QVarExpNode *> &getVars() const;
 
     ExpNode *getExpr() const;
 
@@ -33,7 +34,7 @@ public:
     void info() override;
 
 private:
-    std::vector<Symbol *> vars;
+    std::vector<QVarExpNode *> vars;
     ExpNode *expr;
 };
 #endif //PROPEXPNODE_HPP

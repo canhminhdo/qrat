@@ -38,7 +38,7 @@ ctest --test-dir build -R teleportProg # run a single test by name
 ctest --test-dir build --output-on-failure
 ```
 
-Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five groups:
+Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in six groups:
 
 - `test/<name>/` — programs run under the default (`mqt`) backend (`teleport`, `loop`, `rus`, `grover`).
 - `test/exact/<name>/` — the exact backend, selected by `set backend dw .` in the `.qw` script. `teleport`,
@@ -63,7 +63,10 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five g
   (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
   the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors),
   `signed-numbers` (signs in gate parameters, coefficients, ket terms, array sizes and command arguments, which became their
-  own token), `if-then` (`if … then … fi` without `else`: one state fewer than `else skip;`, nested `fi; fi;`
+  own token), `gate-params` (how a gate prints its parameters in `show path` and runtime errors: constant names,
+  shortest decimals without an exponent, one to three parameters), `phase-gate` (the phase gate `P[q](theta)`, `CP`
+  and `MCP` next to projectors `P(q, |0>)` sharing the keyword, hand-derived amplitudes, its parse errors, and the
+  exact backend rejecting it), `if-then` (`if … then … fi` without `else`: one state fewer than `else skip;`, nested `fi; fi;`
   ending a loop body, inside `atomic`, printed without `else`, under both backends), `break-continue` (`break;`
   and `continue;` as steps: repeat-until-success leaving by `break` (20 states, probability 7/8, exact under
   `dw`), `continue` back to a measurement guard, `break` from an inner loop only, both inside `atomic` and a
@@ -100,6 +103,13 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in five g
   one run, count near the expected 1464), `atomic`, `errors` (state 0 after a runtime error, no run under `dw`) and
   `loop-check` (a loop in `atomic` that never ends stops the run after `set loop check on .`, reported at state 0
   with the right loop under both backends; loops that end give the same final state with the check on and off).
+- `test/qarray/<name>/` — qubit arrays, under both backends: `declare-init` (arrays next to scalar qubits, including
+  an array `q` with a scalar `q1`, every init form, the qubit order in `show prob|amp`, `random` elements drawn as
+  for scalars), `grover` (`test/grover` with its qubits in an array and `while` loops in `atomic`: the same solution,
+  probability and 126 states), `dynamic-index` (indices from a loop counter outside `atomic` (11 states derived by
+  hand), from a measured value, in `b[i] := M[q[i]]` and `M[q[i]]` guards, and under `run`), `errors` (index out of
+  range and a qubit used twice at runtime, also in `atomic`, under `psearch` and `run`, and every parse error of
+  qubit arrays) and `props` (`P`, `span`, `init[...]` and Bell projectors on elements; non-literal indices rejected).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -144,7 +154,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    the build tree) — parses `.qw` source and interactive REPL commands into an AST.
 2. **AST** (`src/ast/`, `include/ast/`) — statement/expression node hierarchy (`StmNode`, `ExpNode` base classes;
    `UnitaryStmNode`, `AssignStmNode`, `MeasAssignStmNode`, `CondStmNode`, `WhileStmNode`, `AtomicStmNode`,
-   `SkipStmNode`, `BreakStmNode`, `ContinueStmNode`, `MeasExpNode`, `CVarExpNode`,
+   `SkipStmNode`, `BreakStmNode`, `ContinueStmNode`, `MeasExpNode`, `CVarExpNode`, `QVarExpNode`,
    `PropExpNode`, `KetExpNode`, `QubitExpNode`, `CondExpNode`, `BoolExpNode`, `OpExpNode`, `NumExpNode`,
    `ConstExpNode`, `InitExpNode`, `SpanExpNode`, `ProductKetExpNode`, `MathConstExpNode`, `CachedNode`,
    `StmSeq`). A `StmSeq` is a plain
@@ -157,6 +167,9 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    the identity defaults of `StmNode`, are created with plain `new`, and are never shared. Ownership follows
    from that: the `CachedNode` owns the shared nodes, and a `StmSeq` owns the non-shared statements it contains
    (`StmSeq::~StmSeq` skips shared ones). A shared node therefore must not hold anything tied to one position.
+   A qubit operand (of a gate, `M[..]`, `P(..)`, `span[..]`, `init[..]`) is a `QVarExpNode`: a qubit variable and,
+   for an array element, its index expression (null for a scalar). A literal index is stored as one integer node
+   (`q[-0]` is `q[0]`), so equal elements are one node and gates on them stay shared.
 3. **Interpreter** (`include/core/Interpreter.hpp`, `src/core/Interpreter.cpp`) — the central coordinator invoked
    from the Bison actions in `parser.y`. Owns the current `SyntaxProg`, the active simulation backend
    (`SimulationBase *ddSim`, constructed in `initDDSimulation()` via `SimulationFactory::create()`), and the active
@@ -173,7 +186,9 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `extern/exact-dd`'s own `dd::exact` namespace headers): gate application, measurement with probability, refcounting/GC, property
    projectors/tests, and display, all in terms of the backend-neutral state handle `QState` (named for
    "quantum state"; its classical counterpart is `CState`, see Graph search below; the backends never see
-   classical variables) (`include/dd/QState.hpp`, a `std::variant<qc::VectorDD, dd::exact::DwVEdge>`)
+   classical variables, so they apply a gate to and measure resolved qubit positions: `applyGate(gate, qubits, v)`
+   with the controls then the targets, and `measureWithProb(qubit, v)`; the search evaluates qubit array indices)
+   (`include/dd/QState.hpp`, a `std::variant<qc::VectorDD, dd::exact::DwVEdge>`)
    and the probability type `Prob`
    (`include/utility/Prob.hpp`, a double plus optional exact `Dw`; `raw()` returns the plain double and throws if an
    exact value is attached, `approx()` always succeeds via `Dw::toComplexFloat()`, `exactValue()` promotes literal
@@ -192,7 +207,13 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
      dividing by the input state's squared norm at every measurement so consecutive measurements stay correct.
      Initial values are kept exactly as written, so they may be unnormalized too. `init[q]` projectors relocate
      the stored 1-qubit init state to the property's target qubit by rebuilding |v⟩⟨v|/⟨v|v⟩ from its two exact
-     amplitudes.
+     amplitudes. Gate DDs are cached per gate node and qubit positions (`gateCache`), since one node with a
+     classical index stands for different gates.
+   Qubit positions (`SimulationBase::initQVarMap`, `getQubit(var, element)`): qubit variables sorted by name (the part
+   before the first digit, then the number that starts there, a name without one first, then the whole name:
+   `q0 < q1 < q10`, `q < q1`), each taking one position, an array `arraySize` consecutive ones in index order.
+   Initial one-qubit states (`initStateMap`) are keyed by position; `random` ones are drawn in declaration order,
+   an array's in index order.
 5. **Control-flow graph** (`include/core/ControlFlowGraph.hpp`, `src/core/ControlFlowGraph.cpp`) — built once per
    program by `SyntaxProg::addStmSeq()` and owned by the `SyntaxProg` (`getCfg()`). It is a
    `std::vector<Location>`; a location is identified by its index in that vector, and that integer is the
@@ -245,6 +266,9 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `set()` for a copy with one slot changed), so equal classical states compare by pointer. Steps that do not
    touch classical values pass the parent's handle on. `buildInitialState()` interns the store of the classical
    init values. A program without classical variables has one empty store, so its states are unchanged.
+   A gate or measurement on a qubit array element evaluates its index on the state's classical store
+   (`SearchGraph::gateQubits`/`measuredQubit`, used by the search, `atomic` and `run`) and fails with a
+   `ClassicalError` when it is out of range or when two operands of a gate are the same qubit.
    `show path`/`show state` and search solutions print a `classical state: b = 1, c = {0, 1, 0}` line before
    the quantum state, only when the program declares classical variables (`SearchGraph::printClassicalState`).
    - `ProgramRun` (`run` command, `include/core/ProgramRun.hpp`) — a third `SearchGraph` subclass for simulation,
@@ -280,21 +304,38 @@ begin
 end
 ```
 
-**Variables.** `qubit` variables form the quantum state; `bit` and `int` variables and fixed-size arrays of
-them (`c : bit[3];`, `n : int[4];`, size ≥ 1) are classical and live in the classical state (see Graph search).
-`int` is a C++ `int` (32-bit). Classical types are rejected under `const`; a name declared twice, or more than
-`SyntaxProg::maxCSlots` = 65536 classical values, is a parse error. `SyntaxProg::getQVars()`/`getCVars()`
-return the two kinds in declaration order, and `getNqubits()` counts qubits only; a classical variable used
-where a qubit is required (gate operand, `M[..]`, `P(..)`, `span[..]`, `init[..]`) is a parse error, and a
-program without qubits is rejected when the simulation is built (`SimulationFactory::create`). Assignments
-read and write them, and `if`/`while` conditions test them (see below).
+**Variables.** `qubit` variables and fixed-size qubit arrays (`q : qubit[5];`, size ≥ 1) form the quantum state;
+`bit` and `int` variables and fixed-size arrays of them (`c : bit[3];`, `n : int[4];`, size ≥ 1) are classical and
+live in the classical state (see Graph search). `int` is a C++ `int` (32-bit). Classical types and arrays are
+rejected under `const`; a name declared twice, more than `SyntaxProg::maxCSlots` = 65536 classical values, or more
+than `SyntaxProg::maxQubits` = 65536 qubits (MQT's qubit type; each qubit also costs about 0.5 MB of MQT's tables)
+is a parse error. `SyntaxProg::getQVars()`/`getCVars()` return the two kinds in declaration order, and
+`getNqubits()` counts qubits only, one per array element; a classical variable used where a qubit is required
+(gate operand, `M[..]`, `P(..)`, `span[..]`, `init[..]`) is a parse error, and a program without qubits is rejected
+when the simulation is built (`SimulationFactory::create`). Assignments read and write them, and `if`/`while`
+conditions test them (see below).
+
+A qubit array element is written `q[e]`. In a statement (gate operand, `M[..]`) `e` is any `cexp`, evaluated at
+each step on the state's classical values, so `while i < 5 do H[q[i]]; i := i + 1; od;` and `i := M[r]; X[q[i]];`
+work. In a property (`P(..)`, `span[..]`, `init[..]`) `e` must be an integer literal, since a property is compiled
+once and tested on the quantum state alone. Parse errors: an array without an index, an index on a scalar qubit, a
+literal index out of range (also with minus signs: `q[-1]`), a non-literal index in a property, and the same qubit
+twice in a gate whose operands are all constant (`CX[q0, q0]`, `CX[q[1], q[- -1]]`). Runtime errors, reported like
+classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used twice` (`CX[q[i], q[j]]` with
+`i = j`). Whole-array operands (`MCZ[q]`) and slices are not supported.
 
 **Statements** (`stm` rule; one AST node class per kind, see `src/ast/`):
 - `skip;` — no-op (`SkipStmNode`).
 - `<GATE>[<qubits>];` or `<GATE>[<qubits>](<params>);` — unitary gate application (`UnitaryStmNode`, built by
   `DDOperation::makeOperation`). Gate names come from `DEFINE_SINGLE_TARGET_OPERATION` in
   `include/dd/mqt/DDSimulation.hpp` plus two-target/controlled (`C…`)/multi-controlled (`MC…`) variants;
-  parametrized gates take 0–3 angle params (`pi`, `pi/2`, `pi/4`, `tau`, `e`, or a numeric literal). The exact
+  parametrized gates take 0–3 angle params (`pi`, `pi2` for π/2, `pi4` for π/4, `tau`, `e`, or a signed numeric
+  literal; `pi/2` is a syntax error). Only the values are stored, so a gate prints as `RX[q](pi2);`: the name of a
+  constant when a parameter has exactly its value, otherwise the shortest decimal that reads back as the same
+  value, without an exponent (`-1/2` prints as `-0.5`), as written by `formatParam()` in
+  `src/ast/UnitaryStmNode.cpp`. The phase gate `P[q](theta)` shares the keyword `P` with projectors `P(q, |0>)`:
+  the lexer returns `KW_PROJ` carrying the gate's `GateInfo`, and the parser takes it as a gate in `operationWithParams`
+  (followed by `[`) or as a projector (followed by `(`); `CP` and `MCP` lex as gates directly. The exact
   backend only accepts the Clifford+T subset of this gate set (see `DwSimulation` above); anything else is
   rejected with a clear error rather than being silently approximated.
 - `if <guard> then <stmts> else <stmts> fi;` (`CondStmNode`) and `while <guard> do <stmts> od;`
@@ -323,7 +364,9 @@ read and write them, and `if`/`while` conditions test them (see below).
   parse time, using `hasMeasGuard()` of `CondStmNode`/`WhileStmNode`), since a step must be deterministic.
 
 **Expressions:**
-- Initial values (`init` assignments, one qubit each): `random` (`KetExpNode`), or a one-qubit ket written as
+- Initial values (`init` assignments, one qubit each; a qubit array takes a brace list with one per element,
+  `q := {|0>, random, |+>};`, or one element at a time, `q[2] := |1>;`, stored in `VarSymbol::getQInitValue()`):
+  `random` (`KetExpNode`), or a one-qubit ket written as
   in a span (see `span` below), e.g. `q0 := random;`, `q1 := |0>;`, `q2 := (1 + i) . |0> + omega . |1>;`.
   Both backends evaluate the ket with `subspace::initAmplitudes()`; `mqt` scales it to unit length, `dw` keeps
   it exactly as written. A ket on another number of qubits or an unknown coefficient is a parse error; a zero
@@ -356,9 +399,9 @@ read and write them, and `if`/`while` conditions test them (see below).
 
 **Properties** (named via `prop`, or written inline for `search`/`psearch`/reused by `pcheck`):
 - `true` / `false` (`BoolExpNode`).
-- `proj(q, <basis>)` — projector of qubit `q` onto a basis state, or `init[q]` for its declared initial state
-  (`PropExpNode` / `InitExpNode`).
-- `proj(q1, q2, <bellState>)` — two-qubit projector onto a Bell state.
+- `P(q, <basis>)` — projector of qubit `q` onto a basis state, or `init[q]` for its declared initial state
+  (`PropExpNode` / `InitExpNode`). The keyword `P` is also the phase gate `P[q](theta)` (see Statements).
+- `P(q1, q2, <bellState>)` — two-qubit projector onto a Bell state.
 - `span[q1, ..., qk]{<ket>, ...}` — the subspace spanned by the kets on the listed qubits (`SpanExpNode`; any
   qubits, adjacent or not). Kets need not be normalized or independent. A ket is a linear combination (`+`, `-`,
   parentheses, `<coeff> . <ket>`) of product kets `|01+->` (`ProductKetExpNode`; character i is the i-th
@@ -390,9 +433,11 @@ read and write them, and `if`/`while` conditions test them (see below).
 **Commands** (REPL / script-level, drive the `Interpreter`): `load <file> .`, `search [bound{, depth}] in <Prog>
 with <arrow> such that <property> .` and `psearch ...` (qualitative vs. probabilistic reachability; `<arrow>` is
 one of `=>1 =>* =>+ =>!`, see `Search::Type`), `pcheck [, depth] in <Prog> with "<formula>" <args> .` (export to
-PRISM/Storm), `show path/state <id> .`, `show prob|amp of basis '<bits>' in state <id> .` (`<bits>` lists the qubits in declaration
-order — first character = first declared qubit — in both backends; the `quantum state:` listing prints its
-labels the other way round, last declared qubit first), `run in <Prog> .` (one random execution; prints
+PRISM/Storm), `show path/state <id> .`, `show prob|amp of basis '<bits>' in state <id> .` (`<bits>` lists the qubits
+by position — sorted by name as described under Quantum simulation, an array's elements together in index order,
+which is declaration order for names like `q0, q1, q2` — first character = position 0, in both backends; the
+`quantum state:` listing prints its labels the other way round, last position first), `run in <Prog> .` (one random
+execution; prints
 only `Final state (state 0)`, which the `show` commands then query), `set show timing on|off
 .`, `set random seed <n> .`, `set backend mqt|dw .` (selects the simulation backend for subsequent
 commands; `backend` is a reserved keyword), `set loop check on|off .` (reports loops in `atomic` that never end;

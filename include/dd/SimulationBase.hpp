@@ -7,6 +7,7 @@
 
 #include "ast/MeasExpNode.hpp"
 #include "ast/PropExpNode.hpp"
+#include "ast/QVarExpNode.hpp"
 #include "ast/SpanExpNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
 #include "core/SyntaxProg.hpp"
@@ -32,7 +33,8 @@ public:
 
     [[nodiscard]] virtual QState getInitialState() const = 0;
 
-    [[nodiscard]] virtual QState applyGate(UnitaryStmNode *stm, const QState &v) = 0;
+    // the gate on the given qubits: its controls, then its targets, in operand order
+    [[nodiscard]] virtual QState applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, const QState &v) = 0;
 
     virtual void incRef(const QState &v) = 0;
 
@@ -49,7 +51,7 @@ public:
         Prob pOne;
     };
 
-    [[nodiscard]] virtual MeasureResult measureWithProb(MeasExpNode *expr, const QState &v) = 0;
+    [[nodiscard]] virtual MeasureResult measureWithProb(qc::Qubit qubit, const QState &v) = 0;
 
     [[nodiscard]] virtual QState dropGlobalFactor(const QState &v) const {
         return v;
@@ -72,7 +74,11 @@ public:
 
     virtual void dump() = 0;
 
-    qc::Qubit getQubit(Symbol *symbol);
+    // the position in the quantum state of an element of a qubit variable (element 0 of a scalar)
+    [[nodiscard]] qc::Qubit getQubit(const VarSymbol *var, int element = 0) const;
+
+    // the position of a qubit with a constant index
+    [[nodiscard]] qc::Qubit getQubit(const QVarExpNode *ref) const;
 
     struct PropHash {
         std::size_t operator()(const PropExpNode *node) const {
@@ -121,9 +127,9 @@ protected:
     SyntaxProg *prog;
     std::size_t nqubits{};
 
-    // mapping from variable to qubit and vice versa
+    // mapping from a qubit variable to the position of its first element, and from a position to its name
     using QuantumVariableMap = std::map<int, int>;
-    using RevQuantumVariableMap = std::map<int, int>;
+    using RevQuantumVariableMap = std::map<int, std::string>;
     QuantumVariableMap qVarMap;
     RevQuantumVariableMap revQVarMap;
 

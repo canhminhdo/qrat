@@ -19,11 +19,11 @@ SymbolTable::~SymbolTable() {
     vars.clear();
 }
 
-VarSymbol *SymbolTable::addVarSymbol(int name, Type type, Node *value, int arraySize, int slot) {
+VarSymbol *SymbolTable::addVarSymbol(int name, Type type, int arraySize, int slot) {
     if (simTab.find(name) != simTab.end()) {
         return nullptr;
     }
-    auto *varPtr = new VarSymbol(name, type, value, arraySize, slot);
+    auto *varPtr = new VarSymbol(name, type, arraySize, slot);
     simTab[name] = varPtr;
     vars.push_back(varPtr);
     return varPtr;

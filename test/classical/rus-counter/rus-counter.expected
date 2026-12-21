@@ -34,7 +34,7 @@ states: 18
 state 0, classical state: i = 0, b = 0
 quantum state:
 0: (1,0)
-===[ a = H[a]; ]===>
+===[ H[a]; ]===>
 state 1, classical state: i = 0, b = 0
 quantum state:
 0: (0.707,0)
@@ -44,7 +44,7 @@ quantum state:
 state 3, classical state: i = 0, b = 0
 quantum state:
 0: (1,0)
-===[ while b = 0 and i < 2 do i := i + 1;a = H[a];b := M[a]; od; ]===>
+===[ while b = 0 and i < 2 do i := i + 1;H[a];b := M[a]; od; ]===>
 state 5, classical state: i = 0, b = 0
 quantum state:
 0: (1,0)
@@ -52,7 +52,7 @@ quantum state:
 state 6, classical state: i = 1, b = 0
 quantum state:
 0: (1,0)
-===[ a = H[a]; ]===>
+===[ H[a]; ]===>
 state 7, classical state: i = 1, b = 0
 quantum state:
 0: (0.707,0)
@@ -62,7 +62,7 @@ quantum state:
 state 9, classical state: i = 1, b = 0
 quantum state:
 0: (1,0)
-===[ while b = 0 and i < 2 do i := i + 1;a = H[a];b := M[a]; od; ]===>
+===[ while b = 0 and i < 2 do i := i + 1;H[a];b := M[a]; od; ]===>
 state 11, classical state: i = 1, b = 0
 quantum state:
 0: (1,0)
@@ -70,7 +70,7 @@ quantum state:
 state 12, classical state: i = 2, b = 0
 quantum state:
 0: (1,0)
-===[ a = H[a]; ]===>
+===[ H[a]; ]===>
 state 13, classical state: i = 2, b = 0
 quantum state:
 0: (0.707,0)
@@ -80,7 +80,7 @@ quantum state:
 state 15, classical state: i = 2, b = 0
 quantum state:
 0: (1,0)
-===[ while b = 0 and i < 2 do i := i + 1;a = H[a];b := M[a]; od; ]===>
+===[ while b = 0 and i < 2 do i := i + 1;H[a];b := M[a]; od; ]===>
 state 17, classical state: i = 2, b = 0
 quantum state:
 0: (1,0)

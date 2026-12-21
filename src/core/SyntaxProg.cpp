@@ -28,18 +28,26 @@ std::string SyntaxProg::addVarDecl(TokenList *variables, TypeInfo typeInfo) {
                 return "A program can have at most " + std::to_string(maxCSlots) +
                        " classical values (scalars and array elements)";
             }
-            auto *var = symTab.addVarSymbol(variable.code(), typeInfo.type, nullptr, typeInfo.size,
+            auto *var = symTab.addVarSymbol(variable.code(), typeInfo.type, typeInfo.size,
                                             static_cast<int>(ncslots));
             if (var == nullptr) {
                 return std::string(variable.name()) + " is already declared";
             }
             ncslots += numSlots;
+        } else if (typeInfo.type == Type::Qubit) {
+            // a qubit array takes one qubit per element
+            const std::size_t numQubits = typeInfo.size > 0 ? static_cast<std::size_t>(typeInfo.size) : 1;
+            if (nqubits + numQubits > maxQubits) {
+                return "A program can have at most " + std::to_string(maxQubits) +
+                       " qubits (scalars and array elements)";
+            }
+            if (symTab.addVarSymbol(variable.code(), typeInfo.type, typeInfo.size) == nullptr) {
+                return std::string(variable.name()) + " is already declared";
+            }
+            nqubits += numQubits;
         } else {
             if (symTab.addVarSymbol(variable.code(), typeInfo.type) == nullptr) {
                 return std::string(variable.name()) + " is already declared";
-            }
-            if (typeInfo.type == Type::Qubit) {
-                nqubits++;
             }
         }
     }
@@ -53,15 +61,6 @@ std::string SyntaxProg::addConstDecl(TokenList *constants, Type type) {
         }
     }
     return "";
-}
-
-void SyntaxProg::addInit(Token variable, Node *value) {
-    if (auto *varPtr = dynamic_cast<VarSymbol *>(symTab.lookup(variable.code()))) {
-        varPtr->setValue(value);
-    } else {
-        std::cerr << "Error: " << Token::name(variable.code()) << " variable is not declared" << std::endl;
-        exit(1);
-    }
 }
 
 void SyntaxProg::addStmSeq(StmSeq *stmSeq) {

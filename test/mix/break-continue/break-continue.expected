@@ -44,7 +44,7 @@ states: 20
 state 0, classical state: i = 0
 quantum state:
 0: (1,0)
-===[ while i < 3 do i := i + 1;q = H[q];if M[q] = 0 then break; fi; od; ]===>
+===[ while i < 3 do i := i + 1;H[q];if M[q] = 0 then break; fi; od; ]===>
 state 1, classical state: i = 0
 quantum state:
 0: (1,0)
@@ -52,7 +52,7 @@ quantum state:
 state 2, classical state: i = 1
 quantum state:
 0: (1,0)
-===[ q = H[q]; ]===>
+===[ H[q]; ]===>
 state 3, classical state: i = 1
 quantum state:
 0: (0.707,0)
@@ -86,11 +86,11 @@ states: 15
 state 0, classical state: i = 0
 quantum state:
 0: (1,0)
-===[ q = X[q]; ]===>
+===[ X[q]; ]===>
 state 1, classical state: i = 0
 quantum state:
 1: (1,0)
-===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;X[q]; od; ]===>
 (with measurement result: 1)
 state 2, classical state: i = 0
 quantum state:
@@ -107,7 +107,7 @@ quantum state:
 state 5, classical state: i = 1
 quantum state:
 1: (1,0)
-===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;X[q]; od; ]===>
 (with measurement result: 1)
 state 6, classical state: i = 1
 quantum state:
@@ -124,7 +124,7 @@ quantum state:
 state 9, classical state: i = 2
 quantum state:
 1: (1,0)
-===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;X[q]; od; ]===>
 (with measurement result: 1)
 state 10, classical state: i = 2
 quantum state:
@@ -137,11 +137,11 @@ quantum state:
 state 12, classical state: i = 3
 quantum state:
 1: (1,0)
-===[ q = X[q]; ]===>
+===[ X[q]; ]===>
 state 13, classical state: i = 3
 quantum state:
 0: (1,0)
-===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;q = X[q]; od; ]===>
+===[ while M[q] = 1 do i := i + 1;if i < 3 then continue; fi;X[q]; od; ]===>
 (with measurement result: 0)
 state 14, classical state: i = 3
 quantum state:
@@ -183,15 +183,15 @@ states: 5
 state 0, classical state: i = 0, n = 0
 quantum state:
 0: (1,0)
-===[ atomic  { while 1 do i := i + 1;if i = 2 then continue; fi;if i = 4 then break; fi;q = X[q];n := n + 1; od; }  ]===>
+===[ atomic  { while 1 do i := i + 1;if i = 2 then continue; fi;if i = 4 then break; fi;X[q];n := n + 1; od; }  ]===>
 state 1, classical state: i = 4, n = 2
 quantum state:
 0: (1,0)
-===[ while 1 do atomic  { q = H[q]; } break; od; ]===>
+===[ while 1 do atomic  { H[q]; } break; od; ]===>
 state 2, classical state: i = 4, n = 2
 quantum state:
 0: (1,0)
-===[ atomic  { q = H[q]; }  ]===>
+===[ atomic  { H[q]; }  ]===>
 state 3, classical state: i = 4, n = 2
 quantum state:
 0: (0.707,0)

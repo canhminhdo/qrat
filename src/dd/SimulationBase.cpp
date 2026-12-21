@@ -11,6 +11,8 @@
 #include "dd/SubspaceAlgebra.hpp"
 #include "Configuration.hpp"
 #include <algorithm>
+#include <cassert>
+#include <cctype>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -45,6 +47,34 @@ namespace {
         std::set_union(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(u));
         return u;
     }
+
+    // Orders qubit names by the part before the first digit, then by the number that starts there (a name without
+    // one comes first), then by the whole name: q0 < q1 < q2 < q10, and q < q1.
+    bool qubitNameLess(const std::string &a, const std::string &b) {
+        auto isDigit = [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; };
+        const auto itA = std::find_if(a.begin(), a.end(), isDigit);
+        const auto itB = std::find_if(b.begin(), b.end(), isDigit);
+        const std::string prefixA(a.begin(), itA);
+        const std::string prefixB(b.begin(), itB);
+        if (prefixA != prefixB) {
+            return prefixA < prefixB;
+        }
+        // the numbers as digit strings without leading zeros, compared by value without overflow
+        auto number = [&](std::string::const_iterator it, std::string::const_iterator end) {
+            const auto last = std::find_if_not(it, end, isDigit);
+            it = std::find_if(it, last, [](char c) { return c != '0'; });
+            return std::string(it, last);
+        };
+        const std::string numA = number(itA, a.end());
+        const std::string numB = number(itB, b.end());
+        if (numA.size() != numB.size()) {
+            return numA.size() < numB.size();
+        }
+        if (numA != numB) {
+            return numA < numB;
+        }
+        return a < b;
+    }
 }// namespace
 
 SimulationBase::SimulationBase(SyntaxProg *prog) : prog{prog}, nqubits{prog->getNqubits()} {
@@ -55,40 +85,28 @@ SimulationBase::SimulationBase(SyntaxProg *prog) : prog{prog}, nqubits{prog->get
 void SimulationBase::initQVarMap() {
     std::vector<VarSymbol *> vars = prog->getQVars();
     // lexically sort variables by names in lexicographical order
-    sort(vars.begin(), vars.end(), [](VarSymbol *v1, VarSymbol *v2) {
-        std::string a = std::string(Token::name(v1->getName()));
-        std::string b = std::string(Token::name(v2->getName()));
-        // Find where the numeric part starts
-        auto isDigit = [](char c) { return std::isdigit(c); };
-
-        auto itA = std::find_if(a.begin(), a.end(), isDigit);
-        auto itB = std::find_if(b.begin(), b.end(), isDigit);
-
-        // Extract string prefix
-        std::string prefixA(a.begin(), itA);
-        std::string prefixB(b.begin(), itB);
-
-        // Compare prefixes
-        if (prefixA != prefixB) {
-            return prefixA < prefixB;
-        }
-
-        // Extract numeric part
-        int numA = std::stoi(std::string(itA, a.end()));
-        int numB = std::stoi(std::string(itB, b.end()));
-
-        // Compare numbers
-        return numA < numB;
+    std::sort(vars.begin(), vars.end(), [](VarSymbol *v1, VarSymbol *v2) {
+        return qubitNameLess(Token::name(v1->getName()), Token::name(v2->getName()));
     });
-    for (int i = 0; i < vars.size(); i++) {
-        qVarMap.insert({vars.at(i)->getName(), i});
-        revQVarMap.insert({i, vars.at(i)->getName()});
+    // the elements of an array take consecutive positions in index order
+    int position = 0;
+    for (auto *var: vars) {
+        const std::string name = Token::name(var->getName());
+        qVarMap.insert({var->getName(), position});
+        for (int element = 0; element < var->getNumSlots(); element++) {
+            revQVarMap.insert({position + element, var->isArray() ? name + "[" + std::to_string(element) + "]" : name});
+        }
+        position += var->getNumSlots();
     }
 }
 
-qc::Qubit SimulationBase::getQubit(Symbol *symbol) {
-    assert(dynamic_cast<VarSymbol *>(symbol) != nullptr);
-    return qVarMap[symbol->getName()];
+qc::Qubit SimulationBase::getQubit(const VarSymbol *var, int element) const {
+    assert(element >= 0 && element < var->getNumSlots());
+    return static_cast<qc::Qubit>(qVarMap.at(var->getName()) + element);
+}
+
+qc::Qubit SimulationBase::getQubit(const QVarExpNode *ref) const {
+    return getQubit(ref->getVar(), ref->constIndex());
 }
 
 void SimulationBase::initProperty(ExpNode *expNode) {
@@ -131,15 +149,15 @@ const SimulationBase::CompiledProp &SimulationBase::compile(ExpNode *expNode) {
         }
     } else if (auto *propNode = dynamic_cast<PropExpNode *>(expNode)) {
         std::vector<int> support;
-        for (auto *var: propNode->getVars()) {
-            support.push_back(static_cast<int>(getQubit(var)));
+        for (auto *ref: propNode->getVars()) {
+            support.push_back(static_cast<int>(getQubit(ref)));
         }
         std::sort(support.begin(), support.end());
         result = {support, projAtom(propNode), isDiagonalAtom(propNode)};
     } else if (auto *spanNode = dynamic_cast<SpanExpNode *>(expNode)) {
         std::vector<int> support;
-        for (auto *var: spanNode->getVars()) {
-            support.push_back(static_cast<int>(getQubit(var)));
+        for (auto *ref: spanNode->getVars()) {
+            support.push_back(static_cast<int>(getQubit(ref)));
         }
         std::sort(support.begin(), support.end());
         result = {support, projSpan(spanNode), spanNode->isDiagonal()};

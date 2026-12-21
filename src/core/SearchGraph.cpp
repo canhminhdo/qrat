@@ -7,11 +7,38 @@
 #include "core/ClassicalError.hpp"
 #include "core/ClassicalEval.hpp"
 #include "core/EndlessLoopCheck.hpp"
+#include "core/Token.hpp"
 #include "core/global.hpp"
 #include "utility/Tty.hpp"
 #include <algorithm>
 #include <iomanip>
 #include <stdexcept>
+#include <string>
+
+namespace {
+    // the element a qubit refers to on the classical state c
+    int elementOf(const QVarExpNode *ref, const CState &c) {
+        if (ref->getIndex() == nullptr) {
+            return 0;
+        }
+        auto *var = ref->getVar();
+        const int index = classical::eval(ref->getIndex(), c);
+        if (index < 0 || index >= var->getArraySize()) {
+            throw ClassicalError("Index " + std::to_string(index) + " is out of range for " +
+                                 Token::name(var->getName()) + " (size " + std::to_string(var->getArraySize()) + ")");
+        }
+        return index;
+    }
+
+    // the name of an element, as in q0 or q[2]
+    std::string elementName(const VarSymbol *var, int element) {
+        std::string name = Token::name(var->getName());
+        if (var->isArray()) {
+            name += "[" + std::to_string(element) + "]";
+        }
+        return name;
+    }
+}// namespace
 
 SearchGraph::~SearchGraph() {
     for (auto state: seenStates) {
@@ -80,9 +107,37 @@ void SearchGraph::procSkipStm(const ControlFlowGraph::Location &loc, State *curr
     }
 }
 
+std::vector<qc::Qubit> SearchGraph::gateQubits(UnitaryStmNode *gate, StmNode *stm, const CState &c) const {
+    try {
+        std::vector<qc::Qubit> qubits;
+        for (auto *ref: gate->getOperands()) {
+            const int element = elementOf(ref, c);
+            const auto qubit = ddSim->getQubit(ref->getVar(), element);
+            if (std::find(qubits.begin(), qubits.end(), qubit) != qubits.end()) {
+                throw ClassicalError("Qubit " + elementName(ref->getVar(), element) + " is used twice");
+            }
+            qubits.push_back(qubit);
+        }
+        return qubits;
+    } catch (ClassicalError &e) {
+        e.setStm(stm);
+        throw;
+    }
+}
+
+qc::Qubit SearchGraph::measuredQubit(MeasExpNode *meas, StmNode *stm, const CState &c) const {
+    try {
+        auto *ref = meas->getQubit();
+        return ddSim->getQubit(ref->getVar(), elementOf(ref, c));
+    } catch (ClassicalError &e) {
+        e.setStm(stm);
+        throw;
+    }
+}
+
 void SearchGraph::procUnitaryStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
     auto v = currentState->current;
-    auto v1 = ddSim->applyGate(loc.gate, v);
+    auto v1 = ddSim->applyGate(loc.gate, gateQubits(loc.gate, loc.stm, currentState->classical), v);
     if (ddSim->isUnreferenced(v1)) {
         ddSim->incRef(v1);
     }
@@ -111,7 +166,8 @@ void SearchGraph::procAssignStm(const ControlFlowGraph::Location &loc, State *cu
 void SearchGraph::procMeasureStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
     auto cState1 = classical::storeOutcome(loc.measAssign, currentState->classical, 1, cStateTab);
     auto cState0 = classical::storeOutcome(loc.measAssign, currentState->classical, 0, cStateTab);
-    auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(loc.measAssign->getMeas(), currentState->current);
+    const auto qubit = measuredQubit(loc.measAssign->getMeas(), loc.stm, currentState->classical);
+    auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(qubit, currentState->current);
     procCondBranch(currentState, loc.next[0], cState1, v1, pOne, 1, timer);
     if (checkSearchCondition()) {
         procCondBranch(currentState, loc.next[0], cState0, v0, pZero, 0, timer);
@@ -119,7 +175,8 @@ void SearchGraph::procMeasureStm(const ControlFlowGraph::Location &loc, State *c
 }
 
 void SearchGraph::procBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
-    auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(loc.meas, currentState->current);
+    const auto qubit = measuredQubit(loc.meas, loc.stm, currentState->classical);
+    auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(qubit, currentState->current);
     procCondBranch(currentState, loc.next[1], currentState->classical, v1, pOne, 1, timer);
     if (checkSearchCondition()) {
         procCondBranch(currentState, loc.next[0], currentState->classical, v0, pZero, 0, timer);
@@ -152,7 +209,7 @@ void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *cu
                 pc = inner.next[0];
                 break;
             case ControlFlowGraph::Kind::UNITARY: {
-                auto v1 = ddSim->applyGate(inner.gate, v);
+                auto v1 = ddSim->applyGate(inner.gate, gateQubits(inner.gate, inner.stm, CState(&values)), v);
                 ddSim->decRef(v);
                 ddSim->incRef(v1);
                 ddSim->garbageCollect();

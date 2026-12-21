@@ -33,7 +33,7 @@ states: 3
 state 0, classical state: i = 0, n = 3, c = {0, 0, 0}
 quantum state:
 0: (1,0)
-===[ atomic  { while i < n do c[i] := 1;q = X[q];i := i + 1; od;if c[2] = 1 then q = H[q];if i = 3 then n := 10; else n := 20; fi; else skip; fi;if i > 5 then i := 0; else i := i * 2; fi; }  ]===>
+===[ atomic  { while i < n do c[i] := 1;X[q];i := i + 1; od;if c[2] = 1 then H[q];if i = 3 then n := 10; else n := 20; fi; else skip; fi;if i > 5 then i := 0; else i := i * 2; fi; }  ]===>
 state 1, classical state: i = 6, n = 10, c = {1, 1, 1}
 quantum state:
 0: (0.707,0)
@@ -71,14 +71,14 @@ search in IDX with =>! such that true .
 state 0, classical state: i = 0, c = {0, 0}
 quantum state:
 0: (1,0)
-===[ q = H[q]; ]===>
+===[ H[q]; ]===>
 state 1, classical state: i = 0, c = {0, 0}
 quantum state:
 0: (0.707,0)
 1: (0.707,0)
 ==========================================
 psearch in DIV with =>! such that true .
-[31mError: Division by zero at state 0: if i / j > 0 then skip; else q = X[q]; fi;[0m
+[31mError: Division by zero at state 0: if i / j > 0 then skip; else X[q]; fi;[0m
 Loop check is on.
 ==========================================
 search in SPIN with =>! such that true .
@@ -86,17 +86,17 @@ search in SPIN with =>! such that true .
 state 0, classical state: b = 0
 quantum state:
 0: (1,0)
-===[ q = H[q]; ]===>
+===[ H[q]; ]===>
 state 1, classical state: b = 0
 quantum state:
 0: (0.707,0)
 1: (0.707,0)
 ==========================================
 search in CYCLE with =>! such that true .
-[31mError: Endless loop (it repeats a classical state) at state 1: while 1 do q = X[q];i := (i + 1) % 4; od;[0m
+[31mError: Endless loop (it repeats a classical state) at state 1: while 1 do X[q];i := (i + 1) % 4; od;[0m
 ==========================================
 search in INNER with =>! such that true .
-[31mError: Endless loop (it repeats a classical state) at state 1: while j < 2 do q = X[q]; od;[0m
+[31mError: Endless loop (it repeats a classical state) at state 1: while j < 2 do X[q]; od;[0m
 ==========================================
 search in OUTER with =>! such that true .
 [31mError: Endless loop (it repeats a classical state) at state 1: while 1 do j := 0;while j < 2 do j := j + 1; od;i := 1 - i; od;[0m
@@ -116,7 +116,7 @@ states: 3
 state 0, classical state: i = 0, n = 3, c = {0, 0, 0}
 quantum state:
 0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
-===[ atomic  { while i < n do c[i] := 1;q = X[q];i := i + 1; od;if c[2] = 1 then q = H[q];if i = 3 then n := 10; else n := 20; fi; else skip; fi;if i > 5 then i := 0; else i := i * 2; fi; }  ]===>
+===[ atomic  { while i < n do c[i] := 1;X[q];i := i + 1; od;if c[2] = 1 then H[q];if i = 3 then n := 10; else n := 20; fi; else skip; fi;if i > 5 then i := 0; else i := i * 2; fi; }  ]===>
 state 1, classical state: i = 6, n = 10, c = {1, 1, 1}
 quantum state:
 0: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
@@ -134,7 +134,7 @@ Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
 states: 2
 ==========================================
 search in CYCLE with =>! such that true .
-[31mError: Endless loop (it repeats a classical state) at state 1: while 1 do q = X[q];i := (i + 1) % 4; od;[0m
+[31mError: Endless loop (it repeats a classical state) at state 1: while 1 do X[q];i := (i + 1) % 4; od;[0m
 Loop check is off.
 ==========================================
 psearch in TWO with =>! such that true .

@@ -1,0 +1,54 @@
+set show timing off .
+set random seed 0 .
+
+// test/grover with its five qubits in an array and the gates of each step in classical while loops inside the atomic
+// block. The quantum part is the same, so the search finds the same solution with the same probability in the same
+// number of states (126); the classical state is the same along every path after the atomic step.
+// #qubit: 5, marked state: 00011, #iterations: 4
+prog GROVER is
+var q : qubit[5]; i, k : int;
+prop
+    target := P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>);
+begin
+    atomic {
+        // initialize superposition qubits
+        while i < 5 do H[q[i]]; i := i + 1; od;
+        while k < 4 do
+            // oracle: X on the qubits that are 0 in the marked state, then a multi-controlled Z
+            i := 2;
+            while i < 5 do X[q[i]]; i := i + 1; od;
+            H[q[4]];
+            MCX[q[0], q[1], q[2], q[3], q[4]];
+            H[q[4]];
+            i := 2;
+            while i < 5 do X[q[i]]; i := i + 1; od;
+            // diffusion
+            i := 0;
+            while i < 5 do H[q[i]]; X[q[i]]; i := i + 1; od;
+            H[q[4]];
+            MCX[q[0], q[1], q[2], q[3], q[4]];
+            H[q[4]];
+            i := 0;
+            while i < 5 do X[q[i]]; H[q[i]]; i := i + 1; od;
+            k := k + 1;
+        od;
+    };
+    // measure all qubits
+    if M[q[0]] = 1 then skip; else skip; fi;
+    if M[q[1]] = 1 then skip; else skip; fi;
+    if M[q[2]] = 1 then skip; else skip; fi;
+    if M[q[3]] = 1 then skip; else skip; fi;
+    if M[q[4]] = 1 then skip; else skip; fi;
+end
+
+search in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+psearch in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+set backend dw .
+
+search in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+psearch in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+quit .

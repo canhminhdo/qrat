@@ -1,0 +1,84 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog RANGE
+==========================================
+search in RANGE with =>! such that true .
+[31mError: Index 2 is out of range for q (size 2) at state 1: H[q[i]];[0m
+state 0, classical state: i = 0
+quantum state:
+00: (1,0)
+===[ i := 2; ]===>
+state 1, classical state: i = 2
+quantum state:
+00: (1,0)
+==========================================
+prog TWICE
+==========================================
+search in TWICE with =>! such that true .
+[31mError: Qubit q[1] is used twice at state 2: CX[q[i], q[j]];[0m
+==========================================
+prog ATOM
+==========================================
+search in ATOM with =>! such that true .
+[31mError: Index -1 is out of range for q (size 2) at state 0: H[q[i]];[0m
+==========================================
+prog MEAS
+==========================================
+psearch in MEAS with =>! such that true .
+[31mError: Index 5 is out of range for q (size 2) at state 1: b := M[q[i]];[0m
+==========================================
+prog GUARD
+==========================================
+run in GUARD .
+[31mError: Index 3 is out of range for q (size 2) at state 0: if M[q[i]] = 1 then skip; fi;[0m
+state 0, classical state: i = 3
+quantum state:
+00: (1,0)
+==========================================
+prog DIV
+==========================================
+search in DIV with =>! such that true .
+[31mError: Division by zero at state 1: H[q[1 / i]];[0m
+Simulation backend is set to exact.
+==========================================
+search in RANGE with =>! such that true .
+[31mError: Index 2 is out of range for q (size 2) at state 1: H[q[i]];[0m
+==========================================
+search in TWICE with =>! such that true .
+[31mError: Qubit q[1] is used twice at state 2: CX[q[i], q[j]];[0m
+Simulation backend is set to mqt.
+[31mError: Array q needs an index at line 77[0m
+[31mError: Variable q is not an array at line 78[0m
+[31mError: Index 2 is out of range for q (size 2) at line 79[0m
+[31mError: Index -1 is out of range for q (size 2) at line 80[0m
+[31mError: Qubit q[1] is used twice in CX at line 83[0m
+[31mError: Qubit q0 is used twice in CX at line 84[0m
+[31mError: A classical expression takes integers only, not 0.5 at line 87[0m
+[31mError: Variable x is undefined at line 88[0m
+[31mError: An array must have at least one element at line 91[0m
+[31mError: A program can have at most 65536 qubits (scalars and array elements) at line 92[0m
+[31mError: A program can have at most 65536 qubits (scalars and array elements) at line 93[0m
+[31mError: Arrays are only for variables, not constants at line 94[0m
+[31mError: q has 2 elements but its initializer gives 1 at line 98[0m
+[31mError: q is an array; initialize it with a brace list of 2 kets or one element at a time at line 99[0m
+[31mError: q[1] is a qubit; initialize it with a ket or random at line 100[0m
+[31mError: q[1] is a qubit; initialize it with a ket or random at line 101[0m
+[31mError: The initial value of q[0] is on 2 qubits; an initializer sets one qubit at line 102[0m
+[31mError: Index 2 is out of range for q (size 2) at line 103[0m
+[31mError: q is a qubit; initialize it with a ket or random at line 104[0m
+[31mError: c[0] is a bit; initialize it with an integer at line 107[0m
+[31mError: c[1] is a bit; initialize it with an integer at line 108[0m
+==========================================
+prog OK
+==========================================
+search in OK with =>! such that P(q[0], |1>) .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+11: (1,0)
+
+No more solutions.
+states: 2
+Bye.

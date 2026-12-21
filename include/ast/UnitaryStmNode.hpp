@@ -5,15 +5,15 @@
 #ifndef UNITARYSTMNODE_HPP
 #define UNITARYSTMNODE_HPP
 
+#include "ast/QVarExpNode.hpp"
 #include "ast/StmNode.hpp"
 #include "core/SyntaxProg.hpp"
-#include "core/Symbol.hpp"
 #include "ir/operations/OpType.hpp"
 #include "Definitions.hpp"
 
 class UnitaryStmNode : public StmNode {
 public:
-    UnitaryStmNode(int name, qc::OpType type, std::vector<Symbol *> controls, std::vector<Symbol *> targets,
+    UnitaryStmNode(int name, qc::OpType type, std::vector<QVarExpNode *> controls, std::vector<QVarExpNode *> targets,
                    std::vector<qc::fp> parameters = {});
 
     ~UnitaryStmNode();
@@ -28,9 +28,12 @@ public:
 
     bool isShared() const override;
 
-    std::vector<Symbol *> getControls() const;
+    const std::vector<QVarExpNode *> &getControls() const;
 
-    std::vector<Symbol *> getTargets() const;
+    const std::vector<QVarExpNode *> &getTargets() const;
+
+    // the controls, then the targets, in operand order
+    std::vector<QVarExpNode *> getOperands() const;
 
     std::vector<qc::fp> getParams() const;
 
@@ -43,10 +46,12 @@ public:
     void info() override;
 
 private:
+    void printOperation();
+
     int name;
     qc::OpType type;
-    std::vector<Symbol *> controls;
-    std::vector<Symbol *> targets;
+    std::vector<QVarExpNode *> controls;
+    std::vector<QVarExpNode *> targets;
     std::vector<qc::fp> parameters;
 };
 

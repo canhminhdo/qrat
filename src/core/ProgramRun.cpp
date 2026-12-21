@@ -57,20 +57,22 @@ int ProgramRun::step(int pc, std::vector<int> &values, QState &v) {
         case ControlFlowGraph::Kind::SKIP:
             return loc.next[0];
         case ControlFlowGraph::Kind::UNITARY:
-            moveTo(v, ddSim->applyGate(loc.gate, v));
+            moveTo(v, ddSim->applyGate(loc.gate, gateQubits(loc.gate, loc.stm, CState(&values)), v));
             return loc.next[0];
         case ControlFlowGraph::Kind::ASSIGN:
             classical::assignInPlace(loc.assign, values);
             return loc.next[0];
         case ControlFlowGraph::Kind::MEASURE: {
-            auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(loc.measAssign->getMeas(), v);
+            const auto qubit = measuredQubit(loc.measAssign->getMeas(), loc.stm, CState(&values));
+            auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(qubit, v);
             const int outcome = drawOutcome(pZero, pOne);
             classical::storeOutcomeInPlace(loc.measAssign, values, outcome);
             moveTo(v, ddSim->dropGlobalFactor(outcome == 1 ? v1 : v0));
             return loc.next[0];
         }
         case ControlFlowGraph::Kind::BRANCH: {
-            auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(loc.meas, v);
+            const auto qubit = measuredQubit(loc.meas, loc.stm, CState(&values));
+            auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(qubit, v);
             const int outcome = drawOutcome(pZero, pOne);
             moveTo(v, ddSim->dropGlobalFactor(outcome == 1 ? v1 : v0));
             return loc.next[outcome];
@@ -97,7 +99,7 @@ int ProgramRun::stepAtomic(int pc, std::vector<int> &values, QState &v) {
                     inner = loc.next[0];
                     break;
                 case ControlFlowGraph::Kind::UNITARY:
-                    moveTo(w, ddSim->applyGate(loc.gate, w));
+                    moveTo(w, ddSim->applyGate(loc.gate, gateQubits(loc.gate, loc.stm, CState(&bodyValues)), w));
                     inner = loc.next[0];
                     break;
                 case ControlFlowGraph::Kind::ASSIGN:

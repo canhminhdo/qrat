@@ -16,7 +16,7 @@ quantum state:
 1: (0.707,0)
 ==========================================
 run in INNER .
-[31mError: Endless loop (it repeats a classical state) at state 0: while j < 2 do q = X[q]; od;[0m
+[31mError: Endless loop (it repeats a classical state) at state 0: while j < 2 do X[q]; od;[0m
 state 0, classical state: i = 0, j = 0
 quantum state:
 0: (0.707,0)

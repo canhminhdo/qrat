@@ -12,7 +12,7 @@
 
 class VarSymbol : public Symbol {
 public:
-    VarSymbol(int name, Type type, Node *value = nullptr, int arraySize = 0, int slot = -1);
+    VarSymbol(int name, Type type, int arraySize = 0, int slot = -1);
 
     ~VarSymbol() = default;
 
@@ -20,20 +20,17 @@ public:
 
     Type getType() const;
 
-    void setValue(Node *value);
-
-    Node* getValue();
-
     bool isQVar() const;
 
     bool isCVar() const;
 
-    // for classical variables: 0 for a scalar, the number of elements for an array
+    // 0 for a scalar, the number of elements for an array (of bits, ints or qubits)
     int getArraySize() const;
 
     bool isArray() const;
 
-    // the number of slots the variable takes in the classical state: 1 for a scalar
+    // the number of slots a classical variable takes in the classical state, or
+    // the number of qubits a qubit variable takes in the quantum state
     int getNumSlots() const;
 
     // for classical variables: the index of the first slot in the classical state, -1 for a qubit
@@ -46,15 +43,20 @@ public:
 
     void setInitValues(const std::vector<int> &values);
 
+    // for qubit variables: the initial value of an element (a one-qubit ket or random), null for |0>
+    Node *getQInitValue(int element) const;
+
+    void setQInitValue(int element, Node *value);
+
     void dump() const override;
 
 private:
     int name;
     Type type;
-    Node *value;
     int arraySize;
     int slot;
     std::vector<int> initValues;
+    std::vector<Node *> qInitValues;
 };
 
 #endif//VARIABLESYMBOL_HPP

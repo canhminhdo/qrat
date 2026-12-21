@@ -42,9 +42,9 @@ public:
 
     void initQState();
 
-    qc::Controls buildControls(UnitaryStmNode *stm);
+    qc::Controls buildControls(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits);
 
-    qc::Targets buildTargets(UnitaryStmNode *stm);
+    qc::Targets buildTargets(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits);
 
     qc::MatrixDD buildProjector(PropExpNode *propNode);
 
@@ -52,9 +52,9 @@ public:
 
     qc::MatrixDD buildProjectorTwo(PropExpNode *propNode);
 
-    qc::VectorDD applyGate(UnitaryStmNode *stm, qc::VectorDD v);
+    qc::VectorDD applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, qc::VectorDD v);
 
-    QState applyGate(UnitaryStmNode *stm, const QState &v) override;
+    QState applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, const QState &v) override;
 
     void incRef(qc::VectorDD &v);
 
@@ -68,9 +68,9 @@ public:
 
     bool garbageCollect(bool force = false) override;
 
-    std::pair<qc::VectorDD, qc::VectorDD> measure(MeasExpNode *expr, qc::VectorDD v);
+    std::pair<qc::VectorDD, qc::VectorDD> measure(qc::Qubit qubit, qc::VectorDD v);
 
-    MeasureResult measureWithProb(MeasExpNode *expr, const QState &v) override;
+    MeasureResult measureWithProb(qc::Qubit qubit, const QState &v) override;
 
     qc::VectorDD project(qc::MatrixDD projector, qc::VectorDD v);
 
@@ -168,7 +168,7 @@ private:
     using DDPackage = typename dd::Package<DDSimulationPackageConfig>;
     std::unique_ptr<DDPackage> dd;
 
-    // storing initial values
+    // the initial one-qubit state of each position, placed at that position
     using VectorDDMap = std::map<int, qc::VectorDD>;
     VectorDDMap initStateMap;
     qc::VectorDD initialState{};

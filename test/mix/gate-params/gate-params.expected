@@ -1,0 +1,75 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog PARAMS
+==========================================
+search in PARAMS with =>! such that true .
+
+Solution 1 (state 13)
+states: 14
+quantum state: 
+00: (-0.0479,0.553)
+01: (-0.685,0.471)
+
+No more solutions.
+states: 14
+state 0, quantum state:
+00: (1,0)
+===[ RX[q](pi2); ]===>
+state 1, quantum state:
+00: (0.707,0)
+01: (0,-0.707)
+===[ RY[q](pi4); ]===>
+state 2, quantum state:
+00: (0.653,0.271)
+01: (0.271,-0.653)
+===[ RZ[q](tau); ]===>
+state 3, quantum state:
+00: (-0.653,-0.271)
+01: (-0.271,0.653)
+===[ U2[q](e, 0); ]===>
+state 4, quantum state:
+00: (-0.271,-0.653)
+01: (0.484,-0.515)
+===[ U3[q](pi, 0.190332413, -0.5); ]===>
+state 5, quantum state:
+00: (-0.178,0.684)
+01: (-0.142,-0.693)
+===[ RX[q](3); ]===>
+state 6, quantum state:
+00: (-0.704,0.19)
+01: (0.673,0.129)
+===[ RX[q](100); ]===>
+state 7, quantum state:
+00: (-0.713,0.36)
+01: (0.599,-0.0603)
+===[ RX[q](0.00001); ]===>
+state 8, quantum state:
+00: (-0.713,0.36)
+01: (0.599,-0.0603)
+===[ RX[q](123456.789); ]===>
+state 9, quantum state:
+00: (0.475,-0.674)
+01: (-0.187,0.535)
+===[ RX[q](pi); ]===>
+state 10, quantum state:
+00: (0.535,0.187)
+01: (-0.674,-0.475)
+===[ RX[q](0.1); ]===>
+state 11, quantum state:
+00: (0.51,0.22)
+01: (-0.663,-0.501)
+===[ RZZ[q, r](-2.5); ]===>
+state 12, quantum state:
+00: (-0.0479,0.553)
+01: (-0.685,0.471)
+===[ CRX[r, q](0.75); ]===>
+state 13, quantum state:
+00: (-0.0479,0.553)
+01: (-0.685,0.471)
+==========================================
+prog ERR
+==========================================
+search in ERR with =>! such that true .
+[31mError: Index 2 is out of range for q (size 2) at state 0: RY[q[i]](pi4);[0m
+qrat> 

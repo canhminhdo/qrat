@@ -15,6 +15,7 @@
 #include "ast/Node.hpp"
 #include "ast/KetExpNode.hpp"
 #include "ast/QubitExpNode.hpp"
+#include "ast/QVarExpNode.hpp"
 #include "ast/ExpNode.hpp"
 #include "ast/OpExpNode.hpp"
 #include "ast/ConstExpNode.hpp"
@@ -62,6 +63,22 @@ static bool badKetCoefficient = false;
 // reports a variable that is undefined or not a qubit where a qubit is required
 static bool checkQVar(const Token &token);
 
+// the qubit q or array element q[e], or null after reporting an error; a literal index (with minus signs) is checked
+// against the array size and stored as one integer node, so that equal elements are one node
+static QVarExpNode *makeQVar(const Token &token, ExpNode *index);
+
+// the error message for a qubit of a property whose index is not a number
+static std::string constIndexError(QVarExpNode *ref);
+
+// reports a qubit of a property whose index is not a number
+static bool checkConstQVar(ExpNode *qVar);
+
+// the name of a qubit with a constant index, as in q or q[2]
+static std::string constQVarName(ExpNode *qVar);
+
+// the error message for an initial value of a qubit or qubit array element, or "" if it is valid
+static std::string checkQInitValue(const std::string &name, ExpNode *value);
+
 // reports an array size that is not a positive integer and deletes it
 static bool checkArraySize(NumExpNode *size);
 
@@ -88,10 +105,10 @@ static bool checkLoopJump(const char *keyword);
 static const char *loopJumpName(StmNode *stm);
 
 // deletes the numbers of a brace list of initial values together with the list
-struct InitNumberListDeleter {
+struct InitValueListDeleter {
     void operator()(std::vector<ExpNode *> *values) const {
         for (auto *value: *values) {
-            delete value;
+            delete dynamic_cast<NumExpNode *>(value);
         }
         delete values;
     }
@@ -172,7 +189,8 @@ extern std::vector<char *> pendingFiles;
 %token <str> FORMULA_STR BASIS_STR
 %token KW_SEARCH KW_PSEARCH KW_IN KW_WITH KW_SUCH KW_THAT KW_BASIS KW_PROB KW_AMP KW_OF KW_STATE
 %token KW_ARROW_ONE KW_ARROW_STAR KW_ARROW_PLUS KW_ARROW_EXCLAMATION
-%token KW_TRUE KW_FALSE KW_AND KW_OR KW_NOT KW_PROJ KW_SPAN
+%token KW_TRUE KW_FALSE KW_AND KW_OR KW_NOT KW_SPAN
+%token <gateInfo> KW_PROJ
 %token <str> KET_STR
 %token KW_SHOW KW_PATH
 %token KW_SET KW_TIMING KW_ON KW_OFF
@@ -189,9 +207,9 @@ extern std::vector<char *> pendingFiles;
 %nterm <typeInfo> typeName
 %nterm <gateInfo> operation operationWithParams
 %nterm <yyTokenList> varNameList
-%nterm <expr> number basis bellState measure condExp property basisProp initValue signedNumber
+%nterm <expr> number basis bellState measure condExp property basisProp initValue signedNumber qVar
 %nterm <expr> ketExp signedKetTerm ketTerm ketAtom scalar scalarFactor
-%nterm <exprList> ketList initNumberList
+%nterm <exprList> ketList initValueList qVarList
 %nterm <stm> stm skipStm unitaryStm condStm loopStm atomicStm assignStm breakStm continueStm
 %nterm <expr> cVar cexp cOr cAnd cNot cRel cSum cProd cUnary cPrimary
 %nterm <ratio> ratUnary
@@ -273,6 +291,8 @@ decl    :   varNameList ':' typeName expectedSemi
                     } else if (declFlag == CONST_DECL) {
                         if (isClassicalType($3.type)) {
                             errMsg = "Classical types (bit, int) are only for variables, not constants";
+                        } else if ($3.size > 0) {
+                            errMsg = "Arrays are only for variables, not constants";
                         } else {
                             errMsg = currentSyntaxProg->addConstDecl($1, $3.type);
                         }
@@ -297,6 +317,14 @@ varNameList :   varName
             ;
 varName :   IDENTIFIER ;
 typeName    :   KW_QUBIT { $$ = TypeInfo{Type::Qubit, 0}; }
+            |   KW_QUBIT '[' signedNumber ']'
+                    {
+                        if (!checkArraySize(NUM_EXP_NODE($3))) {
+                            YYERROR;
+                        }
+                        $$ = TypeInfo{Type::Qubit, NUM_EXP_NODE($3)->getIntVal()};
+                        delete $3;
+                    }
             |   KW_COMPLEX { $$ = TypeInfo{Type::Complex, 0}; }
             |   KW_BIT { $$ = TypeInfo{Type::Bit, 0}; }
             |   KW_INT { $$ = TypeInfo{Type::Int, 0}; }
@@ -388,47 +416,56 @@ init    :   varName KW_ASSIGN resetKetFlag initValue expectedSemi
                         var->setInitValue(0, num->getIntVal());
                         delete num;
                     } else {
-                        if (num != nullptr) {
-                            yyerror((std::string($1.name()) + " is a qubit; initialize it with a ket or random").c_str());
+                        const std::string name = $1.name();
+                        std::string errMsg;
+                        if (var->isArray()) {
+                            errMsg = name + " is an array; initialize it with a brace list of " +
+                                     std::to_string(var->getArraySize()) + " kets or one element at a time";
+                        } else {
+                            errMsg = checkQInitValue(name, $4);
+                        }
+                        if (!errMsg.empty()) {
+                            yyerror(errMsg.c_str());
                             delete num;
                             YYERROR;
                         }
-                        if (auto *ket = dynamic_cast<KetExpNode *>($4); ket == nullptr || ket->getType() != KetType::KET_RANDOM) {
-                            const int width = SpanExpNode::ketWidth($4);
-                            if (width < 0) {
-                                yyerror(("The initial value of " + std::string($1.name()) + " adds kets on different numbers of qubits").c_str());
-                                YYERROR;
-                            }
-                            if (width != 1) {
-                                yyerror(("The initial value of " + std::string($1.name()) + " is on " + std::to_string(width) +
-                                         " qubits; an initializer sets one qubit").c_str());
-                                YYERROR;
-                            }
-                        }
-                        currentSyntaxProg->addInit($1, $4);
+                        var->setQInitValue(0, $4);
                     }
                 }
-        |   varName KW_ASSIGN resetKetFlag '{' initNumberList '}' expectedSemi
+        |   varName KW_ASSIGN resetKetFlag '{' initValueList '}' expectedSemi
                 {
-                    // a whole classical array: one value per element
-                    std::unique_ptr<std::vector<ExpNode *>, InitNumberListDeleter> values($5);
+                    // a whole array: one value per element
+                    std::unique_ptr<std::vector<ExpNode *>, InitValueListDeleter> values($5);
+                    if (badKetCoefficient) {
+                        // already reported
+                        YYERROR;
+                    }
                     auto *var = currentSyntaxProg->lookupVar($1);
                     const std::string name = $1.name();
                     std::string errMsg;
                     if (var == nullptr) {
                         errMsg = "Variable " + name + " is undefined";
-                    } else if (!var->isCVar()) {
-                        errMsg = name + " is a qubit; initialize it with a ket or random";
                     } else if (!var->isArray()) {
-                        errMsg = name + " is not an array; initialize it with one integer";
+                        errMsg = var->isCVar() ? name + " is not an array; initialize it with one integer"
+                                               : name + " is a qubit; initialize it with a ket or random";
                     } else if (static_cast<int>(values->size()) != var->getArraySize()) {
                         errMsg = name + " has " + std::to_string(var->getArraySize()) + " elements but its initializer gives " +
                                  std::to_string(values->size());
                     }
                     std::vector<int> initValues;
                     for (std::size_t k = 0; errMsg.empty() && k < values->size(); k++) {
+                        const std::string element = name + "[" + std::to_string(k) + "]";
+                        if (var->isQVar()) {
+                            errMsg = checkQInitValue(element, values->at(k));
+                            continue;
+                        }
                         auto *num = NUM_EXP_NODE(values->at(k));
-                        errMsg = checkCInitValue(var, name + "[" + std::to_string(k) + "]", num);
+                        if (num == nullptr) {
+                            errMsg = element + " is " + (var->getType() == Type::Bit ? "a bit" : "an int") +
+                                     "; initialize it with an integer";
+                        } else {
+                            errMsg = checkCInitValue(var, element, num);
+                        }
                         if (errMsg.empty()) {
                             initValues.push_back(num->getIntVal());
                         }
@@ -437,19 +474,30 @@ init    :   varName KW_ASSIGN resetKetFlag initValue expectedSemi
                         yyerror(errMsg.c_str());
                         YYERROR;
                     }
-                    var->setInitValues(initValues);
+                    if (var->isQVar()) {
+                        for (std::size_t k = 0; k < values->size(); k++) {
+                            var->setQInitValue(static_cast<int>(k), values->at(k));
+                        }
+                    } else {
+                        var->setInitValues(initValues);
+                    }
                 }
-        |   varName '[' signedNumber ']' KW_ASSIGN signedNumber expectedSemi
+        |   varName '[' signedNumber ']' KW_ASSIGN resetKetFlag initValue expectedSemi
                 {
-                    // one element of a classical array
+                    // one element of an array
                     std::unique_ptr<NumExpNode> index(NUM_EXP_NODE($3));
-                    std::unique_ptr<NumExpNode> value(NUM_EXP_NODE($6));
+                    // a number comes from signedNumber and is not cached; a ket is cached
+                    std::unique_ptr<NumExpNode> number(NUM_EXP_NODE($7));
+                    if (badKetCoefficient) {
+                        // already reported
+                        YYERROR;
+                    }
                     auto *var = currentSyntaxProg->lookupVar($1);
                     const std::string name = $1.name();
                     std::string errMsg;
                     if (var == nullptr) {
                         errMsg = "Variable " + name + " is undefined";
-                    } else if (!var->isCVar() || !var->isArray()) {
+                    } else if (!var->isArray()) {
                         errMsg = name + " is not an array";
                     } else if (!index->isInt()) {
                         errMsg = "An array index must be an integer";
@@ -457,13 +505,25 @@ init    :   varName KW_ASSIGN resetKetFlag initValue expectedSemi
                         errMsg = "Index " + std::to_string(index->getIntVal()) + " is out of range for " + name +
                                  " (size " + std::to_string(var->getArraySize()) + ")";
                     } else {
-                        errMsg = checkCInitValue(var, name + "[" + std::to_string(index->getIntVal()) + "]", value.get());
+                        const std::string element = name + "[" + std::to_string(index->getIntVal()) + "]";
+                        if (var->isQVar()) {
+                            errMsg = checkQInitValue(element, $7);
+                        } else if (number == nullptr) {
+                            errMsg = element + " is " + (var->getType() == Type::Bit ? "a bit" : "an int") +
+                                     "; initialize it with an integer";
+                        } else {
+                            errMsg = checkCInitValue(var, element, number.get());
+                        }
                     }
                     if (!errMsg.empty()) {
                         yyerror(errMsg.c_str());
                         YYERROR;
                     }
-                    var->setInitValue(index->getIntVal(), value->getIntVal());
+                    if (var->isQVar()) {
+                        var->setQInitValue(index->getIntVal(), $7);
+                    } else {
+                        var->setInitValue(index->getIntVal(), number->getIntVal());
+                    }
                 }
             ;
 
@@ -487,12 +547,13 @@ signedNumber    :   number
                         }
                 ;
 
-initNumberList  :   signedNumber
+/* the values of a brace list: integers for a classical array, kets or random for a qubit array */
+initValueList   :   initValue
                         {
                             $$ = new std::vector<ExpNode *>();
                             $$->push_back($1);
                         }
-                |   initNumberList ',' signedNumber
+                |   initValueList ',' initValue
                         {
                             $1->push_back($3);
                             $$ = $1;
@@ -822,7 +883,7 @@ cPrimary    :   INTEGER
             ;
 
 /* unitary transformation */
-unitaryStm  :   operation '[' varNameList ']' expectedSemi
+unitaryStm  :   operation '[' qVarList ']' expectedSemi
                     {
                         std::string errMsg = "";
                         $$ = DDOperation::makeOperation(currentSyntaxProg, $1, $3, nullptr, errMsg);
@@ -836,7 +897,7 @@ unitaryStm  :   operation '[' varNameList ']' expectedSemi
                         }
                         $$ = currentSyntaxProg->makeNode($$);
                     }
-            |   operationWithParams '[' varNameList ']' '(' params ')' expectedSemi
+            |   operationWithParams '[' qVarList ']' '(' params ')' expectedSemi
                     {
                         std::string errMsg = "";
                         $$ = DDOperation::makeOperation(currentSyntaxProg, $1, $3, $6, errMsg);
@@ -874,6 +935,7 @@ operationWithParams :   KW_SINGLE_TARGET_OP_WITH_ONE_PARAM
                     |   KW_SINGLE_TARGET_OP_WITH_THREE_PARAM
                     |   KW_SINGLE_TARGET_COP_WITH_THREE_PARAM
                     |   KW_SINGLE_TARGET_MCOP_WITH_THREE_PARAM
+                    |   KW_PROJ
                     ;
 
 params  :   param
@@ -944,14 +1006,40 @@ continueStm :   KW_CONTINUE expectedSemi
             ;
 
 /* measurement */
-measure :   KW_MEASURE '[' varName ']'
+measure :   KW_MEASURE '[' qVar ']'
                 {
-                    if (!checkQVar($3)) {
-                        YYERROR;
-                    }
-                    $$ = currentSyntaxProg->makeNode(new MeasExpNode(currentSyntaxProg->lookup($3)));
+                    $$ = currentSyntaxProg->makeNode(new MeasExpNode(static_cast<QVarExpNode *>($3)));
                 }
         ;
+
+/* a qubit q or an element q[e] of a qubit array, where e is a classical expression */
+qVar    :   varName
+                {
+                    $$ = makeQVar($1, nullptr);
+                    if ($$ == nullptr) {
+                        YYERROR;
+                    }
+                }
+        |   varName '[' cexp ']'
+                {
+                    $$ = makeQVar($1, $3);
+                    if ($$ == nullptr) {
+                        YYERROR;
+                    }
+                }
+        ;
+
+qVarList    :   qVar
+                    {
+                        $$ = new std::vector<ExpNode *>();
+                        $$->push_back($1);
+                    }
+            |   qVarList ',' qVar
+                    {
+                        $1->push_back($3);
+                        $$ = $1;
+                    }
+            ;
 /* conditional expression with measurement guards and classical conditions */
 condExp :   measure KW_EQUAL signedNumber
                 {
@@ -1231,43 +1319,41 @@ property    :   '(' property ')'
                     {
                         $$ = currentSyntaxProg->makeNode(new BoolExpNode(BoolType::FALSE));
                     }
-            |   KW_PROJ '(' varName ',' basisProp ')'
+            |   KW_PROJ '(' qVar ',' basisProp ')'
                     {
-                        if (!checkQVar($3)) {
+                        if (!checkConstQVar($3)) {
                             YYERROR;
                         }
-                        $$ = currentSyntaxProg->makeNode(new PropExpNode(currentSyntaxProg->lookup($3), $5));
+                        $$ = currentSyntaxProg->makeNode(new PropExpNode(static_cast<QVarExpNode *>($3), $5));
                     }
-            |   KW_PROJ '(' varName ',' varName ',' bellState ')'
+            |   KW_PROJ '(' qVar ',' qVar ',' bellState ')'
                     {
-                        if (!checkQVar($3) || !checkQVar($5)) {
+                        if (!checkConstQVar($3) || !checkConstQVar($5)) {
                             YYERROR;
                         }
-                        $$ = currentSyntaxProg->makeNode(new PropExpNode(currentSyntaxProg->lookup($3), currentSyntaxProg->lookup($5), $7));
+                        $$ = currentSyntaxProg->makeNode(new PropExpNode(static_cast<QVarExpNode *>($3),
+                                                                         static_cast<QVarExpNode *>($5), $7));
                     }
             |   KW_SPAN
                     {
                         badKetCoefficient = false;
                     }
-                '[' varNameList ']' '{' ketList '}'
+                '[' qVarList ']' '{' ketList '}'
                     {
-                        std::vector<Symbol *> vars;
+                        std::vector<QVarExpNode *> vars;
                         std::string errMsg;
-                        for (const auto &var: *$4) {
-                            if (!currentSyntaxProg->hasVarSymbol(var)) {
-                                errMsg = "Variable " + std::string(var.name()) + " is undefined";
+                        for (auto *qVar: *$4) {
+                            auto *ref = static_cast<QVarExpNode *>(qVar);
+                            if (!ref->isConstant()) {
+                                errMsg = constIndexError(ref);
                                 break;
                             }
-                            if (!currentSyntaxProg->isQVar(var)) {
-                                errMsg = "Variable " + std::string(var.name()) + " is not a qubit";
+                            // equal elements are one node
+                            if (std::find(vars.begin(), vars.end(), ref) != vars.end()) {
+                                errMsg = "Variable " + constQVarName(ref) + " is listed twice in a span";
                                 break;
                             }
-                            auto *symbol = currentSyntaxProg->lookup(var);
-                            if (std::find(vars.begin(), vars.end(), symbol) != vars.end()) {
-                                errMsg = "Variable " + std::string(var.name()) + " is listed twice in a span";
-                                break;
-                            }
-                            vars.push_back(symbol);
+                            vars.push_back(ref);
                         }
                         for (std::size_t i = 0; errMsg.empty() && i < $7->size(); i++) {
                             const int width = SpanExpNode::ketWidth($7->at(i));
@@ -1418,12 +1504,12 @@ scalarFactor    :   number
                 ;
 
 basisProp   :   basis
-            |   KW_INIT '[' varName ']'
+            |   KW_INIT '[' qVar ']'
                     {
-                        if (!checkQVar($3)) {
+                        if (!checkConstQVar($3)) {
                             YYERROR;
                         }
-                        $$ = currentSyntaxProg->makeNode(new InitExpNode(currentSyntaxProg->lookup($3)));
+                        $$ = currentSyntaxProg->makeNode(new InitExpNode(static_cast<QVarExpNode *>($3)));
                     }
             ;
 
@@ -1572,6 +1658,94 @@ static bool checkQVar(const Token &token)
         return false;
     }
     return true;
+}
+
+// the value of an integer literal with any minus signs before it
+static bool literalValue(ExpNode *exp, long &value)
+{
+    if (auto *num = NUM_EXP_NODE(exp); num != nullptr && num->getType() == NumType::INT) {
+        value = num->getIntVal();
+        return true;
+    }
+    if (auto *op = dynamic_cast<OpExpNode *>(exp); op != nullptr && op->getType() == OpExpType::MINUS &&
+                                                   literalValue(op->getRight(), value)) {
+        value = -value;
+        return true;
+    }
+    return false;
+}
+
+static QVarExpNode *makeQVar(const Token &token, ExpNode *index)
+{
+    if (!checkQVar(token)) {
+        return nullptr;
+    }
+    auto *var = currentSyntaxProg->lookupVar(token);
+    const std::string name = token.name();
+    if (index == nullptr) {
+        if (var->isArray()) {
+            yyerror(("Array " + name + " needs an index").c_str());
+            return nullptr;
+        }
+        return currentSyntaxProg->makeNode(new QVarExpNode(var));
+    }
+    if (!var->isArray()) {
+        yyerror(("Variable " + name + " is not an array").c_str());
+        return nullptr;
+    }
+    if (long value = 0; literalValue(index, value)) {
+        if (value < 0 || value >= var->getArraySize()) {
+            yyerror(("Index " + std::to_string(value) + " is out of range for " + name + " (size " +
+                     std::to_string(var->getArraySize()) + ")").c_str());
+            return nullptr;
+        }
+        // q[-0] and q[0] are one element, so they are one node
+        index = currentSyntaxProg->makeNode(new NumExpNode(NumType::INT, std::to_string(value).c_str()));
+    }
+    return currentSyntaxProg->makeNode(new QVarExpNode(var, index));
+}
+
+static std::string constIndexError(QVarExpNode *ref)
+{
+    return "The index of " + std::string(Token::name(ref->getVar()->getName())) + " in a property must be a number";
+}
+
+static bool checkConstQVar(ExpNode *qVar)
+{
+    auto *ref = static_cast<QVarExpNode *>(qVar);
+    if (!ref->isConstant()) {
+        yyerror(constIndexError(ref).c_str());
+        return false;
+    }
+    return true;
+}
+
+static std::string constQVarName(ExpNode *qVar)
+{
+    auto *ref = static_cast<QVarExpNode *>(qVar);
+    std::string name = Token::name(ref->getVar()->getName());
+    if (ref->getIndex() != nullptr) {
+        name += "[" + std::to_string(ref->constIndex()) + "]";
+    }
+    return name;
+}
+
+static std::string checkQInitValue(const std::string &name, ExpNode *value)
+{
+    if (NUM_EXP_NODE(value) != nullptr) {
+        return name + " is a qubit; initialize it with a ket or random";
+    }
+    if (auto *ket = dynamic_cast<KetExpNode *>(value); ket != nullptr && ket->getType() == KetType::KET_RANDOM) {
+        return "";
+    }
+    const int width = SpanExpNode::ketWidth(value);
+    if (width < 0) {
+        return "The initial value of " + name + " adds kets on different numbers of qubits";
+    }
+    if (width != 1) {
+        return "The initial value of " + name + " is on " + std::to_string(width) + " qubits; an initializer sets one qubit";
+    }
+    return "";
 }
 
 static bool checkArraySize(NumExpNode *size)

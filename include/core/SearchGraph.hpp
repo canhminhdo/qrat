@@ -132,6 +132,12 @@ protected:
     // the control-flow graph of the program being searched
     const ControlFlowGraph &getCfg() const;
 
+    // the qubits of the gate, its controls then its targets, with each index evaluated on c
+    std::vector<qc::Qubit> gateQubits(UnitaryStmNode *gate, StmNode *stm, const CState &c) const;
+
+    // the qubit the measurement measures, with its index evaluated on c
+    qc::Qubit measuredQubit(MeasExpNode *meas, StmNode *stm, const CState &c) const;
+
     // for analysis
     std::unordered_map<State *, int, StateHash, StateEqual> stateTab;
     std::vector<State *> seenStates;

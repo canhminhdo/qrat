@@ -7,11 +7,11 @@
 #include "utility/HashUtil.hpp"
 #include <iostream>
 
-PropExpNode::PropExpNode(Symbol *var, ExpNode *expr) : expr{expr} {
+PropExpNode::PropExpNode(QVarExpNode *var, ExpNode *expr) : expr{expr} {
     vars.push_back(var);
 }
 
-PropExpNode::PropExpNode(Symbol *var1, Symbol *var2, ExpNode *expr) : expr{expr}{
+PropExpNode::PropExpNode(QVarExpNode *var1, QVarExpNode *var2, ExpNode *expr) : expr{expr}{
     vars.push_back(var1);
     vars.push_back(var2);
 }
@@ -27,7 +27,7 @@ bool PropExpNode::isEqual(const Node &other) const {
     return true;
 }
 
-std::vector<Symbol *> PropExpNode::getVars() const {
+const std::vector<QVarExpNode *> &PropExpNode::getVars() const {
     return vars;
 }
 
@@ -38,15 +38,16 @@ ExpNode *PropExpNode::getExpr() const {
 size_t PropExpNode::getHash() const {
     auto hash = HashUtil::combinedHash(seed, std::hash<ExpNode *>{}(expr));
     for (auto var: vars) {
-        hash = HashUtil::combinedHash(hash, std::hash<Symbol *>{}(var));
+        hash = HashUtil::combinedHash(hash, std::hash<QVarExpNode *>{}(var));
     }
     return hash;
 }
 
 void PropExpNode::dump(bool recursive) {
     std::cout << "P(";
-    for (int i = 0; i < vars.size(); i++) {
-        std::cout << Token::name(vars[i]->getName()) << ", ";
+    for (auto *var: vars) {
+        var->info();
+        std::cout << ", ";
     }
     expr->dump();
     std::cout << ")\n";
@@ -54,8 +55,9 @@ void PropExpNode::dump(bool recursive) {
 
 void PropExpNode::info() {
     std::cout << "P(";
-    for (int i = 0; i < vars.size(); i++) {
-        std::cout << Token::name(vars[i]->getName()) << ", ";
+    for (auto *var: vars) {
+        var->info();
+        std::cout << ", ";
     }
     expr->info();
     std::cout << ")";

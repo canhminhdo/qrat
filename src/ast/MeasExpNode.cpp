@@ -7,29 +7,32 @@
 #include "utility/HashUtil.hpp"
 #include <iostream>
 
-MeasExpNode::MeasExpNode(Symbol *variable) : var{variable} {
+MeasExpNode::MeasExpNode(QVarExpNode *qubit) : qubit{qubit} {
 }
 
 std::size_t MeasExpNode::getHash() const {
-    auto hash = HashUtil::combinedHash(seed, std::hash<Symbol *>{}(var));
+    auto hash = HashUtil::combinedHash(seed, std::hash<QVarExpNode *>{}(qubit));
     return hash;
 }
 
 bool MeasExpNode::isEqual(const Node &other) const {
     const auto *otherMeas = dynamic_cast<const MeasExpNode *>(&other);
-    if (otherMeas == nullptr || var != otherMeas->getVar())
+    if (otherMeas == nullptr || qubit != otherMeas->qubit)
         return false;
     return true;
 }
 
-Symbol *MeasExpNode::getVar() const {
-    return var;
+QVarExpNode *MeasExpNode::getQubit() const {
+    return qubit;
 }
 
 void MeasExpNode::dump(bool recursive) {
-    std::cout << "M[" << Token::name(var->getName()) << "]" << std::endl;
+    info();
+    std::cout << std::endl;
 }
 
 void MeasExpNode::info() {
-    std::cout << "M[" << Token::name(var->getName()) << "]";
+    std::cout << "M[";
+    qubit->info();
+    std::cout << "]";
 }

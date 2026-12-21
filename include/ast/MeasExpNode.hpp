@@ -6,11 +6,11 @@
 #define MEASEXPNODE_HPP
 
 #include "ExpNode.hpp"
-#include "core/Symbol.hpp"
+#include "ast/QVarExpNode.hpp"
 
 class MeasExpNode : public ExpNode {
 public:
-    explicit MeasExpNode(Symbol *variable);
+    explicit MeasExpNode(QVarExpNode *qubit);
 
     ~MeasExpNode() override = default;
 
@@ -18,7 +18,7 @@ public:
 
     bool isEqual(const Node &other) const override;
 
-    Symbol *getVar() const;
+    QVarExpNode *getQubit() const;
 
     void eval() override {
     };
@@ -28,6 +28,6 @@ public:
     void info() override;
 
 private:
-    Symbol *var;
+    QVarExpNode *qubit;
 };
 #endif //MEASEXPNODE_HPP

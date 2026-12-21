@@ -1,0 +1,65 @@
+set show timing off .
+set random seed 0 .
+
+// Properties on elements of a qubit array, with literal indices. PROPS has two states: state 0 with
+// q = {|+>, |1>, (1 + i)|0> + |1>}, and state 1 after H[q[0]], where q[0] is |0>.
+prog PROPS is
+var q : qubit[3];
+init
+    q := {|+>, |1>, (1 + i) . |0> + |1>};
+begin
+    H[q[0]];
+end
+
+// P on one element: state 0, then state 1
+search in PROPS with =>* such that P(q[0], |+>) .
+search in PROPS with =>* such that P(q[0], |0>) and P(q[1], |1>) .
+// init[...] of an element: q[2] keeps its initial state in both states; q[0]'s initial state is not q[2]'s
+search in PROPS with =>* such that P(q[2], init[q[2]]) .
+search in PROPS with =>* such that P(q[2], init[q[0]]) .
+// a span lists elements in any order, character i of a ket for the i-th listed one: q[1] = 1 and q[0] = |+> holds in
+// state 0; the other order asks q[0] = 1 and q[1] = |+>, which no state satisfies
+search in PROPS with =>* such that span[q[1], q[0]]{|1+>} .
+search in PROPS with =>* such that span[q[0], q[1]]{|1+>} .
+// quantum logic across elements: not is the orthocomplement, and the join of |0> and |+> on q[0] is every state of q[0]
+search in PROPS with =>* such that not P(q[1], |0>) .
+search in PROPS with =>* such that P(q[0], |0>) or P(q[0], |+>) .
+
+// A Bell pair on two elements that are not next to each other
+prog BELL is
+var q : qubit[3];
+begin
+    H[q[0]];
+    CX[q[0], q[2]];
+end
+
+search in BELL with =>* such that P(q[0], q[2], |phi+>) .
+psearch in BELL with =>! such that P(q[0], q[2], |phi+>) .
+
+set backend dw .
+
+search in PROPS with =>* such that P(q[0], |0>) and P(q[1], |1>) .
+search in PROPS with =>* such that P(q[2], init[q[2]]) .
+search in PROPS with =>* such that span[q[1], q[0]]{|1+>} .
+search in PROPS with =>* such that P(q[0], |0>) or P(q[0], |+>) .
+psearch in BELL with =>! such that P(q[0], q[2], |phi+>) .
+
+set backend mqt .
+
+// An index in a property must be a number in range: in a search, in a prop of a program, in a span and in init[...];
+// an array needs an index there too
+prog IDX is
+var q : qubit[2]; i : int;
+begin
+    skip;
+end
+
+search in IDX with =>* such that P(q[i], |0>) .
+search in IDX with =>* such that P(q[2], |0>) .
+search in IDX with =>* such that P(q, |0>) .
+search in IDX with =>* such that span[q[0], q[i]]{|00>} .
+search in IDX with =>* such that span[q[0], q[0]]{|00>} .
+search in IDX with =>* such that P(q[0], init[q[i]]) .
+prog PROPIDX is var q : qubit[2]; i : int; prop p := P(q[i + 1], |1>); begin skip; end
+
+quit .

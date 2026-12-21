@@ -6,12 +6,12 @@
 #define INITEXPNODE_HPP
 
 #include "ExpNode.hpp"
-#include "core/Symbol.hpp"
+#include "ast/QVarExpNode.hpp"
 #include <string>
 
 class InitExpNode : public ExpNode {
 public:
-    explicit InitExpNode(Symbol *var);
+    explicit InitExpNode(QVarExpNode *var);
 
     ~InitExpNode() override = default;
 
@@ -19,7 +19,8 @@ public:
 
     size_t getHash() const override;
 
-    Symbol *getVar() const;
+    // the qubit with a constant index
+    QVarExpNode *getVar() const;
 
     void eval() override {
     }
@@ -31,7 +32,7 @@ public:
     void info() override;
 
 private:
-    Symbol *var;
+    QVarExpNode *var;
     inline static const char *name = "init";
 };
 

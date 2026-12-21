@@ -1,0 +1,38 @@
+set show timing off .
+set random seed 0 .
+
+// How gate parameters are printed (`show path` and runtime errors): the name of a constant when the value is
+// exactly that constant (`pi`, `pi2`, `pi4`, `tau`, `e`, also for the literal 3.141592653589793), otherwise the
+// shortest decimal that reads back as the same number, without an exponent: integers, a rational `-1/2` as
+// `-0.5`, `-0` as `0`, `.75` as `0.75`, small and large values. One, two and three parameters, a two-qubit gate
+// and a controlled one.
+prog PARAMS is
+var q, r : qubit;
+begin
+    RX[q](pi2);
+    RY[q](pi4);
+    RZ[q](tau);
+    U2[q](e, -0);
+    U3[q](pi, 0.190332413, -1/2);
+    RX[q](3);
+    RX[q](100);
+    RX[q](0.00001);
+    RX[q](123456.789);
+    RX[q](3.141592653589793);
+    RX[q](0.1);
+    RZZ[q, r](-2.5);
+    CRX[r, q](.75);
+end
+
+search in PARAMS with =>! such that true .
+show path 13 .
+
+// a runtime error prints the gate with its parameters
+prog ERR is
+var q : qubit[2]; i : int;
+init i := 2;
+begin
+    RY[q[i]](pi4);
+end
+
+search in ERR with =>! such that true .

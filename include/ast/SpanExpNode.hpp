@@ -6,7 +6,7 @@
 #define SPANEXPNODE_HPP
 
 #include "ast/ExpNode.hpp"
-#include "core/Symbol.hpp"
+#include "ast/QVarExpNode.hpp"
 #include <vector>
 
 // span[q1, ..., qk]{ket1, ..., ketm}: the closed subspace spanned by the
@@ -14,11 +14,12 @@
 // The kets need not be normalized or linearly independent.
 class SpanExpNode : public ExpNode {
 public:
-    SpanExpNode(std::vector<Symbol *> vars, std::vector<ExpNode *> kets);
+    SpanExpNode(std::vector<QVarExpNode *> vars, std::vector<ExpNode *> kets);
 
     ~SpanExpNode() override = default;
 
-    const std::vector<Symbol *> &getVars() const;
+    // the listed qubits, each with a constant index
+    const std::vector<QVarExpNode *> &getVars() const;
 
     const std::vector<ExpNode *> &getKets() const;
 
@@ -40,7 +41,7 @@ public:
     void info() override;
 
 private:
-    std::vector<Symbol *> vars;
+    std::vector<QVarExpNode *> vars;
     std::vector<ExpNode *> kets;
 };
 

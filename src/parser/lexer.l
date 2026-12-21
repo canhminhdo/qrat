@@ -111,7 +111,9 @@ TwoTargetOpWithTwoParam         XXminusYY|XXplusYY
 "=>!"       { return KW_ARROW_EXCLAMATION; }
 "true"      { return KW_TRUE; }
 "false"     { return KW_FALSE; }
-"P"         { return KW_PROJ; }
+"P"         {
+                Token token; token.tokenize(yytext, yylineno); yylval.gateInfo = {token, SINGLE_TARGET_OP_WITH_ONE_PARAM}; return KW_PROJ;
+            }
 "span"      { return KW_SPAN; }
 "not"       { return KW_NOT; }
 "and"       { return KW_AND; }

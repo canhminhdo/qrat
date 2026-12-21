@@ -39,6 +39,7 @@ add_library(
     ../core/ConstSymbol.cpp
     ../ast/KetExpNode.cpp
     ../ast/QubitExpNode.cpp
+    ../ast/QVarExpNode.cpp
     ../ast/OpExpNode.cpp
     ../ast/ConstExpNode.cpp
     ../ast/NumExpNode.cpp

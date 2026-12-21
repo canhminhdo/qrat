@@ -9,6 +9,7 @@
 #include "core/SyntaxProg.hpp"
 #include "dd/SimulationBase.hpp"
 #include "dd/exact/DwPackage.hpp"
+#include <map>
 #include <random>
 #include <string>
 #include <unordered_map>
@@ -31,7 +32,7 @@ public:
 
     QState getInitialState() const override;
 
-    QState applyGate(UnitaryStmNode *stm, const QState &v) override;
+    QState applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, const QState &v) override;
 
     void incRef(const QState &v) override;
 
@@ -41,7 +42,7 @@ public:
 
     bool garbageCollect(bool force = false) override;
 
-    MeasureResult measureWithProb(MeasExpNode *expr, const QState &v) override;
+    MeasureResult measureWithProb(qc::Qubit qubit, const QState &v) override;
 
     // sets the root weight to one
     QState dropGlobalFactor(const QState &v) const override;
@@ -99,7 +100,7 @@ private:
     // Throws with a clear message if the gate has no exact representation.
     void checkSupported(UnitaryStmNode *stm);
 
-    const mEdge &buildGate(UnitaryStmNode *stm);
+    const mEdge &buildGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits);
 
     mEdge buildProjector(PropExpNode *propNode);
 
@@ -116,14 +117,14 @@ private:
     // exact dd package
     std::unique_ptr<dd::exact::DwPackage> dd;
 
-    // storing initial values
+    // the initial one-qubit state of each position, placed at that position
     std::map<int, vEdge> initStateMap;
     vEdge initialState{};
 
     // for properties (cached projectors are incRef'd so GC keeps them)
     std::unordered_map<PropExpNode *, mEdge, PropHash, PropEqual> projectorMap;
 
-    // gate DDs cached per statement (incRef'd so GC keeps them)
-    std::unordered_map<UnitaryStmNode *, mEdge> gateCache;
+    // gate DDs cached per statement and qubits (incRef'd so GC keeps them)
+    std::map<std::pair<UnitaryStmNode *, std::vector<qc::Qubit>>, mEdge> gateCache;
 };
 #endif//DWSIMULATION_HPP

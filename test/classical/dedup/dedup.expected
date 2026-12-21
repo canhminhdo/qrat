@@ -35,12 +35,12 @@ states: 7
 state 0, classical state: i = 0
 quantum state:
 0: (1,0)
-===[ q = H[q]; ]===>
+===[ H[q]; ]===>
 state 1, classical state: i = 0
 quantum state:
 0: (0.707,0)
 1: (0.707,0)
-===[ if M[q] = 1 then q = X[q];i := 1; else i := 1; fi; ]===>
+===[ if M[q] = 1 then X[q];i := 1; else i := 1; fi; ]===>
 (with measurement result: 0)
 state 3, classical state: i = 0
 quantum state:

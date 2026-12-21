@@ -19,7 +19,7 @@ public:
 
     ~SymbolTable();
 
-    VarSymbol *addVarSymbol(int name, Type type, Node *value = nullptr, int arraySize = 0, int slot = -1);
+    VarSymbol *addVarSymbol(int name, Type type, int arraySize = 0, int slot = -1);
 
     bool addConstSymbol(int name, Type type, Node *value = nullptr, Node *conditions = nullptr);
 

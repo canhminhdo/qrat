@@ -1,0 +1,120 @@
+set show timing off .
+set random seed 0 .
+
+// Runtime errors of qubit array indices: the command stops, and show path reaches the state before the failing step.
+
+// an index out of range in a step
+prog RANGE is
+var q : qubit[2]; i : int;
+begin
+    i := 2;
+    H[q[i]];
+end
+
+search in RANGE with =>! such that true .
+show path 1 .
+
+// two operands on the same qubit
+prog TWICE is
+var q : qubit[2]; i, j : int;
+begin
+    j := 1;
+    i := 1;
+    CX[q[i], q[j]];
+end
+
+search in TWICE with =>! such that true .
+
+// inside an atomic block, at the state where the block starts
+prog ATOM is
+var q : qubit[2]; i : int;
+begin
+    atomic { i := -1; H[q[i]]; };
+end
+
+search in ATOM with =>! such that true .
+
+// in a measurement assignment under psearch, in a measurement guard under run (state 0 is the state before the
+// failing step), and an error of the index expression itself
+prog MEAS is
+var q : qubit[2]; i : int; b : bit;
+begin
+    i := 5;
+    b := M[q[i]];
+end
+
+psearch in MEAS with =>! such that true .
+
+prog GUARD is
+var q : qubit[2]; i : int;
+begin
+    i := 3;
+    if M[q[i]] = 1 then skip; fi;
+end
+
+run in GUARD .
+show state 0 .
+
+prog DIV is
+var q : qubit[2]; i : int;
+begin
+    H[q[0]];
+    H[q[1 / i]];
+end
+
+search in DIV with =>! such that true .
+
+set backend dw .
+
+search in RANGE with =>! such that true .
+search in TWICE with =>! such that true .
+
+set backend mqt .
+
+// Parse errors: each program below has one error and is dropped; OK parses.
+
+// an array without an index, an index on a scalar, a literal index out of range
+prog NOIDX is var q : qubit[2]; begin H[q]; end
+prog SCALAR is var q : qubit; begin H[q[0]]; end
+prog OUT1 is var q : qubit[2]; begin H[q[2]]; end
+prog OUT2 is var q : qubit[2]; begin X[q[-1]]; end
+
+// the same qubit twice in a gate whose operands are constant: q[- -1] is q[1]; also for scalar qubits
+prog DUP1 is var q : qubit[2]; begin CX[q[1], q[- -1]]; end
+prog DUP2 is var q0 : qubit; begin CX[q0, q0]; end
+
+// an index that is not a classical expression, or uses an undefined variable
+prog REAL is var q : qubit[2]; begin H[q[0.5]]; end
+prog UNDEF is var q : qubit[2]; begin H[q[x]]; end
+
+// declarations: an empty array, too many qubits (one array, or arrays together), an array constant
+prog SIZE is var q : qubit[0]; begin skip; end
+prog BIG1 is var q : qubit[70000]; begin skip; end
+prog BIG2 is var q : qubit[40000]; r : qubit[30000]; begin skip; end
+prog CONST is var r : qubit; const k : qubit[2]; begin skip; end
+
+// initial values: a wrong list length, a single ket for a whole array, a number, a ket on two qubits, an element out
+// of range, a list given to a scalar qubit
+prog LEN is var q : qubit[2]; init q := {|0>}; begin skip; end
+prog WHOLE is var q : qubit[2]; init q := |0>; begin skip; end
+prog NUM1 is var q : qubit[2]; init q[1] := 1; begin skip; end
+prog NUM2 is var q : qubit[2]; init q := {|0>, 2}; begin skip; end
+prog WIDE is var q : qubit[2]; init q := {|00>, |1>}; begin skip; end
+prog IDX is var q : qubit[2]; init q[2] := |0>; begin skip; end
+prog LIST is var q : qubit; init q := {|0>}; begin skip; end
+
+// a ket given to an element of a classical array, in a list or alone
+prog CKET1 is var q : qubit; c : bit[2]; init c[0] := |0>; begin skip; end
+prog CKET2 is var q : qubit; c : bit[2]; init c := {1, |0>}; begin skip; end
+
+prog OK is
+var q : qubit[2];
+init
+    q[1] := |1>;
+begin
+    CX[q[1], q[0]];
+end
+
+search in OK with =>! such that P(q[0], |1>) .
+
+quit .

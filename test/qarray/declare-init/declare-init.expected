@@ -1,0 +1,127 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog DECL
+==========================================
+search in DECL with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+classical state: c = {0, 1}
+quantum state: 
+10011: (0.408,0.408)
+10111: (0.408,0)
+11011: (-0.408,-0.408)
+11111: (-0.408,0)
+
+No more solutions.
+states: 2
+state 0, classical state: c = {0, 1}
+quantum state:
+10010: (0.408,0.408)
+10110: (0.408,0)
+11010: (-0.408,-0.408)
+11110: (-0.408,0)
+[33mProbability of basis state |11001> in state 1 is 0.333333[0m
+[33mProbability of basis state |11101> in state 1 is 0.166667[0m
+[33mProbability of basis state |10011> in state 1 is 0[0m
+[33mAmplitude of basis state |11011> in state 1 is (-0.408248,-0.408248)[0m
+==========================================
+prog PART
+==========================================
+search in PART with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0100: (1,0)
+
+No more solutions.
+states: 2
+[33mProbability of basis state |0010> in state 1 is 1[0m
+==========================================
+prog RANDARR
+==========================================
+prog RANDSCALAR
+==========================================
+search in RANDARR with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+00: (0.22,-0.891)
+01: (0.218,-0.000511)
+10: (0.322,0.000754)
+11: (0.0183,0.074)
+
+No more solutions.
+states: 2
+==========================================
+search in RANDSCALAR with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+00: (0.22,-0.891)
+01: (0.218,-0.000511)
+10: (0.322,0.000754)
+11: (0.0183,0.074)
+
+No more solutions.
+states: 2
+Simulation backend is set to exact.
+==========================================
+search in DECL with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+classical state: c = {0, 1}
+quantum state: 
+10011: (0 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+10111: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+11011: (0 + -1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+11111: (-1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+
+No more solutions.
+states: 2
+[33mProbability of basis state |11001> in state 1 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 3) (approx. 0.333333)[0m
+[33mProbability of basis state |11101> in state 1 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 3) (approx. 0.166667)[0m
+[33mProbability of basis state |10011> in state 1 is (0 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 0)[0m
+[33mAmplitude of basis state |11011> in state 1 is (0 + -1*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (of unnormalized state; squared norm = (3 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1))[0m
+==========================================
+search in PART with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+0100: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in RANDARR with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+00: (0 + -1*w + 1*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+01: (0 + -1*w + -1*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+10: (-1 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+11: (-1 + -1*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+
+No more solutions.
+states: 2
+==========================================
+search in RANDSCALAR with =>! such that true .
+
+Solution 1 (state 1)
+states: 2
+quantum state: 
+00: (0 + -1*w + 1*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+01: (0 + -1*w + -1*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+10: (-1 + 1*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+11: (-1 + -1*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+
+No more solutions.
+states: 2
+Bye.

@@ -1,0 +1,75 @@
+set show timing off .
+set random seed 0 .
+
+// Qubit arrays next to scalar qubits. The qubits are ordered by name, an array's elements together in index order:
+// p0, q[0], q[1], q[2], q1 (an array q next to a scalar q1 used to crash the name sort). show prob|amp lists them in
+// that order; the quantum state listing prints them the other way round, the last one first.
+// Initial values: a brace list with one ket per element, then q[2] overridden; c is a classical array.
+prog DECL is
+var q1 : qubit; q : qubit[3]; p0 : qubit; c : bit[2];
+init
+    q := {|1>, (1 + i) . |0> + |1>, |0>};
+    q[2] := |->;
+    q1 := |1>;
+    c[1] := 1;
+begin
+    X[p0];
+end
+
+search in DECL with =>! such that true .
+show state 0 .
+// p0 = 1, q[0] = 1, q[1] = (1 + i)|0> + |1> (scaled to length 1), q[2] = |->, q1 = 1:
+// '11001' has probability 2/3 * 1/2 = 1/3, '11101' 1/3 * 1/2 = 1/6, the mirror image '10011' 0
+show prob of basis '11001' in state 1 .
+show prob of basis '11101' in state 1 .
+show prob of basis '10011' in state 1 .
+// q[1] = 0 and q[2] = 1: (1 + i)/sqrt(3) * -1/sqrt(2)
+show amp of basis '11011' in state 1 .
+
+// Elements without an initial value start in |0>; one element at a time
+prog PART is
+var q : qubit[4];
+init
+    q[2] := |1>;
+begin
+    skip;
+end
+
+search in PART with =>! such that true .
+show prob of basis '0010' in state 1 .
+
+// An array of random states draws them in index order, as scalars draw them in declaration order: both programs
+// start in the same state
+prog RANDARR is
+var a : qubit[2];
+init
+    a := {random, random};
+begin
+    skip;
+end
+
+prog RANDSCALAR is
+var a0, a1 : qubit;
+init
+    a0 := random;
+    a1 := random;
+begin
+    skip;
+end
+
+search in RANDARR with =>! such that true .
+search in RANDSCALAR with =>! such that true .
+
+set backend dw .
+
+// the same under the exact backend, where initial values are kept as written
+search in DECL with =>! such that true .
+show prob of basis '11001' in state 1 .
+show prob of basis '11101' in state 1 .
+show prob of basis '10011' in state 1 .
+show amp of basis '11011' in state 1 .
+search in PART with =>! such that true .
+search in RANDARR with =>! such that true .
+search in RANDSCALAR with =>! such that true .
+
+quit .

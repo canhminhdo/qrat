@@ -7,16 +7,16 @@
 #include "utility/HashUtil.hpp"
 #include <iostream>
 
-InitExpNode::InitExpNode(Symbol *var) : var{var} {
+InitExpNode::InitExpNode(QVarExpNode *var) : var{var} {
 }
 
 size_t InitExpNode::getHash() const {
     auto hash = HashUtil::combinedHash(seed, std::hash<const char *>{}(getName()));
-    hash = HashUtil::combinedHash(hash, std::hash<Symbol *>{}(var));
+    hash = HashUtil::combinedHash(hash, std::hash<QVarExpNode *>{}(var));
     return hash;
 }
 
-Symbol *InitExpNode::getVar() const {
+QVarExpNode *InitExpNode::getVar() const {
     return var;
 }
 
@@ -28,9 +28,11 @@ bool InitExpNode::isEqual(const Node &other) const {
 }
 
 void InitExpNode::dump(bool recursive) {
-    std::cout << name << "[" << Token::name(var->getName()) << "]";
+    info();
 }
 
 void InitExpNode::info() {
-    std::cout << name << "[" << Token::name(var->getName()) << "]";
+    std::cout << name << "[";
+    var->info();
+    std::cout << "]";
 }

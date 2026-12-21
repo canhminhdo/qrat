@@ -13,11 +13,11 @@
 #include <iostream>
 #include <utility>
 
-SpanExpNode::SpanExpNode(std::vector<Symbol *> vars, std::vector<ExpNode *> kets)
+SpanExpNode::SpanExpNode(std::vector<QVarExpNode *> vars, std::vector<ExpNode *> kets)
     : vars{std::move(vars)}, kets{std::move(kets)} {
 }
 
-const std::vector<Symbol *> &SpanExpNode::getVars() const {
+const std::vector<QVarExpNode *> &SpanExpNode::getVars() const {
     return vars;
 }
 
@@ -71,7 +71,7 @@ int SpanExpNode::ketWidth(ExpNode *ket) {
 std::size_t SpanExpNode::getHash() const {
     auto hash = HashUtil::combinedHash(seed + 11, vars.size());
     for (auto *var: vars) {
-        hash = HashUtil::combinedHash(hash, std::hash<Symbol *>{}(var));
+        hash = HashUtil::combinedHash(hash, std::hash<QVarExpNode *>{}(var));
     }
     for (auto *ket: kets) {
         hash = HashUtil::combinedHash(hash, std::hash<ExpNode *>{}(ket));
@@ -92,7 +92,8 @@ void SpanExpNode::dump(bool recursive) {
 void SpanExpNode::info() {
     std::cout << "span[";
     for (std::size_t i = 0; i < vars.size(); i++) {
-        std::cout << (i == 0 ? "" : ", ") << Token::name(vars[i]->getName());
+        std::cout << (i == 0 ? "" : ", ");
+        vars[i]->info();
     }
     std::cout << "]{";
     for (std::size_t i = 0; i < kets.size(); i++) {

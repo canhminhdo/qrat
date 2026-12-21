@@ -1,0 +1,40 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog GROVER
+==========================================
+search in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+Solution 1 (state 101)
+states: 102
+classical state: i = 5, k = 4
+quantum state: 
+00011: (1,0)
+
+No more solutions.
+states: 126
+==========================================
+psearch in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+Result: 0.999182
+
+states: 126
+Simulation backend is set to exact.
+==========================================
+search in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+Solution 1 (state 101)
+states: 102
+classical state: i = 5, k = 4
+quantum state: 
+00011: (23161 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^29 * 1)
+
+No more solutions.
+states: 126
+==========================================
+psearch in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
+
+Result: (536431921 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^58 * 1) (approx. 0.999182)
+
+states: 126
+Bye.

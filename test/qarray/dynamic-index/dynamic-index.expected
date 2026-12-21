@@ -1,0 +1,157 @@
+Show timing is off.
+Random seed is set to 0.
+==========================================
+prog COUNTER
+==========================================
+search in COUNTER with =>! such that true .
+
+Solution 1 (state 10)
+states: 11
+classical state: i = 3
+quantum state: 
+000: (0.354,0)
+001: (0.354,0)
+010: (0.354,0)
+011: (0.354,0)
+100: (0.354,0)
+101: (0.354,0)
+110: (0.354,0)
+111: (0.354,0)
+
+No more solutions.
+states: 11
+==========================================
+prog MEASURED
+==========================================
+search in MEASURED with =>! such that P(q[1], |1>) .
+
+Solution 1 (state 3)
+states: 4
+classical state: i = 1
+quantum state: 
+110: (1,0)
+
+No more solutions.
+states: 5
+==========================================
+psearch in MEASURED with =>! such that P(q[1], |1>) .
+
+Result: 0.5
+
+states: 5
+state 0, classical state: i = 0
+quantum state:
+000: (0.707,0)
+100: (0.707,0)
+===[ i := M[r]; ]===>
+(with measurement result: 1)
+state 1, classical state: i = 1
+quantum state:
+100: (1,0)
+===[ X[q[i]]; ]===>
+state 3, classical state: i = 1
+quantum state:
+110: (1,0)
+==========================================
+prog GUARD
+==========================================
+search in GUARD with =>! such that P(q[0], |1>) .
+
+Solution 1 (state 7)
+states: 8
+classical state: i = 1, b = 0
+quantum state: 
+11: (1,0)
+
+No more solutions.
+states: 8
+==========================================
+psearch in GUARD with =>! such that P(q[0], |1>) .
+
+Result: 0.5
+
+states: 8
+==========================================
+prog GHZ
+==========================================
+search in GHZ with =>! such that true .
+
+Solution 1 (state 27)
+states: 28
+classical state: i = 4, b = {1, 1, 1, 1}
+quantum state: 
+1111: (1,0)
+
+Solution 2 (state 28)
+states: 29
+classical state: i = 4, b = {0, 0, 0, 0}
+quantum state: 
+0000: (1,0)
+
+No more solutions.
+states: 29
+==========================================
+psearch in GHZ with =>! such that P(q[3], |1>) .
+
+Result: 0.5
+
+states: 29
+==========================================
+run in GHZ .
+
+Final state (state 0)
+state 0, classical state: i = 4, b = {0, 0, 0, 0}
+quantum state:
+0000: (1,0)
+==========================================
+run in GHZ .
+
+Final state (state 0)
+state 0, classical state: i = 4, b = {1, 1, 1, 1}
+quantum state:
+1111: (1,0)
+Simulation backend is set to exact.
+==========================================
+search in COUNTER with =>! such that true .
+
+Solution 1 (state 10)
+states: 11
+classical state: i = 3
+quantum state: 
+000: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+001: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+010: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+011: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+100: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+101: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+110: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+111: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^3 * 1)
+
+No more solutions.
+states: 11
+==========================================
+psearch in MEASURED with =>! such that P(q[1], |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 5
+==========================================
+psearch in GUARD with =>! such that P(q[0], |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 8
+==========================================
+psearch in GHZ with =>! such that P(q[3], |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 29
+==========================================
+run in GHZ .
+
+Final state (state 0)
+state 0, classical state: i = 4, b = {1, 1, 1, 1}
+quantum state:
+1111: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1)
+Bye.

@@ -26,11 +26,11 @@ public:
 
     static constexpr std::size_t maxCSlots = 65536;
 
+    static constexpr std::size_t maxQubits = 65536;
+
     std::string addVarDecl(TokenList *variables, TypeInfo typeInfo);
 
     std::string addConstDecl(TokenList *constants, Type type);
-
-    void addInit(Token variable, Node *value = nullptr);
 
     void addStmSeq(StmSeq *stmSeq);
 
@@ -58,6 +58,7 @@ public:
 
     void addProp(Token name, ExpNode *value);
 
+    // number of qubits: one per scalar and per array element
     std::size_t getNqubits() const;
 
     std::vector<VarSymbol *> getQVars() const;
