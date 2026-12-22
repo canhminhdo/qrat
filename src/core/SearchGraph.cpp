@@ -169,18 +169,14 @@ void SearchGraph::procMeasureStm(const ControlFlowGraph::Location &loc, State *c
     const auto qubit = measuredQubit(loc.measAssign->getMeas(), loc.stm, currentState->classical);
     auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(qubit, currentState->current);
     procCondBranch(currentState, loc.next[0], cState1, v1, pOne, 1, timer);
-    if (checkSearchCondition()) {
-        procCondBranch(currentState, loc.next[0], cState0, v0, pZero, 0, timer);
-    }
+    procCondBranch(currentState, loc.next[0], cState0, v0, pZero, 0, timer);
 }
 
 void SearchGraph::procBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
     const auto qubit = measuredQubit(loc.meas, loc.stm, currentState->classical);
     auto [v0, pZero, v1, pOne] = ddSim->measureWithProb(qubit, currentState->current);
     procCondBranch(currentState, loc.next[1], currentState->classical, v1, pOne, 1, timer);
-    if (checkSearchCondition()) {
-        procCondBranch(currentState, loc.next[0], currentState->classical, v0, pZero, 0, timer);
-    }
+    procCondBranch(currentState, loc.next[0], currentState->classical, v0, pZero, 0, timer);
 }
 
 void SearchGraph::procCBranchStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
@@ -244,6 +240,10 @@ void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *cu
 void SearchGraph::procCondBranch(State *currentState, int nextLoc, CState cState, QState &v, const Prob &prob,
                                  int outcome, const Timer &timer) {
     if (prob.isZero() || v.isZeroTerminal()) {
+        return;
+    }
+    if (!checkSearchCondition()) {
+        skippedBranch = {currentState->stateNr, prob};
         return;
     }
     if (ddSim->isUnreferenced(v)) {

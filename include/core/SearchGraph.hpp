@@ -62,6 +62,12 @@ public:
         }
     };
 
+    // A solution limit can stop the search between the two measurement outcomes.
+    struct SkippedBranch {
+        int source{-1};
+        Prob probability{};
+    };
+
     struct StateHash {
         std::size_t operator()(const State *s) const {
             auto hash = HashUtil::combinedHash(std::hash<int>()(s->pc),
@@ -143,6 +149,7 @@ protected:
     // for analysis
     std::unordered_map<State *, int, StateHash, StateEqual> stateTab;
     std::vector<State *> seenStates;
+    SkippedBranch skippedBranch;
     // the classical stores of the states
     CStateTable cStateTab;
 

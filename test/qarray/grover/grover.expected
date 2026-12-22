@@ -16,7 +16,7 @@ states: 126
 ==========================================
 psearch in GROVER with =>! such that P(q[0], |1>) and P(q[1], |1>) and P(q[2], |0>) and P(q[3], |0>) and P(q[4], |0>) .
 
-Result: 0.999182
+Result: 0.99918231554
 
 states: 126
 Simulation backend is set to exact.

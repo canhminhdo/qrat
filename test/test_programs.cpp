@@ -263,6 +263,33 @@ TEST(ProgTest, classicalPcheckProg) {
     EXPECT_EQ(std::system("bash pcheckScript.sh classical/pcheck"), 0);
 }
 
+TEST(ProgTest, intervalProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/interval"), 0);
+}
+
+TEST(ProgTest, intervalLimitProg) {
+    ASSERT_EQ(std::system("../src/qrat mix/interval/slow.qw -no-banner < /dev/null > mix/interval/slow.out 2>&1"), 0);
+    std::ifstream output("mix/interval/slow.out");
+    ASSERT_TRUE(output.is_open());
+    bool warned = false;
+    bool bounded = false;
+    std::string line;
+    while (std::getline(output, line)) {
+        EXPECT_EQ(line.find("Result:"), std::string::npos);
+        warned |= line.find("did not converge") != std::string::npos;
+        double lower, upper;
+        if (std::sscanf(line.c_str(), "Probability bounds for the explored graph: [%lf, %lf]", &lower, &upper) == 2) {
+            EXPECT_GE(lower, 0);
+            EXPECT_LT(lower, 0.5);
+            EXPECT_GT(upper, 0.5);
+            EXPECT_LE(upper, 1);
+            bounded = true;
+        }
+    }
+    EXPECT_TRUE(warned);
+    EXPECT_TRUE(bounded);
+}
+
 TEST(ProgTest, rareExportProg) {
     // Keep these files separate from pcheckScript.sh, which collects *.pm in its working directory.
     ASSERT_EQ(std::system("cd mix/rare-export && PRISM_PATH=\"$PWD/../../classical/pcheck\" "

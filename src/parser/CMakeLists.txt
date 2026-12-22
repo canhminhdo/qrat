@@ -63,6 +63,8 @@ add_library(
     ../core/SearchGraph.cpp
     ../core/StateSpaceGraph.cpp
     ../core/StateTransitionGraph.cpp
+    ../core/QualitativeReachability.cpp
+    ../core/IntervalIteration.cpp
     ../core/ProgramRun.cpp
     ../ast/PropExpNode.cpp
     ../ast/InitExpNode.cpp

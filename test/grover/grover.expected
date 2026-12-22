@@ -15,7 +15,7 @@ states: 126
 ==========================================
 psearch in GROVER with =>! such that P(q0, |1>) and P(q1, |1>) and P(q2, |0>) and P(q3, |0>) and P(q4, |0>) .
 
-Result: 0.999182
+Result: 0.99918231554
 
 states: 126
 Bye.

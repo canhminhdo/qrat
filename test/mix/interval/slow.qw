@@ -1,0 +1,11 @@
+prog SLOW is
+var q, r : qubit;
+begin
+    while M[q] = 0 do
+        RX[q](0.001);
+    od;
+    H[r];
+    M[r];
+end
+psearch in SLOW with =>! such that P(r, |1>) .
+quit .

@@ -1,0 +1,56 @@
+set show timing off .
+
+// Each attempt has a tiny positive chance of leaving the loop.
+prog RARE is
+var q : qubit;
+begin
+    while M[q] = 0 do
+        RX[q](0.001);
+    od;
+end
+
+psearch in RARE with =>! such that true .
+psearch [, 2] in RARE with =>! such that true .
+
+// A solution cutoff leaves one measurement outcome unexplored.
+prog COIN is
+var q : qubit;
+begin
+    H[q];
+    M[q];
+end
+
+psearch [1] in COIN with =>! such that true .
+psearch in COIN with =>! such that true .
+
+// The loop terminates almost surely, then an independent coin decides success.
+prog RETRY is
+var q, r : qubit;
+begin
+    while M[q] = 0 do
+        H[q];
+    od;
+    H[r];
+    M[r];
+end
+
+psearch in RETRY with =>! such that P(r, |1>) .
+set backend dw .
+psearch in RETRY with =>! such that P(r, |1>) .
+psearch in RETRY with =>! such that true .
+psearch [1] in COIN with =>! such that true .
+
+// The successful branch enters a probability-one loop before reaching the target.
+prog SELECTRETRY is
+var q, r : qubit;
+begin
+    H[q];
+    if M[q] = 1 then
+        while M[r] = 0 do
+            H[r];
+        od;
+    fi;
+end
+
+psearch in SELECTRETRY with =>! such that P(q, |1>) .
+quit .

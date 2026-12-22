@@ -7,6 +7,22 @@ QRAT supports two alternative backends for simulating quantum computation, selec
 - `set backend mqt .` (default) - MQT Core's floating-point decision diagram package. Supports the full gate set, including parametrized rotations.
 - `set backend dw .` - the exact decision diagram package from [exact-dd](https://github.com/canhminhdo/exact-dd), whose amplitudes are exact elements of Q[ω] (ω = e^{iπ/4}). Only the Clifford+T gate set is supported (`I, X, Y, Z, H, S, Sdg, T, Tdg, V, Vdg, SX, SXdg, SWAP, iSWAP, iSWAPdg, DCX` and their controlled variants).
 
+## Reading a probabilistic search result
+
+On both backends, `psearch` first identifies states that reach a target with probability 0 or 1
+in the explored graph. If this determines the initial state's probability, QRAT returns it immediately.
+Otherwise, the `dw` backend uses exact Gaussian elimination on the remaining states.
+
+The MQT backend updates lower and upper bounds for the remaining states using Gauss–Seidel sweeps.
+Once the initial state's interval is at most `1e-9` wide, QRAT prints its midpoint as `Result`.
+With timing enabled, it also prints the bounds and sweep count. If the bounds stop improving
+or 100,000 sweeps are insufficient, QRAT prints a warning and the remaining interval without a point estimate.
+
+The MQT bounds cover the normalized transition weights stored in the explored graph and exclude
+simulation error. Both backends exclude paths omitted by a depth or solution limit. For example, a search that
+stops after finding one of two equally likely successful outcomes counts only that outcome's
+probability of 0.5.
+
 ## Dependencies
 - [MQT Core](https://github.com/cda-tum/mqt-core) - The Backbone of the Munich Quantum Toolkit
 - [exact-dd](https://github.com/canhminhdo/exact-dd) - Exact decision diagram package for quantum computation

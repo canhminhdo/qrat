@@ -36,15 +36,11 @@ protected:
 
     void printState(State *s, bool recursive = true) const;
 
-    // for iterative methods
-    void gaussSeidelMethod(int maxIter = 100000, qc::fp tol = 1e-9);
-
-    void jacobiMethod(int maxIter = 100000, qc::fp tol = 1e-9);
+    // using iterative numerical analysis
+    void solveByIntervalIteration() const;
 
     // solves the reachability linear system directly over the field Q[w]
     void exactGaussianElimination();
-
-    std::unordered_set<int> backwardReachable();
 
 private:
     bool probMod;
@@ -55,7 +51,6 @@ private:
     int depthBound{UNBOUNDED};
 
     // for probabilistic calculation
-    std::unordered_map<int, qc::fp> probTab{}; // maps stateNr to the probability of reaching a target state
     std::unordered_set<int> targetStates{}; // set of target states
 };
 #endif//STATETRANSITIONGRAPH_HPP

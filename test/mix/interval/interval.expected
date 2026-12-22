@@ -1,0 +1,61 @@
+Show timing is off.
+==========================================
+prog RARE
+==========================================
+psearch in RARE with =>! such that true .
+
+Result: 1
+
+states: 4
+==========================================
+psearch [, 2] in RARE with =>! such that true .
+
+Result: 0
+
+states: 3
+==========================================
+prog COIN
+==========================================
+psearch [1] in COIN with =>! such that true .
+
+Result: 0.5
+==========================================
+psearch in COIN with =>! such that true .
+
+Result: 1
+
+states: 4
+==========================================
+prog RETRY
+==========================================
+psearch in RETRY with =>! such that P(r, |1>) .
+
+Result: 0.5
+
+states: 7
+Simulation backend is set to exact.
+==========================================
+psearch in RETRY with =>! such that P(r, |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 7
+==========================================
+psearch in RETRY with =>! such that true .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 7
+==========================================
+psearch [1] in COIN with =>! such that true .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+==========================================
+prog SELECTRETRY
+==========================================
+psearch in SELECTRETRY with =>! such that P(q, |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^2 * 1) (approx. 0.5)
+
+states: 7
+Bye.

@@ -242,10 +242,11 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
 6. **Graph search** (`include/core/SearchGraph.hpp` and its two subclasses):
    - `StateTransitionGraph` (`search`/`psearch` commands) — explores reachable
      `(program counter, classical state, quantum state)` triples up to a search type (`Search::Type`: `=>1`, `=>*`, `=>+`, `=>!`) and depth/solution bounds; in
-     probabilistic mode (`psearch`) it solves for reachability probabilities using Gauss-Seidel or Jacobi iterative
-     methods over the induced Markov chain (MQT backend), exact Gaussian elimination over the real subfield of
-     Q[√2] (`exactGaussianElimination()`, exact backend — iterative methods cannot terminate exactly on irrational
-     fixed points of cyclic chains), or backward-reachability for qualitative checks.
+     probabilistic mode (`psearch`) it uses Gauss–Seidel interval iteration over the induced Markov chain
+     (`reachability::intervalIteration`, MQT backend) or exact Gaussian elimination
+     (`exactGaussianElimination()`, exact backend). Both call `reachability::qualitativePreprocessing` to identify
+     probability-zero and probability-one states before solving for the remaining states. The MQT solver checks
+     the interval width at state 0.
    - `StateSpaceGraph` (`pcheck` command) — builds the reachable state space (up to an optional depth bound, which
      records the cut states), tagging states by which named property they satisfy, for export to an external model checker.
    Both share `SearchGraph`'s state deduplication (`stateTab`, hashed and compared by the location index

@@ -5,9 +5,12 @@
 #include "core/StateTransitionGraph.hpp"
 #include "ast/CondExpNode.hpp"
 #include "core/global.hpp"
-#include "utility/Tty.hpp"
+#include "core/IntervalIteration.hpp"
+#include "core/QualitativeReachability.hpp"
 #include "Configuration.hpp"
-#include<queue>
+#include <iomanip>
+#include <limits>
+#include <sstream>
 
 StateTransitionGraph::StateTransitionGraph(SyntaxProg *currentProg, SimulationBase *ddSim, ExpNode *propExp,
                                            Search::Type type, int numSols, int maxDepth, bool probMode) {
@@ -56,7 +59,7 @@ void StateTransitionGraph::search() {
         if (ddSim->isExact()) {
             exactGaussianElimination();
         } else {
-            gaussSeidelMethod();
+            solveByIntervalIteration();
         }
     }
     printExploredStates(timer);
@@ -168,72 +171,38 @@ void StateTransitionGraph::dump() const {
     // }
 }
 
-void StateTransitionGraph::gaussSeidelMethod(int maxIter, qc::fp tol) {
+void StateTransitionGraph::solveByIntervalIteration() const {
     DEBUG(
-        std::cout << "Running Gauss-Seidel method for probabilistic state transition graph...\n";
+        std::cout << "Running interval iteration with Gauss–Seidel method for probabilistic state transition graph...\n";
     );
-    auto backwardStates = backwardReachable();
-    for (int i = 0; i < maxIter; i++) {
-        qc::fp maxDiff = 0.0;
-        for (auto stateNr: backwardStates) {
-            auto state = seenStates.at(stateNr);
-            if (targetStates.find(state->stateNr) != targetStates.end()) {
-                continue;
-            }
-            qc::fp newProb = 0.0;
-            qc::fp oldProb = probTab[state->stateNr];
-            for (const auto &[nextStateId, prob]: state->nextStates) {
-                newProb += prob.raw() * probTab[nextStateId];
-            }
-            if (newProb > 1.0) {
-                newProb = 1.0;
-            }
-            probTab[state->stateNr] = newProb;
-            maxDiff = std::max(maxDiff, std::abs(newProb - oldProb));
-        }
-        if (maxDiff < tol) {
-            DEBUG(
-                std::cout << "Gauss-Seidel method converged after " << i + 1 << " iterations.\n";
-            );
-            break;
-        }
+    using reachability::Status;
+    const auto result = reachability::intervalIteration(seenStates, targetStates, skippedBranch);
+    if (result.status == Status::InvalidModel) {
+        std::cout << "\nError: Invalid transition probabilities in the explored graph.\n";
+        return;
     }
-    std::cout << "\nResult: " << probTab[0] << std::endl;
-}
-
-void StateTransitionGraph::jacobiMethod(int maxIter, qc::fp tol) {
-    DEBUG(
-        std::cout << "Running Jacobi method for probabilistic state transition graph...\n";
-    );
-    auto backwardStates = backwardReachable();
-    for (int i = 0; i < maxIter; i++) {
-        qc::fp maxDiff = 0.0;
-        std::unordered_map<int, qc::fp> newProbTab;
-        for (auto stateNr: backwardStates) {
-            auto state = seenStates.at(stateNr);
-            if (targetStates.find(state->stateNr) != targetStates.end()) {
-                newProbTab[state->stateNr] = 1.0;
-                continue;
-            }
-            qc::fp newProb = 0.0;
-            for (const auto &[nextStateId, prob]: state->nextStates) {
-                newProb += prob.raw() * probTab[nextStateId];
-            }
-            if (newProb > 1.0) {
-                newProb = 1.0;
-            }
-            newProbTab[state->stateNr] = newProb;
-            maxDiff = std::max(maxDiff, std::abs(newProb - probTab[state->stateNr]));
+    const auto [lower, upper] = result.bounds;
+    std::ostringstream output;
+    output << std::setprecision(std::numeric_limits<double>::max_digits10);
+    if (result.status != Status::Converged) {
+        const char *reason = result.status == Status::IterationLimit ? "iteration limit" : "no further progress";
+        output << "\nWarning: Interval iteration did not converge after " << result.sweeps
+               << " Gauss-Seidel sweeps (" << reason << ").\n"
+               << "Probability bounds for the explored graph: [" << lower << ", " << upper << "]\n";
+    } else {
+        if (Configuration::showTiming) {
+            output << "\nGauss-Seidel sweeps: " << result.sweeps
+                   << "\nProbability bounds for the explored graph: [" << lower << ", " << upper << "]\n";
         }
-        probTab = std::move(newProbTab);
-        if (maxDiff < tol) {
-            DEBUG(
-                std::cout << "Jacobi method converged after " << i + 1 << " iterations.\n";
-            );
-            break;
+        const double midpoint = (lower + upper) / 2;
+        // Keep the printed midpoint inside the displayed bounds. In compact
+        // output retain full precision near one to preserve small failure probabilities.
+        if (!Configuration::showTiming && midpoint < 1 - reachability::defaultTolerance) {
+            output << std::setprecision(11);
         }
+        output << "\nResult: " << midpoint << "\n";
     }
-    std::cout << "\nResult: " << probTab[0] << std::endl;
+    std::cout << output.str() << std::flush;
 }
 
 void StateTransitionGraph::exactGaussianElimination() {
@@ -241,22 +210,12 @@ void StateTransitionGraph::exactGaussianElimination() {
         std::cout << "Running exact Gaussian elimination for probabilistic state transition graph...\n";
     );
     using Dw = dd::exact::Dw;
-    auto backwardStates = backwardReachable();
+    using reachability::StateClass;
+    const auto [classes, unknowns] = reachability::qualitativePreprocessing(seenStates, targetStates, skippedBranch);
     Dw result = Dw::zero();
-    if (targetStates.find(0) != targetStates.end()) {
+    if (classes.front() == StateClass::One) {
         result = Dw::one();
-    } else if (backwardStates.find(0) != backwardStates.end()) {
-        // unknowns: states that can reach a target, excluding the targets
-        // themselves; every state that cannot reach a target has exact
-        // probability 0 and is dropped from the system, which makes
-        // (I - A) nonsingular over the remaining states (its determinant is not zero)
-        std::vector<int> unknowns;
-        for (auto stateNr: backwardStates) {
-            if (targetStates.find(stateNr) == targetStates.end()) {
-                unknowns.push_back(stateNr);
-            }
-        }
-        std::sort(unknowns.begin(), unknowns.end());
+    } else if (classes.front() == StateClass::Unknown) {
         std::unordered_map<int, std::size_t> pos;
         for (std::size_t i = 0; i < unknowns.size(); i++) {
             pos[unknowns[i]] = i;
@@ -268,10 +227,10 @@ void StateTransitionGraph::exactGaussianElimination() {
             mat[i][i] = Dw::one();
             auto *state = seenStates.at(unknowns[i]);
             for (const auto &[nextStateId, prob]: state->nextStates) {
-                if (targetStates.find(nextStateId) != targetStates.end()) {
+                if (classes[nextStateId] == StateClass::One) {
                     mat[i][n] += prob.exactValue();
-                } else if (auto it = pos.find(nextStateId); it != pos.end()) {
-                    mat[i][it->second] -= prob.exactValue();
+                } else if (classes[nextStateId] == StateClass::Unknown) {
+                    mat[i][pos.at(nextStateId)] -= prob.exactValue();
                 }
             }
         }
@@ -308,38 +267,7 @@ void StateTransitionGraph::exactGaussianElimination() {
             }
             x[k] = val;
         }
-        result = x[pos[0]];
+        result = x[pos.at(0)];
     }
     std::cout << "\nResult: " << result.toString() << " (approx. " << result.toComplexDouble().real() << ")" << std::endl;
-}
-
-std::unordered_set<int> StateTransitionGraph::backwardReachable() {
-    std::unordered_set<int> visited;
-    std::queue<int> q;
-    for (auto id: targetStates) {
-        visited.insert(id);
-        q.push(id);
-        probTab[id] = 1.0;
-    }
-    int count = targetStates.size();
-    while (!q.empty()) {
-        int stateId = q.front();
-        q.pop();
-        if (count == 0) {
-            probTab[stateId] = 0.0;
-        } else {
-            count--;
-        }
-        auto state = seenStates.at(stateId);
-        auto processParent = [&](int parentId) {
-            if (parentId != -1 && visited.insert(parentId).second) {
-                q.push(parentId);
-            }
-        };
-        processParent(state->parent);
-        for (auto otherParentId : state->otherParents) {
-            processParent(otherParentId);
-        }
-    }
-    return visited;
 }

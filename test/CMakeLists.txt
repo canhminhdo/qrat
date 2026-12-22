@@ -28,3 +28,7 @@ package_add_tests(
     ${PROJECT_NAME}_subspace_test Parser
     test_subspace.cpp
 )
+package_add_tests(
+    ${PROJECT_NAME}_interval_test Parser
+    test_interval.cpp
+)
