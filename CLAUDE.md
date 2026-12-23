@@ -113,7 +113,8 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in six gr
   probability and 126 states), `dynamic-index` (indices from a loop counter outside `atomic` (11 states derived by
   hand), from a measured value, in `b[i] := M[q[i]]` and `M[q[i]]` guards, and under `run`), `errors` (index out of
   range and a qubit used twice at runtime, also in `atomic`, under `psearch` and `run`, and every parse error of
-  qubit arrays) and `props` (`P`, `span`, `init[...]` and Bell projectors on elements; non-literal indices rejected).
+  qubit arrays), `props` (`P`, `span`, `init[...]` and Bell projectors on elements, non-literal indices rejected)
+  and `wide` (intersections, joins, state output and recovery after an oversized span on wide registers).
 
 To add a new regression test, add a `<group>/<name>/` directory under `test/` with a `.qw` program and
 `.expected` output, then add a corresponding `TEST(ProgTest, ...)` case in `test/test_programs.cpp` calling
@@ -409,8 +410,10 @@ classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used
 - `P(q, <basis>)` — projector of qubit `q` onto a basis state, or `init[q]` for its declared initial state
   (`PropExpNode` / `InitExpNode`). The keyword `P` is also the phase gate `P[q](theta)` (see Statements).
 - `P(q1, q2, <bellState>)` — two-qubit projector onto a Bell state.
-- `span[q1, ..., qk]{<ket>, ...}` — the subspace spanned by the kets on the listed qubits (`SpanExpNode`; any
-  qubits, adjacent or not). Kets need not be normalized or independent. A ket is a linear combination (`+`, `-`,
+- `span[q1, ..., qk]{<ket>, ...}` — the subspace spanned by the kets on the listed qubits (`SpanExpNode`).
+  Both backends allow up to `subspace::maxDenseSupport` (10) listed qubits at any register positions.
+  `spanProjector()` checks this limit before computing the matrix dimension or evaluating the kets.
+  Kets need not be normalized or independent. A ket is a linear combination (`+`, `-`,
   parentheses, `<coeff> . <ket>`) of product kets `|01+->` (`ProductKetExpNode`; character i is the i-th
   *listed* qubit) and Bell kets. A coefficient is a single number, `i`, `omega` or `sqrt2`
   (`MathConstExpNode`), or a parenthesized `+ - * /` expression of those: `(1 + i) . |1>`. Integer and rational
@@ -433,8 +436,11 @@ classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used
   result back): each operand is stored by the smaller of its range and its orthocomplement (RANGE/KERNEL), the
   meet is computed by Zassenhaus (exact) or the sine method with a one-sided Jacobi SVD (MQT, tolerance 1e-10),
   and a join is the dual meet `(A^⊥ ∧ B^⊥)^⊥`, which only flips the forms (`meetOrJoinLocal()` in
-  `include/dd/SubspaceAlgebra.hpp`). Supports over `subspace::maxDenseSupport` = 10 qubits are rejected with a
-  red error. `test()` is then one DD multiply.
+  `include/dd/SubspaceAlgebra.hpp`). For noncommuting intersections and joins, QRAT rejects operands whose
+  combined support exceeds `subspace::maxDenseSupport` (10 distinct qubits), regardless of their positions.
+  Both backends support positions beyond 63. For example, an intersection involving only `q[0]` and `q[64]`
+  uses a two-qubit local matrix. `readLocal()` embeds local indices as full-register bit vectors via `localBasisBits()`, using
+  `getValueByPath()` under MQT and `matrixEntry()` under exact-dd. `test()` is then one DD multiply.
   The command echo (`OpExpNode::info()`) prints the parentheses the formula tree needs.
 
 **Commands** (REPL / script-level, drive the `Interpreter`): `load <file> .`, `search [bound{, depth}] in <Prog>
@@ -450,6 +456,11 @@ only `Final state (state 0)`, which the `show` commands then query), `set show t
 commands; `backend` is a reserved keyword), `set loop check on|off .` (reports loops in `atomic` that never end;
 `loop` and `check` are reserved; the command-line flag `-check-atomic-loop=true|false` sets the same value before
 any file is loaded), `quit .`.
+
+**State output on wide registers.** For registers with at least as many qubits as there are bits in
+`std::size_t` (64 on a 64-bit build), QRAT displays up to 1,024 nonzero terms per state and indicates
+when more terms exist. Verification uses the full state. Use `show prob` or `show amp` to inspect a
+particular basis state, including one omitted from the listing.
 
 Example programs for all supported protocols (teleport, grover, loop, biteleport, entangleswap, networkcoding,
 relay, secretsharing, wmgrover) live under `examples/`, each with a `.qw` source; the ones used in CTest also have

@@ -98,6 +98,18 @@ namespace {
     }
 }// namespace
 
+TEST(SubspaceTest, localBasisKeepsHighAndLowPositionsDistinct) {
+    const auto basis = subspace::localBasisBits(130, {129, 1, 64});
+    ASSERT_EQ(basis.size(), 8);
+    for (std::size_t i = 0; i < basis.size(); ++i) {
+        std::vector<bool> expected(130, false);
+        expected[129] = (i & 4) != 0;
+        expected[1] = (i & 2) != 0;
+        expected[64] = (i & 1) != 0;
+        EXPECT_EQ(basis[i], expected);
+    }
+}
+
 TEST(SubspaceTest, sineMethodMatchesBruteForce) {
     checkAgainstBruteForce<C>(randomComplex);
 }

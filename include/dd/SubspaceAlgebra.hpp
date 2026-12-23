@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -31,8 +32,8 @@ namespace subspace {
     template<class T>
     struct ScalarTraits;
 
-    // Largest support (in qubits) on which 'and' / 'or' of non-commuting
-    // subspaces is computed; the local matrices have 4^k entries.
+    // Maximum support for span[...] and noncommuting intersections and joins.
+    // A dense local projector on k qubits has 4^k entries.
     constexpr std::size_t maxDenseSupport = 10;
 
     template<>
@@ -315,7 +316,12 @@ namespace subspace {
     template<class T>
     std::vector<T> spanProjector(SpanExpNode *span) {
         using Tr = ScalarTraits<T>;
-        const std::size_t d = std::size_t{1} << span->getVars().size();
+        const auto k = span->getVars().size();
+        if (k > maxDenseSupport) {
+            throw std::runtime_error("Error: span on " + std::to_string(k) +
+                                     " qubits exceeds the dense limit of " + std::to_string(maxDenseSupport));
+        }
+        const std::size_t d = std::size_t{1} << k;
         std::vector<std::vector<T>> vs;
         for (auto *ket: span->getKets()) {
             auto v = evalKet<T>(ket);
@@ -673,6 +679,20 @@ namespace subspace {
             result.kernel = !result.kernel;
         }
         return projectorOf(result, d);
+    }
+
+    // Embed each local basis state in the full register, with unlisted qubits set to zero.
+    inline std::vector<std::vector<bool>> localBasisBits(std::size_t nqubits,
+                                                         const std::vector<std::size_t> &qubits) {
+        const auto k = qubits.size();
+        const std::size_t d = std::size_t{1} << k;
+        std::vector<std::vector<bool>> basis(d, std::vector<bool>(nqubits, false));
+        for (std::size_t a = 0; a < d; ++a) {
+            for (std::size_t j = 0; j < k; ++j) {
+                basis[a][qubits[j]] = ((a >> (k - 1 - j)) & 1U) != 0;
+            }
+        }
+        return basis;
     }
 
     // Lifts a dense local operator on the listed DD qubits to a DD on all

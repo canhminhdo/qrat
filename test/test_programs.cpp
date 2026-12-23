@@ -379,3 +379,7 @@ TEST(ProgTest, qarrayPropsProg) {
     // properties, spans and init[...] on array elements with literal indices; other indices are rejected
     EXPECT_EQ(std::system("bash testScript.sh qarray/props"), 0);
 }
+
+TEST(ProgTest, qarrayWideProg) {
+    EXPECT_EQ(std::system("bash testScript.sh qarray/wide"), 0);
+}

@@ -1,0 +1,103 @@
+Show timing is off.
+==========================================
+prog BOUNDARY
+==========================================
+prog WIDE
+==========================================
+prog OFFSET
+==========================================
+psearch in BOUNDARY with =>! such that P(q[0], q[63], |phi+>) .
+
+Result: 1
+
+states: 3
+==========================================
+psearch in BOUNDARY with =>! such that span[q[0], q[63]]{|00>, |11>} and span[q[0], q[63]]{|phi+>, |+0>} .
+
+Result: 1
+
+states: 3
+==========================================
+psearch in WIDE with =>! such that P(q[0], q[64], |phi+>) .
+
+Result: 1
+
+states: 3
+==========================================
+psearch in WIDE with =>! such that span[q[0], q[64]]{|00>, |11>} and span[q[0], q[64]]{|phi+>, |+0>} .
+
+Result: 1
+
+states: 3
+state 2, quantum state:
+00000000000000000000000000000000000000000000000000000000000000000: (0.707,0)
+10000000000000000000000000000000000000000000000000000000000000001: (0.707,0)
+==========================================
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|10>} or P(q[1], |+>) .
+
+Result: 1
+
+states: 2
+==========================================
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|00>} or P(q[1], |+>) .
+
+Result: 0
+
+states: 2
+[31mError: span on 11 qubits exceeds the dense limit of 10[0m
+[31mError: no simulation available[0m
+==========================================
+psearch in OFFSET with =>! such that span[q[0], q[64], q[129]]{|001>} .
+
+Result: 1
+
+states: 2
+Simulation backend is set to exact.
+==========================================
+psearch in BOUNDARY with =>! such that P(q[0], q[63], |phi+>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 3
+==========================================
+psearch in BOUNDARY with =>! such that span[q[0], q[63]]{|00>, |11>} and span[q[0], q[63]]{|phi+>, |+0>} .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 3
+==========================================
+psearch in WIDE with =>! such that P(q[0], q[64], |phi+>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 3
+==========================================
+psearch in WIDE with =>! such that span[q[0], q[64]]{|00>, |11>} and span[q[0], q[64]]{|phi+>, |+0>} .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 3
+state 2, quantum state:
+00000000000000000000000000000000000000000000000000000000000000000: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+10000000000000000000000000000000000000000000000000000000000000001: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^1 * 1)
+==========================================
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|10>} or P(q[1], |+>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 2
+==========================================
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|00>} or P(q[1], |+>) .
+
+Result: (0 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 0)
+
+states: 2
+[31mError: span on 11 qubits exceeds the dense limit of 10[0m
+[31mError: no simulation available[0m
+==========================================
+psearch in OFFSET with =>! such that span[q[0], q[64], q[129]]{|001>} .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 2
+Bye.

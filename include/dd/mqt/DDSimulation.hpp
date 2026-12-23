@@ -161,9 +161,6 @@ private:
     // local matrix of an operator that acts as the identity outside qubits
     std::vector<std::complex<double>> readLocal(const qc::MatrixDD &op, const std::vector<std::size_t> &qubits);
 
-    // entry (row, col) of op by basis index
-    std::complex<double> matrixEntryByIndex(const qc::MatrixDD &op, std::size_t row, std::size_t col) const;
-
     // mqt dd package
     using DDPackage = typename dd::Package<DDSimulationPackageConfig>;
     std::unique_ptr<DDPackage> dd;

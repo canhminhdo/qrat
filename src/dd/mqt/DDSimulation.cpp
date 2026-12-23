@@ -14,6 +14,7 @@
 #include "dd/Operations.hpp"
 #include "dd/Package.hpp"
 #include "dd/mqt/GateMatrixDefinitionExt.hpp"
+#include "dd/StateOutput.hpp"
 #include "dd/SubspaceAlgebra.hpp"
 #include <sstream>
 
@@ -247,31 +248,28 @@ qc::MatrixDD DDSimulation::liftLocal(const std::vector<std::size_t> &qubits, con
 std::vector<std::complex<double>> DDSimulation::readLocal(const qc::MatrixDD &op, const std::vector<std::size_t> &qubits) {
     // op = P (x) I with P on the listed qubits: P[r][c] is the entry of op at
     // the global indices of r and c, every other qubit |0>
-    const std::size_t k = qubits.size();
-    const std::size_t d = std::size_t{1} << k;
-    // index[a]: global basis index of local index a (qubits[0] = most significant bit)
-    std::vector<std::size_t> index(d, 0);
-    for (std::size_t a = 0; a < d; a++) {
-        for (std::size_t j = 0; j < k; j++) {
-            if (((a >> (k - 1 - j)) & 1U) != 0U) {
-                index[a] |= std::size_t{1} << qubits[j];
-            }
-        }
-    }
+    const auto basis = subspace::localBasisBits(nqubits, qubits);
+    const auto d = basis.size();
     std::vector<std::complex<double>> mat(d * d);
+    // A terminal matrix is a scaled identity. MQT's getValueByPath returns
+    // its weight for every path when the root itself is terminal.
+    if (op.isTerminal()) {
+        for (std::size_t i = 0; i < d; ++i) {
+            mat[i * d + i] = static_cast<std::complex<double>>(op.w);
+        }
+        return mat;
+    }
+    std::string path(nqubits, '0');
     for (std::size_t r = 0; r < d; r++) {
         for (std::size_t c = 0; c < d; c++) {
-            mat[r * d + c] = matrixEntryByIndex(op, index[r], index[c]);
+            // MQT selects one of four children by (row bit, column bit).
+            for (const auto q: qubits) {
+                path[q] = static_cast<char>('0' + 2 * basis[r][q] + basis[c][q]);
+            }
+            mat[r * d + c] = op.getValueByPath(nqubits, path);
         }
     }
     return mat;
-}
-
-std::complex<double> DDSimulation::matrixEntryByIndex(const qc::MatrixDD &op, std::size_t row, std::size_t col) const {
-    if (op.isTerminal()) {
-        return row == col ? static_cast<std::complex<double>>(op.w) : std::complex<double>{};
-    }
-    return op.getValueByIndex(nqubits, row, col);
 }
 
 QOperator DDSimulation::projSpan(SpanExpNode *spanNode) {
@@ -340,7 +338,11 @@ qc::fp DDSimulation::fidelity(qc::VectorDD v1, qc::VectorDD v2) {
 }
 
 void DDSimulation::printState(const QState &v) const {
-    v.mqt().printVector<dd::vNode>();
+    const auto precision = std::cout.precision(3);
+    stateOutput::printVector(v.mqt(), nqubits,
+                             [](const qc::VectorDD &e, std::size_t q) { return !e.isTerminal() && e.p->v == q; },
+                             [&](const std::string &path) { std::cout << v.mqt().getValueByPath(nqubits, path); });
+    std::cout.precision(precision);
 }
 
 std::string DDSimulation::basisProb(const QState &v, const std::string &basis) const {

@@ -12,6 +12,7 @@
 #include "core/Token.hpp"
 #include "core/VarSymbol.hpp"
 #include "dd/exact/DwGateMatrixDefinitions.hpp"
+#include "dd/StateOutput.hpp"
 #include "dd/SubspaceAlgebra.hpp"
 #include <set>
 #include <sstream>
@@ -303,21 +304,12 @@ DwSimulation::mEdge DwSimulation::liftLocal(const std::vector<std::size_t> &qubi
 std::vector<DwSimulation::Dw> DwSimulation::readLocal(const mEdge &op, const std::vector<std::size_t> &qubits) {
     // op = P (x) I with P on the listed qubits: P[r][c] is the entry of op at
     // the global indices of r and c, every other qubit |0>
-    const std::size_t k = qubits.size();
-    const std::size_t d = std::size_t{1} << k;
-    // index[a]: global basis index of local index a (qubits[0] = most significant bit)
-    std::vector<std::size_t> index(d, 0);
-    for (std::size_t a = 0; a < d; a++) {
-        for (std::size_t j = 0; j < k; j++) {
-            if (((a >> (k - 1 - j)) & 1U) != 0U) {
-                index[a] |= std::size_t{1} << qubits[j];
-            }
-        }
-    }
+    const auto basis = subspace::localBasisBits(nqubits, qubits);
+    const auto d = basis.size();
     std::vector<Dw> mat(d * d);
     for (std::size_t r = 0; r < d; r++) {
         for (std::size_t c = 0; c < d; c++) {
-            mat[r * d + c] = dd->matrixEntryByIndex(op, index[r], index[c]);
+            mat[r * d + c] = dd->matrixEntry(op, basis[r], basis[c]);
         }
     }
     return mat;
@@ -380,7 +372,11 @@ bool DwSimulation::testProjector(const QState &v, const QOperator &p) {
 }
 
 void DwSimulation::printState(const QState &v) const {
-    dd->printVector(v.exact());
+    stateOutput::printVector(v.exact(), nqubits,
+                             [](const vEdge &e, std::size_t q) { return e.p && e.p->var == static_cast<int>(q); },
+                             [&](const std::string &path) {
+                                 std::cout << dd->vectorEntry(v.exact(), basisToBits(path)).toString();
+                             });
 }
 
 std::vector<bool> DwSimulation::basisToBits(const std::string &basis) const {

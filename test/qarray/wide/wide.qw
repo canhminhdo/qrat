@@ -1,0 +1,53 @@
+set show timing off .
+
+// The Bell projector and the intersection of the two planes must agree
+// at both the last bit of a 64-bit word and the first bit beyond it.
+prog BOUNDARY is
+var q : qubit[64];
+begin
+    H[q[0]];
+    CX[q[0], q[63]];
+end
+
+prog WIDE is
+var q : qubit[65];
+begin
+    H[q[0]];
+    CX[q[0], q[64]];
+end
+
+// q[129] and q[1] have the same offset within different 64-bit words.
+// The final state on these two qubits, listed high first, is |10>.
+// The first join contains |10>. The second has only |1+> at q[129] = 1.
+prog OFFSET is
+var q : qubit[130];
+begin
+    X[q[129]];
+end
+
+psearch in BOUNDARY with =>! such that P(q[0], q[63], |phi+>) .
+psearch in BOUNDARY with =>! such that span[q[0], q[63]]{|00>, |11>} and span[q[0], q[63]]{|phi+>, |+0>} .
+psearch in WIDE with =>! such that P(q[0], q[64], |phi+>) .
+psearch in WIDE with =>! such that span[q[0], q[64]]{|00>, |11>} and span[q[0], q[64]]{|phi+>, |+0>} .
+show state 2 .
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|10>} or P(q[1], |+>) .
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|00>} or P(q[1], |+>) .
+
+// Reject 11 listed qubits, then accept three widely separated positions in the same register.
+psearch in OFFSET with =>! such that span[q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[10]]{|00000000000>} .
+psearch in OFFSET with =>! such that span[q[0], q[64], q[129]]{|001>} .
+
+set backend dw .
+
+psearch in BOUNDARY with =>! such that P(q[0], q[63], |phi+>) .
+psearch in BOUNDARY with =>! such that span[q[0], q[63]]{|00>, |11>} and span[q[0], q[63]]{|phi+>, |+0>} .
+psearch in WIDE with =>! such that P(q[0], q[64], |phi+>) .
+psearch in WIDE with =>! such that span[q[0], q[64]]{|00>, |11>} and span[q[0], q[64]]{|phi+>, |+0>} .
+show state 2 .
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|10>} or P(q[1], |+>) .
+psearch in OFFSET with =>! such that span[q[129], q[1]]{|00>} or P(q[1], |+>) .
+
+psearch in OFFSET with =>! such that span[q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[10]]{|00000000000>} .
+psearch in OFFSET with =>! such that span[q[0], q[64], q[129]]{|001>} .
+
+quit .
