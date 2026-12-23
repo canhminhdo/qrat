@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cctype>
+#include <iostream>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -98,6 +99,14 @@ void SimulationBase::initQVarMap() {
         }
         position += var->getNumSlots();
     }
+}
+
+void SimulationBase::printQubitOrder() const {
+    std::cout << "Qubit positions:\n";
+    for (const auto &[position, name]: revQVarMap) {
+        std::cout << position << " -> " << name << '\n';
+    }
+    std::cout.flush();
 }
 
 qc::Qubit SimulationBase::getQubit(const VarSymbol *var, int element) const {

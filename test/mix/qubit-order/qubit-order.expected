@@ -1,0 +1,45 @@
+Show timing is off.
+[31mWarning: [0mno simulation available.
+==========================================
+prog NAMES
+[31mWarning: [0mno simulation available.
+==========================================
+psearch in NAMES with =>! such that true .
+
+Result: 1
+
+states: 2
+Qubit positions:
+0 -> p0
+1 -> q[0]
+2 -> q[1]
+3 -> q2
+4 -> q10
+[33mProbability of basis state |01000> in state 1 is 1[0m
+==========================================
+prog SECOND
+Qubit positions:
+0 -> p0
+1 -> q[0]
+2 -> q[1]
+3 -> q2
+4 -> q10
+[31mError: Expected 'order' after 'show qubit' at line 26[0m
+Simulation backend is set to exact.
+==========================================
+psearch in SECOND with =>! such that true .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 2
+Qubit positions:
+0 -> a
+1 -> b
+[33mProbability of basis state |01> in state 1 is (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)[0m
+==========================================
+prog CLASSICAL
+Simulation backend is set to mqt.
+[31mError: Program CLASSICAL declares no qubits[0m
+[31mError: no simulation available[0m
+[31mWarning: [0mno simulation available.
+Bye.

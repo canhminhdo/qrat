@@ -53,7 +53,8 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in six gr
   fails to parse) and `long-path` (`show path` along 500002 states; its test checks only the exit status) — plus `cfg-demo`, a small program exercising every location kind of the control-flow graph
   (gate, loop, conditional, `skip`, `atomic`) whose ten states were derived by hand, and `repeated-gate`
   (`H[q]; H[q]; H[q];`: one shared statement node at three locations), `basis-order` (`show prob|amp`
-  with non-palindromic basis strings under both backends), and `quantum-logic` (`not`/`and`/`or` as
+  with non-palindromic basis strings under both backends), `qubit-order` (displaying qubit positions from
+  the active simulation), and `quantum-logic` (`not`/`and`/`or` as
   orthocomplement/intersection/span under both backends), `span`
   (`span[...]{...}` subspaces: exact coefficients, dependent spanning sets, bit order, non-adjacent qubits, the
   parse-time errors, and the decimal-coefficient error under `dw`), `noncommuting` (`and`/`or` of
@@ -450,7 +451,8 @@ classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used
 **Commands** (REPL / script-level, drive the `Interpreter`): `load <file> .`, `search [bound{, depth}] in <Prog>
 with <arrow> such that <property> .` and `psearch ...` (qualitative vs. probabilistic reachability; `<arrow>` is
 one of `=>1 =>* =>+ =>!`, see `Search::Type`), `pcheck [, depth] in <Prog> with "<formula>" <args> .` (export to
-PRISM/Storm), `show path/state <id> .`, `show prob|amp of basis '<bits>' in state <id> .` (`<bits>` lists the qubits
+PRISM/Storm), `show path/state <id> .`, `show qubit order .` (zero-based positions from the active simulation's
+`revQVarMap`, with a warning if no simulation is available), `show prob|amp of basis '<bits>' in state <id> .` (`<bits>` lists the qubits
 by position — sorted by name as described under Quantum simulation, an array's elements together in index order.
 The first character is position 0 in both backends. The `quantum state:` listing prints its labels
 the other way round, last position first), `run in <Prog> .` (one random

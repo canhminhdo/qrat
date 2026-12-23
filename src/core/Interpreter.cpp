@@ -228,6 +228,14 @@ void Interpreter::showState(int stateId) {
     }
 }
 
+void Interpreter::showQubitOrder() const {
+    if (ddSim != nullptr) {
+        ddSim->printQubitOrder();
+    } else {
+        std::cout << Tty(Tty::RED) << "Warning: " << Tty(Tty::RESET) << "no simulation available." << std::endl;
+    }
+}
+
 void Interpreter::showBasisInfo(int stateId, std::string basis, bool isProb) {
     if (graphSearch != nullptr) {
         graphSearch->showBasisInfo(stateId, basis, isProb);

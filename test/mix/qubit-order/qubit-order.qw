@@ -1,0 +1,38 @@
+set show timing off .
+show qubit order .
+
+prog NAMES is
+var q10, q2 : qubit;
+    q : qubit[2];
+    p0 : qubit;
+    order : int;
+begin
+    X[q[0]];
+end
+
+show qubit order .
+psearch in NAMES with =>! such that true .
+show qubit order .
+show prob of basis '01000' in state 1 .
+
+prog SECOND is
+var b, a : qubit;
+begin
+    X[b];
+end
+
+// The previous search still supplies the states for basis queries.
+show qubit order .
+show qubit wrong .
+set backend dw .
+psearch in SECOND with =>! such that true .
+show qubit order .
+show prob of basis '01' in state 1 .
+
+prog CLASSICAL is
+var count : int;
+end
+set backend mqt .
+psearch in CLASSICAL with =>! such that true .
+show qubit order .
+quit .

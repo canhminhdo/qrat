@@ -1092,8 +1092,13 @@ command :   loadFile
         |   run
         |   showPath
         |   showState
+        |   showQubitOrder
         |   showBasisProb
         |   showBasisAmp
+        |   KW_SHOW IDENTIFIER expectedDot
+                {
+                    yyerror("Expected 'path', 'state', 'qubit order', 'prob' or 'amp' after 'show'");
+                }
         |   setParam
         |   quit
         ;
@@ -1560,6 +1565,16 @@ showState   :   KW_SHOW KW_STATE signedNumber expectedDot
                         delete $3;
                     }
             ;
+
+showQubitOrder  :   KW_SHOW KW_QUBIT IDENTIFIER expectedDot
+                        {
+                            if (std::strcmp($3.name(), "order") == 0) {
+                                interpreter.showQubitOrder();
+                            } else {
+                                yyerror("Expected 'order' after 'show qubit'");
+                            }
+                        }
+                ;
 
 showBasisProb   :   KW_SHOW KW_PROB KW_OF KW_BASIS BASIS_STR KW_IN KW_STATE signedNumber expectedDot
                         {

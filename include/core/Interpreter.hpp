@@ -59,6 +59,8 @@ public:
 
     void showState(int stateId);
 
+    void showQubitOrder() const;
+
     void showBasisInfo(int stateId, std::string basis, bool isProb = true);
 
 private:

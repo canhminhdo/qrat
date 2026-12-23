@@ -68,6 +68,8 @@ public:
 
     virtual void printState(const QState &v) const = 0;
 
+    void printQubitOrder() const;
+
     [[nodiscard]] virtual std::string basisProb(const QState &v, const std::string &basis) const = 0;
 
     [[nodiscard]] virtual std::string basisAmplitude(const QState &v, const std::string &basis) const = 0;

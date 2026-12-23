@@ -38,7 +38,7 @@ Random seed is set to 7.
 [31mError: Opening file 'missing-file.qw': No such file or directory at line 29[0m
 Show timing is off.
 [31mError: syntax error, unexpected IDENTIFIER at line 33[0m
-[31mError: syntax error, unexpected IDENTIFIER, expecting KW_PROB or KW_AMP or KW_STATE or KW_PATH at line 34[0m
+[31mError: Expected 'path', 'state', 'qubit order', 'prob' or 'amp' after 'show' at line 34[0m
 state 0, quantum state:
 00: (1,0)
 [31mError: syntax error, unexpected IDENTIFIER, expecting KW_MQT or KW_DW at line 36[0m
@@ -60,7 +60,7 @@ Result: 1
 
 states: 3
 [31mError: State ID must be a natural number for showing the path at line 51[0m
-[31mError: syntax error, unexpected IDENTIFIER, expecting KW_PROB or KW_AMP or KW_STATE or KW_PATH at line 52[0m
+[31mError: Expected 'path', 'state', 'qubit order', 'prob' or 'amp' after 'show' at line 52[0m
 [31mError: syntax error, unexpected KW_PROJ, expecting IDENTIFIER at line 55[0m
 [31mError: syntax error, unexpected KW_IS, expecting IDENTIFIER at line 61[0m
 ==========================================
