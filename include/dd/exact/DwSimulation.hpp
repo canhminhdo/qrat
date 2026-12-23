@@ -110,8 +110,7 @@ private:
 
     void initQState();
 
-    // basis[0] refers to the highest qubit (as in MQT's getValueByPath);
-    // exact-dd's vectorEntry() takes bits[i] = qubit i.
+    // basis[0] is qubit position 0, as in MQT's getValueByPath and exact-dd's vectorEntry.
     std::vector<bool> basisToBits(const std::string &basis) const;
 
     // exact dd package

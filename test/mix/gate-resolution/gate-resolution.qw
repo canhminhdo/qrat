@@ -1,0 +1,73 @@
+set show timing off .
+
+// Invalid declarations are discarded. Later definitions and commands still work.
+prog BADCONTROL is
+var q : qubit;
+begin
+    MCH[q];
+end
+
+prog BADTARGET is
+var a, b : qubit;
+begin
+    MCRXX[a, b](pi);
+end
+
+prog BADPARAM is
+var a, b, c : qubit;
+begin
+    CXXplusYY[c, a, b](pi);
+end
+
+prog BADU is
+var a, b : qubit;
+begin
+    MCU3[a, b](pi, pi2);
+end
+
+prog BADSYNTAX is
+var q : qubit;
+begin
+    RX[q](pi,);
+end
+
+prog BADNAME is
+var a, b : qubit;
+begin
+    UNLISTED[a, b];
+end
+
+// A disabled CV does nothing. Two active V gates flip a up to a global phase.
+// MCH with a zero control does nothing, then both controls enable H on b.
+prog CONTROLS is
+var a, b, c, d : qubit;
+init c := |1>;
+begin
+    CV[d, a];
+    CV[c, a];
+    MCV[c, a];
+    MCH[c, d, b];
+    X[d];
+    MCH[c, d, b];
+end
+psearch in CONTROLS with =>! such that P(a, |1>) and P(b, |+>) .
+
+// At angle pi the minus gate maps |00> to |11>, the plus gate exchanges
+// |10> and |01>, then MCRXX flips both targets (up to phases).
+prog PAIRS is
+var a, b, c, d : qubit;
+init c := |1>; d := |1>;
+begin
+    MCXXminusYY[c, d, a, b](pi, 0);
+    X[b];
+    CXXplusYY[c, a, b](pi, 0);
+    MCRXX[c, d, a, b](pi);
+end
+psearch in PAIRS with =>1 such that P(a, |1>) and P(b, |1>) .
+psearch in PAIRS with =>! such that P(a, |1>) and P(b, |0>) .
+
+// The exact backend rejects the unsupported base gate and stays usable.
+set backend dw .
+psearch in PAIRS with =>! such that true .
+psearch in CONTROLS with =>! such that P(a, |1>) and P(b, |+>) .
+quit .

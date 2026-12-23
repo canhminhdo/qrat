@@ -7,8 +7,13 @@
 
 #include "ast/QVarExpNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
-#include "core/SyntaxProg.hpp"
-#include "ir/operations/StandardOperation.hpp"
+#include "core/Token.hpp"
+#include "ir/operations/OpType.hpp"
+#include <algorithm>
+#include <cctype>
+#include <cstddef>
+#include <string>
+#include <vector>
 
 enum OperationType {
     SINGLE_TARGET_OP,
@@ -40,175 +45,96 @@ struct GateInfo {
 };
 
 class DDOperation {
+    enum class Controls { None, Single, Multiple };
+
+    struct Signature {
+        Controls controls;
+        std::size_t targets;
+        std::size_t parameters;
+    };
+
+    // The lexer distinguishes the three control forms
+    static Signature signature(OperationType type) {
+        switch (type) {
+            case SINGLE_TARGET_OP:                  return {Controls::None, 1, 0};
+            case SINGLE_TARGET_OP_WITH_ONE_PARAM:   return {Controls::None, 1, 1};
+            case SINGLE_TARGET_OP_WITH_TWO_PARAM:   return {Controls::None, 1, 2};
+            case SINGLE_TARGET_OP_WITH_THREE_PARAM: return {Controls::None, 1, 3};
+            case SINGLE_TARGET_COP:                  return {Controls::Single, 1, 0};
+            case SINGLE_TARGET_COP_WITH_ONE_PARAM:   return {Controls::Single, 1, 1};
+            case SINGLE_TARGET_COP_WITH_TWO_PARAM:   return {Controls::Single, 1, 2};
+            case SINGLE_TARGET_COP_WITH_THREE_PARAM: return {Controls::Single, 1, 3};
+            case SINGLE_TARGET_MCOP:                  return {Controls::Multiple, 1, 0};
+            case SINGLE_TARGET_MCOP_WITH_ONE_PARAM:   return {Controls::Multiple, 1, 1};
+            case SINGLE_TARGET_MCOP_WITH_TWO_PARAM:   return {Controls::Multiple, 1, 2};
+            case SINGLE_TARGET_MCOP_WITH_THREE_PARAM: return {Controls::Multiple, 1, 3};
+            case TWO_TARGET_OP:                  return {Controls::None, 2, 0};
+            case TWO_TARGET_OP_WITH_ONE_PARAM:   return {Controls::None, 2, 1};
+            case TWO_TARGET_OP_WITH_TWO_PARAM:   return {Controls::None, 2, 2};
+            case TWO_TARGET_COP:                  return {Controls::Single, 2, 0};
+            case TWO_TARGET_COP_WITH_ONE_PARAM:   return {Controls::Single, 2, 1};
+            case TWO_TARGET_COP_WITH_TWO_PARAM:   return {Controls::Single, 2, 2};
+            case TWO_TARGET_MCOP:                  return {Controls::Multiple, 2, 0};
+            case TWO_TARGET_MCOP_WITH_ONE_PARAM:   return {Controls::Multiple, 2, 1};
+            case TWO_TARGET_MCOP_WITH_TWO_PARAM:   return {Controls::Multiple, 2, 2};
+        }
+        return {Controls::None, 0, 0};
+    }
+
+    // MQT represents controls separately. Keep the original token for
+    // diagnostics and for printing the statement in a path.
+    static std::string baseName(std::string name, Controls controls) {
+        if (controls == Controls::Single) {
+            name.erase(0, 1);
+        } else if (controls == Controls::Multiple) {
+            name.erase(0, 2);
+        }
+        if (name == "XXminusYY") {
+            return "xx_minus_yy";
+        }
+        if (name == "XXplusYY") {
+            return "xx_plus_yy";
+        }
+        std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return std::tolower(c); });
+        return name;
+    }
+
 public:
-    // the gate on its operands, each a qubit or qubit array element (QVarExpNode)
-    inline static UnitaryStmNode *makeOperation(SyntaxProg *prog, GateInfo gateInfo, std::vector<ExpNode *> *vars, std::vector<qc::fp> *params, std::string& errorMsg) {
-        std::string opName(gateInfo.token.name());
-        std::transform(opName.begin(), opName.end(), opName.begin(), [](unsigned char c) { return std::tolower(c); });
-        qc::OpType type = qc::opTypeFromString(opName);
-        auto varSymbols = validateOperands(vars, gateInfo.token, errorMsg);
-        if (!errorMsg.empty()) return nullptr;
-        UnitaryStmNode *unitaryStmNode;
-        auto parameters = params == nullptr ? std::vector<qc::fp>{} : *params;
-        switch (gateInfo.type) {
-            case SINGLE_TARGET_OP_WITH_ONE_PARAM:
-                if (!validateOneParams(params, errorMsg)) return nullptr;
-                goto SINGLE_TARGET_OP;
-            case SINGLE_TARGET_OP_WITH_TWO_PARAM:
-                if (!validateTwoParams(params, errorMsg)) return nullptr;
-                goto SINGLE_TARGET_OP;
-            case SINGLE_TARGET_OP_WITH_THREE_PARAM:
-                if (!validateThreeParams(params, errorMsg)) return nullptr;
-            case SINGLE_TARGET_OP: {
-            SINGLE_TARGET_OP:
-                if (!validateOneArgs(vars, errorMsg)) return nullptr;
-                unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, {}, varSymbols, parameters);
-                break;
-            }
-            case SINGLE_TARGET_COP_WITH_ONE_PARAM:
-                if (!validateOneParams(params, errorMsg)) return nullptr;
-                goto SINGLE_TARGET_COP;
-            case SINGLE_TARGET_COP_WITH_TWO_PARAM:
-                if (!validateTwoParams(params, errorMsg)) return nullptr;
-                goto SINGLE_TARGET_COP;
-            case SINGLE_TARGET_COP_WITH_THREE_PARAM:
-                if (!validateThreeParams(params, errorMsg)) return nullptr;
-            case SINGLE_TARGET_COP: {
-            SINGLE_TARGET_COP:
-                if (!validateTwoArgs(vars, errorMsg)) return nullptr;
-                unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, {varSymbols.front()},
-                                                    {varSymbols.back()}, parameters);
-                break;
-            }
-            case SINGLE_TARGET_MCOP_WITH_ONE_PARAM:
-                if (!validateOneParams(params, errorMsg)) return nullptr;
-                goto SINGLE_TARGET_MCOP;
-            case SINGLE_TARGET_MCOP_WITH_TWO_PARAM:
-                if (!validateTwoParams(params, errorMsg)) return nullptr;
-                goto SINGLE_TARGET_MCOP;
-            case SINGLE_TARGET_MCOP_WITH_THREE_PARAM:
-                if (!validateThreeParams(params, errorMsg)) return nullptr;
-                goto SINGLE_TARGET_MCOP;
-            case SINGLE_TARGET_MCOP: {
-            SINGLE_TARGET_MCOP:
-                if (!validateTwoOrMoreArgs(vars, errorMsg)) return nullptr;
-                std::vector<QVarExpNode *> controls(varSymbols.begin(), varSymbols.end() - 1);
-                unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, controls, {varSymbols.back()},
-                                                    parameters);
-                break;
-            }
-            case TWO_TARGET_OP_WITH_ONE_PARAM:
-                if (!validateOneParams(params, errorMsg)) return nullptr;
-                goto TWO_TARGET_OP;
-            case TWO_TARGET_OP_WITH_TWO_PARAM:
-                if (!validateTwoParams(params, errorMsg)) return nullptr;
-                goto TWO_TARGET_OP;
-            case TWO_TARGET_OP: {
-            TWO_TARGET_OP:
-                if (!validateTwoArgs(vars, errorMsg)) return nullptr;
-                unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, {},
-                                                    varSymbols, parameters);
-                break;
-            }
-            case TWO_TARGET_COP_WITH_ONE_PARAM:
-                if (!validateOneParams(params, errorMsg)) return nullptr;
-                goto TWO_TARGET_COP;
-            case TWO_TARGET_COP_WITH_TWO_PARAM:
-                if (!validateTwoParams(params, errorMsg)) return nullptr;
-                goto TWO_TARGET_COP;
-            case TWO_TARGET_COP: {
-            TWO_TARGET_COP:
-                if (!validateThreeArgs(vars, errorMsg)) return nullptr;
-                std::vector<QVarExpNode *> targets(varSymbols.end() - 2, varSymbols.end());
-                unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, {varSymbols.front()}, targets,
-                                                    parameters);
-                break;
-            }
-            case TWO_TARGET_MCOP_WITH_ONE_PARAM:
-                if (!validateOneParams(params, errorMsg)) return nullptr;
-                goto TWO_TARGET_MCOP;
-            case TWO_TARGET_MCOP_WITH_TWO_PARAM:
-                if (!validateTwoParams(params, errorMsg)) return nullptr;
-                goto TWO_TARGET_MCOP;
-            case TWO_TARGET_MCOP: {
-            TWO_TARGET_MCOP:
-                if (!validateThreeOrMoreArgs(vars, errorMsg)) return nullptr;
-                std::vector<QVarExpNode *> controls(varSymbols.begin(), varSymbols.end() - 2);
-                std::vector<QVarExpNode *> targets(varSymbols.end() - 2, varSymbols.end());
-                unitaryStmNode = new UnitaryStmNode(gateInfo.token.code(), type, controls, targets, parameters);
-                break;
-            }
+    static UnitaryStmNode *makeOperation(GateInfo gate, const std::vector<ExpNode *> &vars,
+                                         const std::vector<qc::fp> &params, std::string &errorMsg) {
+        const auto spec = signature(gate.type);
+        const std::string name = gate.token.name();
+        const auto op = qc::OP_NAME_TO_TYPE.find(baseName(name, spec.controls));
+        if (spec.targets == 0 || op == qc::OP_NAME_TO_TYPE.end()) {
+            errorMsg = "Unsupported operation " + name;
+            return nullptr;
         }
-        return unitaryStmNode;
+        auto operands = validateOperands(vars, gate.token, errorMsg);
+        if (!errorMsg.empty()) {
+            return nullptr;
+        }
+        if (params.size() != spec.parameters) {
+            errorMsg = name + " expects " + std::to_string(spec.parameters) +
+                       (spec.parameters == 1 ? " parameter" : " parameters") + ", got " + std::to_string(params.size());
+            return nullptr;
+        }
+        const auto required = spec.targets + (spec.controls == Controls::None ? 0 : 1);
+        const bool multiple = spec.controls == Controls::Multiple;
+        if (operands.size() < required || (!multiple && operands.size() != required)) {
+            errorMsg = name + " expects " + (multiple ? "at least " : "") + std::to_string(required) +
+                       (required == 1 ? " qubit" : " qubits") + ", got " + std::to_string(operands.size());
+            return nullptr;
+        }
+        const auto firstTarget = operands.end() - static_cast<std::ptrdiff_t>(spec.targets);
+        return new UnitaryStmNode(gate.token.code(), op->second, {operands.begin(), firstTarget},
+                                  {firstTarget, operands.end()}, params);
     }
 
-    inline static bool validateOneParams(std::vector<qc::fp> *params, std::string &errorMsg) {
-        if (params == nullptr || params->size() != 1) {
-            std::cout << "\e[31mInvalid number of parameters for the operation\e[0m" << std::endl;
-            return false;
-        }
-        return true;
-    }
-
-    inline static bool validateTwoParams(std::vector<qc::fp> *params, std::string &errorMsg) {
-        if (params == nullptr || params->size() != 2) {
-            std::cout << "\e[31mInvalid number of parameters for the operation\e[0m" << std::endl;
-            return false;
-        }
-        return true;
-    }
-
-    inline static bool validateThreeParams(std::vector<qc::fp> *params, std::string &errorMsg) {
-        if (params == nullptr || params->size() != 3) {
-            std::cout << "\e[31mInvalid number of parameters for the operation\e[0m" << std::endl;
-            return false;
-        }
-        return true;
-    }
-
-    inline static bool validateOneArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
-        if (vars->size() != 1) {
-            errorMsg = "The number of variables should be one for the operation";
-            return false;
-        }
-        return true;
-    }
-
-    inline static bool validateTwoArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
-        if (vars->size() != 2) {
-            errorMsg = "The number of variables should be two for the operation";
-            return false;
-        }
-        return true;
-    }
-
-    inline static bool validateThreeArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
-        if (vars->size() != 3) {
-            errorMsg = "The number of variables should be three for the operation";
-            return false;
-        }
-        return true;
-    }
-
-    inline static bool validateTwoOrMoreArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
-        if (vars->size() < 2) {
-            errorMsg = "The number of variables should be less than two for the operation";
-            return false;
-        }
-        return true;
-    }
-
-    inline static bool validateThreeOrMoreArgs(std::vector<ExpNode *> *vars, std::string &errorMsg) {
-        if (vars->size() < 3) {
-            errorMsg = "The number of variables should be less than three for the operation";
-            return false;
-        }
-        return true;
-    }
-
-    inline static std::vector<QVarExpNode *> validateOperands(std::vector<ExpNode *> *vars, const Token &gate, std::string &errorMsg) {
+private:
+    static std::vector<QVarExpNode *> validateOperands(const std::vector<ExpNode *> &vars, const Token &gate,
+                                                       std::string &errorMsg) {
         std::vector<QVarExpNode *> operands;
-        for (auto *var: *vars) {
+        for (auto *var: vars) {
             auto *operand = static_cast<QVarExpNode *>(var);
             if (operand->isConstant()) {
                 for (auto *other: operands) {

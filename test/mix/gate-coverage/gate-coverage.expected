@@ -1,0 +1,25 @@
+Show timing is off.
+==========================================
+prog COMMON
+==========================================
+prog ROTATIONS
+==========================================
+psearch in COMMON with =>! such that P(c, |1>) and P(d, |1>) .
+
+Result: 1
+
+states: 52
+==========================================
+psearch in ROTATIONS with =>! such that P(c, |1>) and P(d, |1>) .
+
+Result: 1
+
+states: 46
+Simulation backend is set to exact.
+==========================================
+psearch in COMMON with =>! such that P(c, |1>) and P(d, |1>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 52
+Bye.

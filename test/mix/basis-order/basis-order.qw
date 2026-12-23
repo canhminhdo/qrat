@@ -1,11 +1,11 @@
 set show timing off .
 set random seed 0 .
 
-// The basis string of `show prob|amp` lists the qubits in declaration order: a, b, c.
+// The declaration is b, c, a. The basis string of `show prob|amp` uses positions a, b, c sorted by name.
 // The final state is a = 1, b = 0, c = |+>, so '100' and '101' have probability 1/2 each, and the mirror
-// image '001' has probability 0. None of the strings is a palindrome, so a reversed order is detected.
+// image '001' has probability 0. The state listing prints positions in reverse, with c first.
 prog BASISORDER is
-var a, b, c : qubit;
+var b, c, a : qubit;
 init
     a := |1>;
     b := |0>;

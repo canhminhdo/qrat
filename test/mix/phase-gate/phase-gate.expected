@@ -56,7 +56,7 @@ Result: 1
 states: 5
 [31mError: syntax error, unexpected ';', expecting '(' at line 40[0m
 [31mError: syntax error, unexpected '(', expecting '[' at line 46[0m
-[31mInvalid number of parameters for the operation[0m
+[31mError: P expects 1 parameter, got 2 at line 52[0m
 ==========================================
 prog OK
 ==========================================
@@ -70,7 +70,7 @@ quantum state:
 No more solutions.
 states: 2
 Simulation backend is set to exact.
-[31mError: gate 'p' is not supported by the exact backend (Clifford+T only: i, x, y, z, h, s, sdg, t, tdg, v, vdg, sx, sxdg, swap, iswap, iswapdg, dcx, and their controlled variants). Switch back with 'set backend mqt .'[0m
+[31mError: gate 'P' is not supported by the exact backend (Clifford+T only: i, x, y, z, h, s, sdg, t, tdg, v, vdg, sx, sxdg, swap, iswap, iswapdg, dcx, and their controlled variants). Switch back with 'set backend mqt .'[0m
 [31mError: no simulation available[0m
 Simulation backend is set to mqt.
 qrat> 

@@ -1,0 +1,53 @@
+set show timing off .
+
+// Exercise the base, single-control and multi-control forms of every lexer gate.
+// Both controls are active throughout. The state count includes the initial state.
+prog COMMON is
+var a, b, c, d : qubit;
+init c := |1>; d := |1>;
+begin
+    I[a];       CI[c,a];       MCI[c,d,a];
+    X[a];       CX[c,a];       MCX[c,d,a];
+    Y[a];       CY[c,a];       MCY[c,d,a];
+    Z[a];       CZ[c,a];       MCZ[c,d,a];
+    H[a];       CH[c,a];       MCH[c,d,a];
+    S[a];       CS[c,a];       MCS[c,d,a];
+    Sdg[a];     CSdg[c,a];     MCSdg[c,d,a];
+    T[a];       CT[c,a];       MCT[c,d,a];
+    Tdg[a];     CTdg[c,a];     MCTdg[c,d,a];
+    V[a];       CV[c,a];       MCV[c,d,a];
+    Vdg[a];     CVdg[c,a];     MCVdg[c,d,a];
+    SX[a];      CSX[c,a];      MCSX[c,d,a];
+    SXdg[a];    CSXdg[c,a];    MCSXdg[c,d,a];
+    SWAP[a,b];    CSWAP[c,a,b];    MCSWAP[c,d,a,b];
+    iSWAP[a,b];   CiSWAP[c,a,b];   MCiSWAP[c,d,a,b];
+    iSWAPdg[a,b]; CiSWAPdg[c,a,b]; MCiSWAPdg[c,d,a,b];
+    DCX[a,b];     CDCX[c,a,b];     MCDCX[c,d,a,b];
+end
+
+prog ROTATIONS is
+var a, b, c, d : qubit;
+init c := |1>; d := |1>;
+begin
+    P[a](pi4);   CP[c,a](pi4);   MCP[c,d,a](pi4);
+    RX[a](pi4);  CRX[c,a](pi4);  MCRX[c,d,a](pi4);
+    RY[a](pi4);  CRY[c,a](pi4);  MCRY[c,d,a](pi4);
+    RZ[a](pi4);  CRZ[c,a](pi4);  MCRZ[c,d,a](pi4);
+    U2[a](1,2);   CU2[c,a](1,2);   MCU2[c,d,a](1,2);
+    U3[a](1,2,3); CU3[c,a](1,2,3); MCU3[c,d,a](1,2,3);
+    Peres[a,b];   CPeres[c,a,b];   MCPeres[c,d,a,b];
+    Peresdg[a,b]; CPeresdg[c,a,b]; MCPeresdg[c,d,a,b];
+    ECR[a,b];     CECR[c,a,b];     MCECR[c,d,a,b];
+    RXX[a,b](pi4); CRXX[c,a,b](pi4); MCRXX[c,d,a,b](pi4);
+    RYY[a,b](pi4); CRYY[c,a,b](pi4); MCRYY[c,d,a,b](pi4);
+    RZZ[a,b](pi4); CRZZ[c,a,b](pi4); MCRZZ[c,d,a,b](pi4);
+    RZX[a,b](pi4); CRZX[c,a,b](pi4); MCRZX[c,d,a,b](pi4);
+    XXminusYY[a,b](1,2); CXXminusYY[c,a,b](1,2); MCXXminusYY[c,d,a,b](1,2);
+    XXplusYY[a,b](1,2);  CXXplusYY[c,a,b](1,2);  MCXXplusYY[c,d,a,b](1,2);
+end
+
+psearch in COMMON with =>! such that P(c, |1>) and P(d, |1>) .
+psearch in ROTATIONS with =>! such that P(c, |1>) and P(d, |1>) .
+set backend dw .
+psearch in COMMON with =>! such that P(c, |1>) and P(d, |1>) .
+quit .

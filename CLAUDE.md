@@ -63,7 +63,8 @@ Test fixtures are directories holding `<name>.qw` + `<name>.expected`, in six gr
   (initial values written as one-qubit kets under both backends: coefficients, `mqt` normalization, `dw` keeping
   the ket unnormalized, `init[q]` of an unnormalized initial state, and the parse-time and runtime errors),
   `signed-numbers` (signs in gate parameters, coefficients, ket terms, array sizes and command arguments, which became their
-  own token), `gate-params` (how a gate prints its parameters in `show path` and runtime errors: constant names,
+  own token), `gate-coverage` (all gate spellings and the exact subset), `gate-resolution` (controls, aliases,
+  diagnostics and recovery), `gate-params` (how a gate prints its parameters in `show path` and runtime errors: constant names,
   shortest decimals without an exponent, one to three parameters), `phase-gate` (the phase gate `P[q](theta)`, `CP`
   and `MCP` next to projectors `P(q, |0>)` sharing the keyword, hand-derived amplitudes, its parse errors, and the
   exact backend rejecting it), `if-then` (`if … then … fi` without `else`: one state fewer than `else skip;`, nested `fi; fi;`
@@ -203,8 +204,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `Interpreter::initDDSimulation()` on every `search`/`psearch`/`pcheck`, so a script can switch backends between
    commands; distinct from pcheck's `--backend=PRISM|Storm` runner argument). Two implementations:
    - `DDSimulation` (`include/dd/mqt/DDSimulation.hpp`) — the default, wraps MQT Core's floating-point
-     `dd::Package<DDSimulationPackageConfig>`; full gate set incl. parametrized rotations. Gate names/macro
-     (`DEFINE_SINGLE_TARGET_OPERATION`) live in this header.
+     `dd::Package<DDSimulationPackageConfig>` and supports the full gate set including parametrized rotations.
    - `DwSimulation` (`include/dd/exact/DwSimulation.hpp`) — exact backend on exact-dd's `dd::exact::DwPackage`;
      amplitudes are exact elements of Q[ω]. Clifford+T only — `validateProgram()` rejects parametrized/unsupported
      gates at construction by throwing, which `initDDSimulation()` catches. Post-measurement states stay
@@ -336,9 +336,10 @@ classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used
 **Statements** (`stm` rule; one AST node class per kind, see `src/ast/`):
 - `skip;` — no-op (`SkipStmNode`).
 - `<GATE>[<qubits>];` or `<GATE>[<qubits>](<params>);` — unitary gate application (`UnitaryStmNode`, built by
-  `DDOperation::makeOperation`). Gate names come from `DEFINE_SINGLE_TARGET_OPERATION` in
-  `include/dd/mqt/DDSimulation.hpp` plus two-target/controlled (`C…`)/multi-controlled (`MC…`) variants;
-  parametrized gates take 0–3 angle params (`pi`, `pi2` for π/2, `pi4` for π/4, `tau`, `e`, or a signed numeric
+  `DDOperation::makeOperation`). The patterns in `src/parser/lexer.l` define the gate names.
+  `DDOperation` uses the lexer category to separate the controls (`C…` or `MC…`) from the targets and to
+  check parameter counts. It maps `XXminusYY` and `XXplusYY` to MQT's underscored names. The
+  parametrized gates take one to three angle parameters (`pi`, `pi2` for π/2, `pi4` for π/4, `tau`, `e`, or a signed numeric
   literal; `pi/2` is a syntax error). Only the values are stored, so a gate prints as `RX[q](pi2);`: the name of a
   constant when a parameter has exactly its value, otherwise the shortest decimal that reads back as the same
   value, without an exponent (`-1/2` prints as `-0.5`), as written by `formatParam()` in
@@ -450,9 +451,9 @@ classical ones: `Index 5 is out of range for q (size 5)` and `Qubit q[1] is used
 with <arrow> such that <property> .` and `psearch ...` (qualitative vs. probabilistic reachability; `<arrow>` is
 one of `=>1 =>* =>+ =>!`, see `Search::Type`), `pcheck [, depth] in <Prog> with "<formula>" <args> .` (export to
 PRISM/Storm), `show path/state <id> .`, `show prob|amp of basis '<bits>' in state <id> .` (`<bits>` lists the qubits
-by position — sorted by name as described under Quantum simulation, an array's elements together in index order,
-which is declaration order for names like `q0, q1, q2` — first character = position 0, in both backends; the
-`quantum state:` listing prints its labels the other way round, last position first), `run in <Prog> .` (one random
+by position — sorted by name as described under Quantum simulation, an array's elements together in index order.
+The first character is position 0 in both backends. The `quantum state:` listing prints its labels
+the other way round, last position first), `run in <Prog> .` (one random
 execution; prints
 only `Final state (state 0)`, which the `show` commands then query), `set show timing on|off
 .`, `set random seed <n> .`, `set backend mqt|dw .` (selects the simulation backend for subsequent

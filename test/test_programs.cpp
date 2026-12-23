@@ -111,6 +111,14 @@ TEST(ProgTest, repeatedGateProg) {
     EXPECT_EQ(res, 0);
 }
 
+TEST(ProgTest, gateCoverageProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/gate-coverage"), 0);
+}
+
+TEST(ProgTest, gateResolutionProg) {
+    EXPECT_EQ(std::system("bash testScript.sh mix/gate-resolution"), 0);
+}
+
 TEST(ProgTest, basisOrderProg) {
     int res = std::system("bash testScript.sh mix/basis-order");
     EXPECT_EQ(res, 0);

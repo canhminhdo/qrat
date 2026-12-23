@@ -1,0 +1,39 @@
+Show timing is off.
+[31mError: MCH expects at least 2 qubits, got 1 at line 7[0m
+[31mError: MCRXX expects at least 3 qubits, got 2 at line 13[0m
+[31mError: CXXplusYY expects 2 parameters, got 1 at line 19[0m
+[31mError: MCU3 expects 3 parameters, got 2 at line 25[0m
+[31mError: syntax error, unexpected ')' at line 31[0m
+[31mError: Unknown gate or array UNLISTED at line 37[0m
+==========================================
+prog CONTROLS
+==========================================
+psearch in CONTROLS with =>! such that P(a, |1>) and P(b, |+>) .
+
+Result: 1
+
+states: 7
+==========================================
+prog PAIRS
+==========================================
+psearch in PAIRS with =>1 such that P(a, |1>) and P(b, |1>) .
+
+Result: 1
+
+states: 2
+==========================================
+psearch in PAIRS with =>! such that P(a, |1>) and P(b, |0>) .
+
+Result: 1
+
+states: 5
+Simulation backend is set to exact.
+[31mError: gate 'MCXXminusYY' is not supported by the exact backend (Clifford+T only: i, x, y, z, h, s, sdg, t, tdg, v, vdg, sx, sxdg, swap, iswap, iswapdg, dcx, and their controlled variants). Switch back with 'set backend mqt .'[0m
+[31mError: no simulation available[0m
+==========================================
+psearch in CONTROLS with =>! such that P(a, |1>) and P(b, |+>) .
+
+Result: (1 + 0*w + 0*w^2 + 0*w^3) / (sqrt(2)^0 * 1) (approx. 1)
+
+states: 7
+Bye.

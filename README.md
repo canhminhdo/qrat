@@ -7,6 +7,35 @@ QRAT supports two alternative backends for simulating quantum computation, selec
 - `set backend mqt .` (default) - MQT Core's floating-point decision diagram package. Supports the full gate set, including parametrized rotations.
 - `set backend dw .` - the exact decision diagram package from [exact-dd](https://github.com/canhminhdo/exact-dd), whose amplitudes are exact elements of Q[ω] (ω = e^{iπ/4}). Only the Clifford+T gate set is supported (`I, X, Y, Z, H, S, Sdg, T, Tdg, V, Vdg, SX, SXdg, SWAP, iSWAP, iSWAPdg, DCX` and their controlled variants).
 
+## Gate names and controls
+
+Gate names are case sensitive. Prefix a gate with `C` for one control or `MC` for one or more
+controls. List the controls first, then the target qubit or pair of targets. For example,
+`CV[c, a];` applies `V` to `a` when `c` is 1. In `MCRXX[c, d, a, b](pi4);`, both `c` and `d`
+control the rotation on `a` and `b`.
+
+| Targets | Parameters | Base gates accepted by MQT |
+|---|---|---|
+| 1 | 0 | `I`, `X`, `Y`, `Z`, `H`, `S`, `Sdg`, `T`, `Tdg`, `V`, `Vdg`, `SX`, `SXdg` |
+| 1 | 1 | `P`, `RX`, `RY`, `RZ` |
+| 1 | 2 | `U2` |
+| 1 | 3 | `U3` |
+| 2 | 0 | `SWAP`, `iSWAP`, `iSWAPdg`, `Peres`, `Peresdg`, `DCX`, `ECR` |
+| 2 | 1 | `RXX`, `RYY`, `RZZ`, `RZX` |
+| 2 | 2 | `XXminusYY`, `XXplusYY` |
+
+## Qubit order in basis queries
+
+QRAT assigns positions by sorting qubit variable names. It compares the prefix before the first
+digit, then the first number numerically, then the full name to break ties. For example, `q`
+precedes `q2`, which precedes `q10`. Array elements occupy consecutive positions in index order.
+
+Both backends read `show prob` and `show amp` basis strings from position 0 upwards. The printed
+quantum state lists the highest position first. For example, with `var b, a : qubit;` and
+`X[b];` applied to the all-zero state, the listing shows `10`. The matching query is
+`show prob of basis '01' in state 1 .` because the query lists `a` first. In a `span` property,
+ket bits follow the qubits in the order given inside the brackets.
+
 ## Reading a probabilistic search result
 
 On both backends, `psearch` first identifies states that reach a target with probability 0 or 1

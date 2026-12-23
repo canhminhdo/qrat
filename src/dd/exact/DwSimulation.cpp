@@ -62,7 +62,7 @@ void DwSimulation::checkSupported(UnitaryStmNode *stm) {
                       (nTargets == 2 && TWO_TARGET_GATES.count(name) != 0));
     if (!supported) {
         throw std::runtime_error(
-            "Error: gate '" + name +
+            "Error: gate '" + std::string(Token::name(stm->getName())) +
             "' is not supported by the exact backend (Clifford+T only: "
             "i, x, y, z, h, s, sdg, t, tdg, v, vdg, sx, sxdg, "
             "swap, iswap, iswapdg, dcx, and their controlled variants). "
@@ -388,7 +388,7 @@ std::vector<bool> DwSimulation::basisToBits(const std::string &basis) const {
         if (basis[j] != '0' && basis[j] != '1') {
             throw std::runtime_error("Error: basis string must consist of 0s and 1s");
         }
-        // basis[j] is qubit j, the j-th declared qubit, as in the default backend
+        // Both backends read basis[j] as position j in the sorted qubit map.
         bits[j] = basis[j] == '1';
     }
     return bits;

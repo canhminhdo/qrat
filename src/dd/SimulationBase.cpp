@@ -84,7 +84,7 @@ SimulationBase::SimulationBase(SyntaxProg *prog) : prog{prog}, nqubits{prog->get
 
 void SimulationBase::initQVarMap() {
     std::vector<VarSymbol *> vars = prog->getQVars();
-    // lexically sort variables by names in lexicographical order
+    // Sort by name, comparing the first run of digits numerically (q2 before q10).
     std::sort(vars.begin(), vars.end(), [](VarSymbol *v1, VarSymbol *v2) {
         return qubitNameLess(Token::name(v1->getName()), Token::name(v2->getName()));
     });

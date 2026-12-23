@@ -206,6 +206,7 @@ extern std::vector<char *> pendingFiles;
 %nterm <yyToken> token varName propName
 %nterm <typeInfo> typeName
 %nterm <gateInfo> operation operationWithParams
+%destructor { delete $$; } qVarList params
 %nterm <yyTokenList> varNameList
 %nterm <expr> number basis bellState measure condExp property basisProp initValue signedNumber qVar
 %nterm <expr> ketExp signedKetTerm ketTerm ketAtom scalar scalarFactor
@@ -744,7 +745,15 @@ cVar    :   varName
                     }
                     $$ = currentSyntaxProg->makeNode(new CVarExpNode(var));
                 }
-        |   varName '[' cexp ']'
+        |   varName '['
+                {
+                    // An unrecognized gate name also reaches this rule.
+                    if (!currentSyntaxProg->hasVarSymbol($1)) {
+                        yyerror(("Unknown gate or array " + std::string($1.name())).c_str());
+                        YYERROR;
+                    }
+                }
+            cexp ']'
                 {
                     auto *var = checkCVar($1);
                     if (var == nullptr) {
@@ -754,7 +763,7 @@ cVar    :   varName
                         yyerror(("Variable " + std::string($1.name()) + " is not an array").c_str());
                         YYERROR;
                     }
-                    $$ = currentSyntaxProg->makeNode(new CVarExpNode(var, $3));
+                    $$ = currentSyntaxProg->makeNode(new CVarExpNode(var, $4));
                 }
         ;
 
@@ -901,13 +910,10 @@ cPrimary    :   INTEGER
 unitaryStm  :   operation '[' qVarList ']' expectedSemi
                     {
                         std::string errMsg = "";
-                        $$ = DDOperation::makeOperation(currentSyntaxProg, $1, $3, nullptr, errMsg);
+                        $$ = DDOperation::makeOperation($1, *$3, {}, errMsg);
                         delete $3;
-                        if (!errMsg.empty()) {
-                            yyerror(errMsg.c_str());
-                            YYERROR;
-                        }
                         if ($$ == nullptr) {
+                            yyerror(errMsg.c_str());
                             YYERROR;
                         }
                         $$ = currentSyntaxProg->makeNode($$);
@@ -915,14 +921,11 @@ unitaryStm  :   operation '[' qVarList ']' expectedSemi
             |   operationWithParams '[' qVarList ']' '(' params ')' expectedSemi
                     {
                         std::string errMsg = "";
-                        $$ = DDOperation::makeOperation(currentSyntaxProg, $1, $3, $6, errMsg);
+                        $$ = DDOperation::makeOperation($1, *$3, *$6, errMsg);
                         delete $3;
                         delete $6;
-                        if (!errMsg.empty()) {
-                            yyerror(errMsg.c_str());
-                            YYERROR;
-                        }
                         if ($$ == nullptr) {
+                            yyerror(errMsg.c_str());
                             YYERROR;
                         }
                         $$ = currentSyntaxProg->makeNode($$);
@@ -941,6 +944,7 @@ operationWithParams :   KW_SINGLE_TARGET_OP_WITH_ONE_PARAM
                     |   KW_SINGLE_TARGET_MCOP_WITH_ONE_PARAM
                     |   KW_TWO_TARGET_OP_WITH_ONE_PARAM
                     |   KW_TWO_TARGET_COP_WITH_ONE_PARAM
+                    |   KW_TWO_TARGET_MCOP_WITH_ONE_PARAM
                     |   KW_SINGLE_TARGET_OP_WITH_TWO_PARAM
                     |   KW_SINGLE_TARGET_COP_WITH_TWO_PARAM
                     |   KW_SINGLE_TARGET_MCOP_WITH_TWO_PARAM
