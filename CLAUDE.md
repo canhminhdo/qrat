@@ -246,7 +246,10 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
      `(program counter, classical state, quantum state)` triples up to a search type (`Search::Type`: `=>1`, `=>*`, `=>+`, `=>!`) and depth/solution bounds; in
      probabilistic mode (`psearch`) it uses Gauss–Seidel interval iteration over the induced Markov chain
      (`reachability::intervalIteration`, MQT backend) or exact Gaussian elimination
-     (`exactGaussianElimination()`, exact backend). Both call `reachability::qualitativePreprocessing` to identify
+     (DW backend). The default `-exact-solver=baseline` calls `exactGaussianElimination()`.
+     `-exact-solver=scc` calls `reachability::exactScc` in `src/core/ExactScc.cpp` and processes components
+     in Tarjan pop order. It evaluates singleton components directly, uses dense elimination through
+     64 states and sparse elimination above that. All solvers call `reachability::qualitativePreprocessing` to identify
      probability-zero and probability-one states before solving for the remaining states. The MQT solver checks
      the interval width at state 0.
    - `StateSpaceGraph` (`pcheck` command) — builds the reachable state space (up to an optional depth bound, which

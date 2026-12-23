@@ -33,6 +33,16 @@ int main(int argc, char *argv[]) {
                 Configuration::seed = strtoul(s, nullptr, 0);
                 Configuration::seedSet = true;
             }
+            else if (const char *solver = isFlag(arg, "-exact-solver=")) {
+                if (strcmp(solver, "baseline") == 0)
+                    Configuration::exactSolver = Configuration::ExactSolver::BASELINE;
+                else if (strcmp(solver, "scc") == 0)
+                    Configuration::exactSolver = Configuration::ExactSolver::SCC;
+                else {
+                    std::cerr << "Error: -exact-solver expects baseline or scc, not '" << solver << "'" << std::endl;
+                    return 1;
+                }
+            }
             else if (const char *v = isFlag(arg, "-check-atomic-loop=")) {
                 if (strcmp(v, "true") == 0)
                     Configuration::checkAtomicLoops = true;

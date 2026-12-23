@@ -5,6 +5,7 @@
 #include "core/StateTransitionGraph.hpp"
 #include "ast/CondExpNode.hpp"
 #include "core/global.hpp"
+#include "core/ExactScc.hpp"
 #include "core/IntervalIteration.hpp"
 #include "core/QualitativeReachability.hpp"
 #include "Configuration.hpp"
@@ -56,10 +57,13 @@ void StateTransitionGraph::search() {
         savedStateId++;
     }
     if (probMod) {
-        if (ddSim->isExact()) {
-            exactGaussianElimination();
-        } else {
+        if (!ddSim->isExact()) {
             solveByIntervalIteration();
+        } else if (Configuration::exactSolver == Configuration::ExactSolver::SCC) {
+            const auto result = reachability::exactScc(seenStates, targetStates, skippedBranch);
+            std::cout << "\nResult: " << result.toString() << " (approx. " << result.toComplexDouble().real() << ")" << std::endl;
+        } else {
+            exactGaussianElimination();
         }
     }
     printExploredStates(timer);

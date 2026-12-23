@@ -10,6 +10,7 @@
 
 struct Configuration {
     enum class SimBackend { MQT, EXACT };
+    enum class ExactSolver { BASELINE, SCC };
 
     // configuration options for the simulation scheme
     inline static double fidelityThreshold = 1e-8;
@@ -19,6 +20,7 @@ struct Configuration {
     inline static SystemMode systemMode = INTERACTIVE_MODE;
     inline static bool showTiming = true;
     inline static SimBackend backend = SimBackend::MQT;
+    inline static ExactSolver exactSolver = ExactSolver::BASELINE;
     inline static bool checkAtomicLoops = false;
 };
 

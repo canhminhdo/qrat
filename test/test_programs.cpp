@@ -283,6 +283,10 @@ TEST(ProgTest, intervalProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/interval"), 0);
 }
 
+TEST(ProgTest, exactSolverComparison) {
+    EXPECT_EQ(std::system("bash exact/scc/compare.sh"), 0);
+}
+
 TEST(ProgTest, intervalLimitProg) {
     ASSERT_EQ(std::system("../src/qrat mix/interval/slow.qw -no-banner < /dev/null > mix/interval/slow.out 2>&1"), 0);
     std::ifstream output("mix/interval/slow.out");

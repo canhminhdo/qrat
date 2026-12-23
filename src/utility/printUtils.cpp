@@ -44,6 +44,7 @@ void printHelp() {
               << "  --help\t\tDisplay this information\n"
               << "  --version\t\tDisplay version number\n"
               << "  -no-banner\t\tDo not output banner on startup\n"
+              << "  -exact-solver=baseline|scc\tSelect the DW psearch solver (default baseline)\n"
               << "  -random-seed=<int>\t\tSet seed for random number generator\n"
               << "  -check-atomic-loop=true|false\tReport loops in atomic blocks that never end (default false)\n"
               << "\n"

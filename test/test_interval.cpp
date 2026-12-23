@@ -2,12 +2,15 @@
 // Created by CanhDo on 2026/12/21.
 //
 
+#include "core/ExactScc.hpp"
 #include "core/IntervalIteration.hpp"
 #include "core/QualitativeReachability.hpp"
 #include "gtest/gtest.h"
 #include <limits>
 
 namespace {
+    using dd::exact::Dw;
+    using reachability::exactScc;
     using reachability::intervalIteration;
     using reachability::StateClass;
     using reachability::Status;
@@ -25,7 +28,7 @@ namespace {
             }
         }
 
-        void edge(int from, int to, double weight = 1) {
+        void edge(int from, int to, Prob weight = 1) {
             data[from].nextStates.emplace_back(to, weight);
             auto &dest = data[to];
             if (dest.parent == -1 && to != 0) {
@@ -60,6 +63,69 @@ TEST(QualitativeReachability, skippedOutcomePropagatesToPredecessors) {
     const auto result = reachability::qualitativePreprocessing(graph.states, {2}, {1, 0.5});
     EXPECT_EQ(result.unknowns, (std::vector<int>{0, 1}));
     EXPECT_EQ(result.classification[2], StateClass::One);
+}
+
+TEST(ExactScc, qualitativeResultsAndSkippedBranch) {
+    Graph graph(2);
+    graph.edge(0, 1, Prob(Dw(2).inverse()));
+    const SearchGraph::SkippedBranch skipped{0, Prob(Dw(2).inverse())};
+    EXPECT_EQ(exactScc(graph.states, {}, skipped), Dw::zero());
+    EXPECT_EQ(exactScc(graph.states, {0}, skipped), Dw::one());
+    EXPECT_EQ(exactScc(graph.states, {1}, skipped), Dw(2).inverse());
+}
+
+TEST(ExactScc, singletonWithSelfLoopAndParallelExits) {
+    Graph graph(3);
+    const Prob quarter(Dw(4).inverse());
+    graph.edge(0, 0, quarter);
+    graph.edge(0, 1, quarter);
+    graph.edge(0, 1, quarter);
+    graph.edge(0, 2, quarter);
+    EXPECT_EQ(exactScc(graph.states, {1}), Dw(2) * Dw(3).inverse());
+}
+
+TEST(ExactScc, dependentCyclesAndSharedSuccessor) {
+    // x2 = (x3 + 1)/2, x3 = x2/2. The first cycle exits to either
+    // state 2 or state 3, both already solved when that cycle is popped.
+    Graph graph(6);
+    const Prob half(Dw(2).inverse());
+    graph.edge(0, 1, half);
+    graph.edge(0, 2, half);
+    graph.edge(1, 0, half);
+    graph.edge(1, 3, half);
+    graph.edge(2, 3, half);
+    graph.edge(2, 4, half);
+    graph.edge(3, 2, half);
+    graph.edge(3, 5, half);
+    EXPECT_EQ(exactScc(graph.states, {4}), Dw(5) * Dw(9).inverse());
+}
+
+TEST(ExactScc, denseAndSparseWithFillIn) {
+    // Both internal edges flip parity. Thus even = 1/4 + 3/4 odd,
+    // odd = 3/4 even. The long chords create fill-in during elimination.
+    for (const int n: {64, 66}) {
+        Graph graph(n + 2);
+        const Prob half(Dw(2).inverse());
+        const Prob quarter(Dw(4).inverse());
+        for (int i = 0; i < n; ++i) {
+            graph.edge(i, (i + 1) % n, half);
+            graph.edge(i, (i + 3) % n, quarter);
+            graph.edge(i, n + i % 2, quarter);
+        }
+        EXPECT_EQ(exactScc(graph.states, {n}), Dw(4) * Dw(7).inverse()) << n;
+    }
+}
+
+TEST(ExactScc, longAcyclicPath) {
+    constexpr int length = 50000;
+    Graph graph(length + 3);
+    for (int i = 0; i < length; ++i) {
+        graph.edge(i, i + 1);
+    }
+    const auto p = (Dw(2) + Dw::sqrt2()) * Dw(4).inverse();
+    graph.edge(length, length + 1, Prob(p));
+    graph.edge(length, length + 2, Prob(Dw::one() - p));
+    EXPECT_EQ(exactScc(graph.states, {length + 1}), p);
 }
 
 TEST(IntervalIteration, zeroAndOneBeforeIteration) {
