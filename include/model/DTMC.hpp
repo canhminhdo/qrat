@@ -7,17 +7,21 @@
 
 #include "utility/FileWriter.hpp"
 #include <core/StateSpaceGraph.hpp>
+#include <memory>
 
 class DTMC {
 
 public:
-    DTMC(SyntaxProg *currentProg, StateSpaceGraph *graphSearch);
+    DTMC(SyntaxProg *currentProg, StateSpaceGraph *graphSearch, bool saveModel);
 
     ~DTMC();
 
-    void addHeader();
-
     [[nodiscard]] bool buildModel();
+
+    std::string modelPath() const;
+
+private:
+    void addHeader();
 
     void addFooter();
 
@@ -25,14 +29,12 @@ public:
 
     void addRewrads();
 
-    FileWriter *getFileModel();
-
     void printDtmcTiming(const Timer &timer);
 
-    void cleanup();
-
-private:
-    FileWriter *fileWriter;
+    std::string directory;
+    std::string fileName;
+    bool saveModel;
+    std::unique_ptr<FileWriter> fileWriter;
     StateSpaceGraph *graphSearch;
     SyntaxProg *currentProg;
 };

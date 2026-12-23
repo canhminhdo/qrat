@@ -11,6 +11,7 @@
 #include "core/Token.hpp"
 #include "dd/SimulationBase.hpp"
 #include "core/SearchGraph.hpp"
+#include <memory>
 #include <random>
 
 class Interpreter {
@@ -64,7 +65,7 @@ private:
     SyntaxProg *currentProg{nullptr};
     SimulationBase *ddSim{nullptr};
     SearchGraph *graphSearch{nullptr};
-    Runner *runner{nullptr};
+    std::unique_ptr<Runner> runner;
     std::unordered_map<int, SyntaxProg *> savedProgs;
 
     // draws the measurement outcomes of the run command, shared by all runs of the session

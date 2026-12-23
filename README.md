@@ -23,6 +23,26 @@ simulation error. Both backends exclude paths omitted by a depth or solution lim
 stops after finding one of two equally likely successful outcomes counts only that outcome's
 probability of 0.5.
 
+## Checking a model with PRISM or Storm
+
+Set `PRISM_PATH` or `STORM_PATH` to the directory containing the corresponding executable.
+Use a single-quoted formula and double quotes around labels. For a program named `CHECK`
+with a property named `done`, either command checks eventual reachability.
+
+```text
+pcheck in CHECK with 'P=? [ F "done" ]' --backend=PRISM .
+pcheck in CHECK with 'P=? [ F "done" ]' --backend=Storm --save-model=true .
+```
+
+Each check uses a private model. By default QRAT removes it when the command finishes and
+leaves existing saved models untouched. With `--save-model=true`, QRAT also saves a complete
+snapshot as `<Program>.pm` in the current directory before starting the checker. A successful
+export atomically replaces an existing regular file. QRAT refuses to replace a symbolic link or
+directory. The snapshot remains available if the checker fails.
+
+QRAT expects one result per command. A failed checker, a missing result or multiple result lines
+produce an error. The interpreter can then process the next command.
+
 ## Dependencies
 - [MQT Core](https://github.com/cda-tum/mqt-core) - The Backbone of the Munich Quantum Toolkit
 - [exact-dd](https://github.com/canhminhdo/exact-dd) - Exact decision diagram package for quantum computation

@@ -10,29 +10,26 @@
 
 void PrismRunner::modelCheck(const std::string &modelFile, const std::string &property) {
     Timer timer(true);
-    std::string prismBin = getPath();
-    std::string cmd = prismBin + " -javastack 1g -javamaxmem 16g " + modelFile + " -pf " + property;
-    std::string result = execCommand(cmd);
-    parseResult(result);
+    runChecker({getPath(), "-javastack", "1g", "-javamaxmem", "16g", modelFile, "-pf", property}, "Result:");
     printTiming(timer);
 }
 
 std::string PrismRunner::getPath() {
     const char *prismPath = std::getenv("PRISM_PATH");
-    return std::string(prismPath) + "/prism";
+    return prismPath ? std::string(prismPath) + "/prism" : "";
 }
 
 bool PrismRunner::isAvailable() {
     const char *prismPath = std::getenv("PRISM_PATH");
-    if (prismPath == nullptr) {
+    if (prismPath == nullptr || *prismPath == '\0') {
         std::cerr << Tty(Tty::RED) << "Error: " << Tty(Tty::RESET) << "Environment variable PRISM_PATH is not set." <<
                 std::endl;
         return false;
     }
     // Check if the prism model checker exists and executable
-    if (access(getPath().c_str(), F_OK) == -1) {
+    if (access(getPath().c_str(), X_OK) == -1) {
         std::cerr << Tty(Tty::RED) << "Error: " << Tty(Tty::RESET) <<
-                "Could not find the PRISM model checker in PRISM_PATH." << std::endl;
+                "Could not execute the PRISM model checker in PRISM_PATH." << std::endl;
         return false;
     }
     return true;

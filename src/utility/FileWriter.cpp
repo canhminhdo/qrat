@@ -6,25 +6,24 @@
 
 FileWriter::FileWriter(const std::string fileName) {
     this->fileName = fileName;
+    outFile.exceptions(std::ios::failbit | std::ios::badbit);
     outFile.open(fileName);
 }
 
-FileWriter::~FileWriter() {
-    if (outFile.is_open()) {
-        outFile.close();
-    }
+void FileWriter::close() {
+    outFile.close();
 }
 
 void FileWriter::writeLine(const std::string &line) {
-    outFile << line << std::endl;
+    outFile << line << '\n';
 }
 
 void FileWriter::writeLine(char *line) {
-    outFile << line << std::endl;
+    outFile << line << '\n';
 }
 
 void FileWriter::writeEmptyLine() {
-    outFile << std::endl;
+    outFile << '\n';
 }
 
 void FileWriter::write(const std::string &text) {

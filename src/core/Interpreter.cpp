@@ -97,38 +97,31 @@ void Interpreter::execute() {
 }
 
 void Interpreter::executePCheck() {
-    if (ddSim == nullptr || graphSearch == nullptr || runner == nullptr) {
+    auto checker = std::move(runner);
+    auto *stateSpaceGraph = dynamic_cast<StateSpaceGraph *>(graphSearch);
+    if (!ddSim || !stateSpaceGraph || !checker) {
         std::cout << Tty(Tty::RED) << "Error: no simulation available" << Tty(Tty::RESET) << std::endl;
-        if (runner != nullptr) {
-            delete runner;
-            runner = nullptr;
-        }
+        return;
+    }
+    if (!checker->isAvailable()) {
         return;
     }
     Timer timer(true);
-    auto *stateSpaceGraph = dynamic_cast<StateSpaceGraph *>(graphSearch);
-    if (runner->isAvailable() && stateSpaceGraph != nullptr) {
-        stateSpaceGraph->printCommand();
-        try {
-            stateSpaceGraph->search();
-        } catch (const ClassicalError &e) {
-            e.report();
-            delete runner;
-            runner = nullptr;
-            return;
-        }
-        auto dtmc = DTMC(currentProg, stateSpaceGraph);
-        const bool built = dtmc.buildModel();
-        if (built) {
-            runner->modelCheck(dtmc.getFileModel()->getFileName(), std::string(stateSpaceGraph->getProperty()));
-        }
-        if (!built || !runner->getSaveModel()) {
-            dtmc.cleanup();
+    stateSpaceGraph->printCommand();
+    try {
+        stateSpaceGraph->search();
+        DTMC dtmc(currentProg, stateSpaceGraph, checker->getSaveModel());
+        if (dtmc.buildModel()) {
+            checker->modelCheck(dtmc.modelPath(), stateSpaceGraph->getProperty());
         }
         if (Configuration::showTiming) timer.total();
+    } catch (const ClassicalError &e) {
+        e.report();
+    } catch (const std::ios_base::failure &e) {
+        std::cerr << Tty(Tty::RED) << "Error: pcheck: cannot write model: " << e.what() << Tty(Tty::RESET) << std::endl;
+    } catch (const std::exception &e) {
+        std::cerr << Tty(Tty::RED) << "Error: pcheck: " << e.what() << Tty(Tty::RESET) << std::endl;
     }
-    delete runner;
-    runner = nullptr;
     timer.stop();
 }
 

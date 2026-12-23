@@ -21,7 +21,7 @@ public:
     void dump() const override;
     std::unordered_map<int, std::vector<int>> &getProp2States();
     std::vector<int> &getEndingStates();
-    char *getProperty();
+    std::string getProperty() const;
     bool hasDepthBound() const;
     const std::vector<int> &getCutStates() const;
 

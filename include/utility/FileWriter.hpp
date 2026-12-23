@@ -12,7 +12,7 @@ class FileWriter {
 
 public:
     FileWriter(const std::string fileName);
-    ~FileWriter();
+    void close();
 
     // disable copy constructor and assignment operator
     FileWriter(const FileWriter &) = delete;

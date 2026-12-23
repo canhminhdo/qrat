@@ -120,6 +120,7 @@ const std::vector<int> &StateSpaceGraph::getCutStates() const {
     return cutStates;
 }
 
-char *StateSpaceGraph::getProperty() {
-    return property;
+std::string StateSpaceGraph::getProperty() const {
+    const std::string quoted(property);
+    return quoted.substr(1, quoted.size() - 2);
 }

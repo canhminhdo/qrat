@@ -263,6 +263,10 @@ TEST(ProgTest, classicalPcheckProg) {
     EXPECT_EQ(std::system("bash pcheckScript.sh classical/pcheck"), 0);
 }
 
+TEST(ProgTest, pcheckRunner) {
+    EXPECT_EQ(std::system("bash classical/pcheck/runner.sh"), 0);
+}
+
 TEST(ProgTest, intervalProg) {
     EXPECT_EQ(std::system("bash testScript.sh mix/interval"), 0);
 }
@@ -291,7 +295,7 @@ TEST(ProgTest, intervalLimitProg) {
 }
 
 TEST(ProgTest, rareExportProg) {
-    // Keep these files separate from pcheckScript.sh, which collects *.pm in its working directory.
+    // Run in the fixture directory so the model names below are local to this test.
     ASSERT_EQ(std::system("cd mix/rare-export && PRISM_PATH=\"$PWD/../../classical/pcheck\" "
                           "../../../src/qrat rare-export.qw -no-banner < /dev/null"), 0);
     // Compare the probability numerically so platform differences in sin() do not affect the test.

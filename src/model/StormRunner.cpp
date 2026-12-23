@@ -10,29 +10,26 @@
 
 void StormRunner::modelCheck(const std::string &modelFile, const std::string &property) {
     Timer timer(true);
-    std::string stormBin = getPath();
-    std::string cmd = stormBin + " --prism " + modelFile + " --prop " + property;
-    std::string result = execCommand(cmd);
-    parseResult(result);
+    runChecker({getPath(), "--prism", modelFile, "--prop", property}, "Result (for initial states):");
     printTiming(timer);
 }
 
 std::string StormRunner::getPath() {
     const char *stormPath = std::getenv("STORM_PATH");
-    return std::string(stormPath) + "/storm";
+    return stormPath ? std::string(stormPath) + "/storm" : "";
 }
 
 bool StormRunner::isAvailable() {
     const char *stormPath = std::getenv("STORM_PATH");
-    if (stormPath == nullptr) {
+    if (stormPath == nullptr || *stormPath == '\0') {
         std::cerr << Tty(Tty::RED) << "Error: " << Tty(Tty::RESET) << "Environment variable STORM_PATH is not set." <<
                 std::endl;
         return false;
     }
     // Check if the Storm model checker exists and executable
-    if (access(getPath().c_str(), F_OK) == -1) {
+    if (access(getPath().c_str(), X_OK) == -1) {
         std::cerr << Tty(Tty::RED) << "Error: " << Tty(Tty::RESET) <<
-                "Could not find the Storm model checker in STORM_PATH." << std::endl;
+                "Could not execute the Storm model checker in STORM_PATH." << std::endl;
         return false;
     }
     return true;

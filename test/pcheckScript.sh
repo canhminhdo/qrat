@@ -1,14 +1,21 @@
 #!/bin/bash
+set -eu
 
-# Runs a pcheck fixture with the stub checker in the fixture's directory standing in for PRISM, appends the
-# models that QRAT saved (--save-model=true) to its output, and compares the result with the expected output.
-DIR=$1
-PROG=$(basename "$DIR")
-export PRISM_PATH="$PWD/$DIR"
-../src/qrat $DIR/${PROG}.qw -no-banner < /dev/null > $DIR/${PROG}.out 2>&1
-for model in $(ls *.pm 2> /dev/null | sort); do
-    echo "== $model" >> $DIR/${PROG}.out
-    cat "$model" >> $DIR/${PROG}.out
-    rm -f "$model"
-done
-diff $DIR/${PROG}.out $DIR/${PROG}.expected > /dev/null 2>&1
+# Collect only the models written by this invocation. Never delete *.pm from the caller's directory.
+dir="$PWD/$1"
+prog=$(basename "$dir")
+qrat="$PWD/../src/qrat"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export PRISM_PATH="$dir"
+export LC_ALL=C
+(
+    cd "$work"
+    "$qrat" "$dir/$prog.qw" -no-banner < /dev/null
+    for model in *.pm; do
+        [[ -f "$model" ]] || continue
+        echo "== $model"
+        cat "$model"
+    done
+) > "$dir/$prog.out" 2>&1
+diff -u "$dir/$prog.expected" "$dir/$prog.out"

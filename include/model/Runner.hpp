@@ -6,6 +6,7 @@
 #define RUNNER_HPP
 
 #include <string>
+#include <vector>
 #include "utility/Timer.hpp"
 
 class Runner {
@@ -20,13 +21,12 @@ public:
 
     virtual void printTiming(const Timer &timer) = 0;
 
-    std::string execCommand(const std::string &command);
-
-    void parseResult(const std::string &output);
-
     void setSaveModel(bool saveModel);
 
     bool getSaveModel();
+
+protected:
+    void runChecker(std::vector<std::string> args, const std::string &resultPrefix);
 
 private:
     bool saveModel = false;

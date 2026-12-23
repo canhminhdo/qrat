@@ -286,8 +286,11 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `.pm` model file with labeled properties; `Runner` is the abstract interface for invoking an external model
    checker binary as a subprocess and parsing its result, implemented by `PrismRunner` and `StormRunner`;
    `RunnerFactory` picks the backend from `pcheck` command-line-style arguments (`--backend=PRISM|Storm`,
-   `--save-model=true|false`). Under the exact backend, transition probabilities are exported as 30-digit decimal
-   approximations (PRISM syntax cannot express √2) with the last branch of each row written as the textual
+   `--save-model=true|false`). Each check runs against a closed model in a private directory owned by `DTMC`.
+   Explicit saves atomically publish a snapshot in the working directory. The runners use `posix_spawn`
+   with separate arguments and require a successful exit and one backend-specific result line.
+   Under the exact backend, transition probabilities are exported as 30-digit decimal
+   approximations (PRISM syntax cannot express √2) with the larger branch of each row written as the textual
    complement so rows sum to exactly 1; the `.pm` file carries a comment noting the approximation. With a depth
    bound, `label "cut"` marks the cut states, so `F "t"` gives a lower bound and `F ("t" | "cut")` an upper one.
 

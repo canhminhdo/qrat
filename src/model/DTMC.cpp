@@ -6,7 +6,10 @@
 #include "Configuration.hpp"
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -14,8 +17,10 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
+namespace fs = std::filesystem;
 namespace {
 // A step is deterministic or measures one qubit. Print the smaller probability
 // directly, even when it comes last. Subtracting a rounded value near 1 can
@@ -76,15 +81,28 @@ std::string labelLine(const std::string &name, const std::vector<int> &stateIds)
 }
 }// namespace
 
-DTMC::DTMC(SyntaxProg *currentProg, StateSpaceGraph *graphSearch) {
-    this->currentProg = currentProg;
-    this->graphSearch = graphSearch;
-    std::string fileName = std::string(Token::name(currentProg->getName())) + ".pm";
-    fileWriter = new FileWriter(fileName);
+DTMC::DTMC(SyntaxProg *currentProg, StateSpaceGraph *graphSearch, bool saveModel)
+    : fileName{std::string(Token::name(currentProg->getName())) + ".pm"}, saveModel{saveModel},
+      graphSearch{graphSearch}, currentProg{currentProg} {
+    // Explicit saves are staged on the destination filesystem for atomic publication.
+    const auto parent = saveModel ? fs::current_path() : fs::temp_directory_path();
+    directory = (parent / ".qrat-XXXXXX").string();
+    if (!mkdtemp(directory.data())) {
+        throw std::system_error(errno, std::generic_category(), "Cannot create model directory");
+    }
 }
 
 DTMC::~DTMC() {
-    delete fileWriter;
+    fileWriter.reset();
+    std::error_code error;
+    fs::remove_all(directory, error);
+    if (error) {
+        std::cerr << "Warning: cannot remove model directory " << directory << ": " << error.message() << '\n';
+    }
+}
+
+std::string DTMC::modelPath() const {
+    return (fs::path(directory) / fileName).string();
 }
 
 void DTMC::addHeader() {
@@ -99,6 +117,7 @@ void DTMC::addHeader() {
 
 bool DTMC::buildModel() {
     Timer timer(true);
+    fileWriter = std::make_unique<FileWriter>(modelPath());
     addHeader();
     auto &seenStates = graphSearch->getSeenStates();
     fileWriter->writeLine("\ts : [0.." + std::to_string(seenStates.size() - 1) + "] init 0;");
@@ -124,6 +143,23 @@ bool DTMC::buildModel() {
     }
     fileWriter->writeEmptyLine();
     addFooter();
+    fileWriter->close();
+    if (saveModel) {
+        // Keep the private name for this checker, even if another run saves
+        // the same program while it is running. Never follow a destination link.
+        const auto status = fs::symlink_status(fileName);
+        if (fs::exists(status) && !fs::is_regular_file(status)) {
+            throw std::runtime_error("Cannot replace non-regular model file " + fileName);
+        }
+        const auto staged = fs::path(directory) / "publish";
+        // A separate snapshot also isolates the checker from edits to the saved file.
+        fs::copy_file(modelPath(), staged);
+        if (fs::exists(status)) {
+            // Replacing a private model must not broaden its permissions.
+            fs::permissions(staged, status.permissions() & fs::status(staged).permissions());
+        }
+        fs::rename(staged, fileName);
+    }
     this->printDtmcTiming(timer);
     return true;
 }
@@ -160,10 +196,6 @@ void DTMC::addRewrads() {
     fileWriter->writeLine("endrewards");
 }
 
-FileWriter *DTMC::getFileModel() {
-    return fileWriter;
-}
-
 void DTMC::printDtmcTiming(const Timer &timer) {
     std::cout << "\n";
     if (Configuration::showTiming) {
@@ -175,11 +207,4 @@ void DTMC::printDtmcTiming(const Timer &timer) {
         }
     }
     std::cout << "\n";
-}
-
-void DTMC::cleanup() {
-    if (fileWriter != nullptr) {
-        std::string fileName = fileWriter->getFileName();
-        std::remove(fileName.c_str());
-    }
 }

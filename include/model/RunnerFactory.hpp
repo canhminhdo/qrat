@@ -8,6 +8,8 @@
 #include "model/Runner.hpp"
 #include "model/PrismRunner.hpp"
 #include "model/StormRunner.hpp"
+#include <cstring>
+#include <memory>
 
 class RunnerFactory {
 public:
@@ -16,7 +18,7 @@ public:
         STORM
     };
 
-    static Runner *createRunner(std::vector<char *> *args) {
+    static std::unique_ptr<Runner> createRunner(std::vector<char *> *args) {
         Backend backend = Backend::PRISM;
         bool saveModel = false;
         for (int i = 0; i < args->size(); i++) {
@@ -30,11 +32,11 @@ public:
                 saveModel = false;
             }
         }
-        Runner *runner = nullptr;
+        std::unique_ptr<Runner> runner;
         if (backend == Backend::PRISM) {
-            runner = new PrismRunner();
-        } else if (backend == Backend::STORM) {
-            runner = new StormRunner();
+            runner = std::make_unique<PrismRunner>();
+        } else {
+            runner = std::make_unique<StormRunner>();
         }
         runner->setSaveModel(saveModel);
         return runner;
