@@ -38,8 +38,6 @@ public:
 
     void decRef(const QState &v) override;
 
-    bool isUnreferenced(const QState &v) const override;
-
     bool garbageCollect(bool force = false) override;
 
     MeasureResult measureWithProb(qc::Qubit qubit, const QState &v) override;

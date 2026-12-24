@@ -10,9 +10,9 @@
 #include "core/Token.hpp"
 #include "core/VarSymbol.hpp"
 #include "dd/Edge.hpp"
-#include "dd/GateMatrixDefinitions.hpp"
 #include "dd/Operations.hpp"
 #include "dd/Package.hpp"
+#include "dd/StateGeneration.hpp"
 #include "dd/mqt/GateMatrixDefinitionExt.hpp"
 #include "dd/StateOutput.hpp"
 #include "dd/SubspaceAlgebra.hpp"
@@ -22,9 +22,8 @@
 #include <stdexcept>
 #include <string>
 
-// using DDPackage = typename dd::Package<DDSimulationPackageConfig>;
 DDSimulation::DDSimulation(SyntaxProg *prog) : SimulationBase{prog},
-                                               dd{std::make_unique<DDPackage>(prog->getNqubits())} {
+                                               dd{std::make_unique<dd::Package>(prog->getNqubits())} {
     initialize();
 }
 
@@ -36,7 +35,7 @@ QState DDSimulation::getInitialState() const {
     return initialState;
 }
 
-qc::VectorDD DDSimulation::generateRandomState() {
+dd::VectorDD DDSimulation::generateRandomState() {
     // Uniform distribution for theta in [0, pi]
     std::uniform_real_distribution<dd::fp> dist_theta(0.0, dd::PI_4);
     // Uniform distribution for phi in [0, 2*pi]
@@ -46,9 +45,9 @@ qc::VectorDD DDSimulation::generateRandomState() {
     dd::fp phi = dist_phi(mt);
 
     // Apply R_y and R_z gates to make a random state
-    auto v = dd->makeBasisState(1, std::vector<bool>{false});
-    auto gateRY = dd->makeGateDD(dd::ryMat(theta), 0);
-    auto gateRZ = dd->makeGateDD(dd::rzMat(phi), 0);
+    auto v = dd::makeBasisState(1, std::vector<bool>{false}, *dd);
+    auto gateRY = dd::getDD(StandardOperation(0, qc::OpType::RY, {theta}), *dd);
+    auto gateRZ = dd::getDD(StandardOperation(0, qc::OpType::RZ, {phi}), *dd);
     auto v1 = dd->multiply(gateRY, v);
     auto v2 = dd->multiply(gateRZ, v1);
     return v2;
@@ -57,11 +56,11 @@ qc::VectorDD DDSimulation::generateRandomState() {
 void DDSimulation::ensureProjector(PropExpNode *propNode) {
     if (projectorMap.find(propNode) == projectorMap.end()) {
         projectorMap[propNode] = buildProjector(propNode);
-        // projectorMap[propNode].printMatrix<dd::mNode>(nqubits);
+        // projectorMap[propNode].printMatrix(nqubits);
     }
 }
 
-std::unordered_map<PropExpNode *, qc::MatrixDD, DDSimulation::PropHash, DDSimulation::PropEqual>
+std::unordered_map<PropExpNode *, dd::MatrixDD, DDSimulation::PropHash, DDSimulation::PropEqual>
 DDSimulation::getProjectorMap() {
     return projectorMap;
 }
@@ -78,7 +77,7 @@ qc::Targets DDSimulation::buildTargets(UnitaryStmNode *stm, const std::vector<qc
     return {qubits.begin() + static_cast<std::ptrdiff_t>(stm->getControls().size()), qubits.end()};
 }
 
-qc::MatrixDD DDSimulation::outerProduct(const qc::VectorDD &v, qc::Qubit target) {
+dd::MatrixDD DDSimulation::outerProduct(const dd::VectorDD &v, qc::Qubit target) {
     if (v.isTerminal() || !v.p->e[0].isTerminal() || !v.p->e[1].isTerminal()) {
         throw std::runtime_error("Only support the outer product of a one-qubit state");
     }
@@ -90,13 +89,13 @@ qc::MatrixDD DDSimulation::outerProduct(const qc::VectorDD &v, qc::Qubit target)
     return projector;
 }
 
-qc::MatrixDD DDSimulation::outerProduct(const dd::TwoQubitGateMatrix &mat, qc::Qubit target1, qc::Qubit target2) {
+dd::MatrixDD DDSimulation::outerProduct(const dd::TwoQubitGateMatrix &mat, qc::Qubit target1, qc::Qubit target2) {
     const auto projector = dd->makeTwoQubitGateDD(mat, target1, target2);
     dd->incRef(projector);
     return projector;
 }
 
-qc::MatrixDD DDSimulation::buildProjector(PropExpNode *propNode) {
+dd::MatrixDD DDSimulation::buildProjector(PropExpNode *propNode) {
     auto size = propNode->getVars().size();
     if (size == 1) {
         return buildProjectorOne(propNode);
@@ -107,23 +106,23 @@ qc::MatrixDD DDSimulation::buildProjector(PropExpNode *propNode) {
     throw std::runtime_error("Only support property with one or two variables");
 }
 
-qc::MatrixDD DDSimulation::buildProjectorOne(PropExpNode *propNode) {
+dd::MatrixDD DDSimulation::buildProjectorOne(PropExpNode *propNode) {
     auto target = getQubit(propNode->getVars().at(0));
     if (auto *ketNode = dynamic_cast<KetExpNode *>(propNode->getExpr())) {
         if (ketNode->getType() == KetType::KET_ZERO) {
-            auto v0 = dd->makeBasisState(1, std::vector<bool>{false});
+            auto v0 = dd::makeBasisState(1, std::vector<bool>{false}, *dd);
             return outerProduct(v0, target);
         }
         if (ketNode->getType() == KetType::KET_ONE) {
-            auto v1 = dd->makeBasisState(1, std::vector<bool>{true});
+            auto v1 = dd::makeBasisState(1, std::vector<bool>{true}, *dd);
             return outerProduct(v1, target);
         }
         if (ketNode->getType() == KetType::KET_PLUS) {
-            auto v1 = dd->makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::plus});
+            auto v1 = dd::makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::plus}, *dd);
             return outerProduct(v1, target);
         }
         if (ketNode->getType() == KetType::KET_MINUS) {
-            auto v1 = dd->makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::minus});
+            auto v1 = dd::makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::minus}, *dd);
             return outerProduct(v1, target);
         }
         throw std::runtime_error("Only support initialization with |0>, |1>, |+>, |->, or initial state");
@@ -134,7 +133,7 @@ qc::MatrixDD DDSimulation::buildProjectorOne(PropExpNode *propNode) {
     throw std::runtime_error("Only support projector from |0>, |1>, |+>, |->, or the initial state");
 }
 
-qc::MatrixDD DDSimulation::buildProjectorTwo(PropExpNode *propNode) {
+dd::MatrixDD DDSimulation::buildProjectorTwo(PropExpNode *propNode) {
     auto target1 = getQubit(propNode->getVars().at(0));
     auto target2 = getQubit(propNode->getVars().at(1));
     // assert(target1 == target2 - 1);
@@ -171,11 +170,11 @@ void DDSimulation::initQState() {
                 } else {
                     // a one-qubit ket expression, scaled to unit length
                     const auto amps = subspace::initAmplitudes<std::complex<double>>(dynamic_cast<ExpNode *>(node));
-                    initStateMap[position] = dd->makeStateFromVector(dd::CVec{amps[0], amps[1]});
+                    initStateMap[position] = dd::makeStateFromVector(dd::CVec{amps[0], amps[1]}, *dd);
                 }
             } else {
                 // not initialized, then set to |0> as default
-                initStateMap[position] = dd->makeBasisState(1, std::vector<bool>{false});
+                initStateMap[position] = dd::makeBasisState(1, std::vector<bool>{false}, *dd);
             }
         }
     }
@@ -188,12 +187,12 @@ void DDSimulation::initQState() {
     dd->incRef(initialState);
 }
 
-qc::VectorDD DDSimulation::applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, qc::VectorDD v) {
+dd::VectorDD DDSimulation::applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, dd::VectorDD v) {
     auto controls = buildControls(stm, qubits);
     qc::Targets targets = buildTargets(stm, qubits);
     auto params = stm->getParams();
     qc::StandardOperation op = StandardOperation(controls, targets, stm->getOpType(), params);
-    auto gate = dd::getDD<DDSimulationPackageConfig>(&op, *dd);
+    auto gate = dd::getDD(op, *dd);
     auto v1 = dd->multiply(gate, v);
     return v1;
 }
@@ -202,11 +201,11 @@ QState DDSimulation::applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit>
     return applyGate(stm, qubits, v.mqt());
 }
 
-void DDSimulation::incRef(qc::VectorDD &v) {
+void DDSimulation::incRef(dd::VectorDD &v) {
     dd->incRef(v);
 }
 
-void DDSimulation::decRef(qc::VectorDD &v) {
+void DDSimulation::decRef(dd::VectorDD &v) {
     dd->decRef(v);
 }
 
@@ -216,10 +215,6 @@ void DDSimulation::incRef(const QState &v) {
 
 void DDSimulation::decRef(const QState &v) {
     dd->decRef(v.mqt());
-}
-
-bool DDSimulation::isUnreferenced(const QState &v) const {
-    return v.mqt().p->ref == 0;
 }
 
 bool DDSimulation::garbageCollect(bool force) {
@@ -238,7 +233,7 @@ SimulationBase::MeasureResult DDSimulation::measureWithProb(qc::Qubit qubit, con
     // the state after an outcome, scaled to unit length
     const auto collapse = [&](const dd::GateMatrix &outcome, dd::fp prob) {
         if (prob == 0.0) {
-            return qc::VectorDD::zero();
+            return dd::VectorDD::zero();
         }
         auto e = dd->multiply(dd->makeGateDD(outcome, target), state);
         e.w = dd->cn.lookup(e.w / std::sqrt(prob));
@@ -249,7 +244,7 @@ SimulationBase::MeasureResult DDSimulation::measureWithProb(qc::Qubit qubit, con
     return {QState{v0}, Prob{pZero}, QState{v1}, Prob{pOne}};
 }
 
-qc::VectorDD DDSimulation::project(qc::MatrixDD projector, qc::VectorDD v) {
+dd::VectorDD DDSimulation::project(dd::MatrixDD projector, dd::VectorDD v) {
     return dd->multiply(projector, v);
 }
 
@@ -258,25 +253,25 @@ QOperator DDSimulation::projAtom(PropExpNode *propNode) {
     return projectorMap[propNode];
 }
 
-qc::MatrixDD DDSimulation::liftLocal(const std::vector<std::size_t> &qubits, const std::vector<std::complex<double>> &mat) {
+dd::MatrixDD DDSimulation::liftLocal(const std::vector<std::size_t> &qubits, const std::vector<std::complex<double>> &mat) {
     using C = std::complex<double>;
     struct Ops {
-        DDPackage &pkg;
-        qc::MatrixDD zero() { return qc::MatrixDD::zero(); }
-        bool isZero(const qc::MatrixDD &m) { return m.w.exactlyZero(); }
-        qc::MatrixDD scaledIdentity(const C &c) { return qc::MatrixDD::terminal(pkg.cn.lookup(c)); }
-        qc::MatrixDD matrixUnit(std::size_t q, int a, int b) {
+        dd::Package &pkg;
+        dd::MatrixDD zero() { return dd::MatrixDD::zero(); }
+        bool isZero(const dd::MatrixDD &m) { return m.w.exactlyZero(); }
+        dd::MatrixDD scaledIdentity(const C &c) { return dd::MatrixDD::terminal(pkg.cn.lookup(c)); }
+        dd::MatrixDD matrixUnit(std::size_t q, int a, int b) {
             dd::GateMatrix unit{};
             unit[2 * a + b] = 1.0;
             return pkg.makeGateDD(unit, static_cast<qc::Qubit>(q));
         }
-        qc::MatrixDD multiply(const qc::MatrixDD &x, const qc::MatrixDD &y) { return pkg.multiply(x, y); }
-        qc::MatrixDD add(const qc::MatrixDD &x, const qc::MatrixDD &y) { return pkg.add(x, y); }
+        dd::MatrixDD multiply(const dd::MatrixDD &x, const dd::MatrixDD &y) { return pkg.multiply(x, y); }
+        dd::MatrixDD add(const dd::MatrixDD &x, const dd::MatrixDD &y) { return pkg.add(x, y); }
     } ops{*dd};
     return subspace::liftLocalOperator(qubits, mat, ops);
 }
 
-std::vector<std::complex<double>> DDSimulation::readLocal(const qc::MatrixDD &op, const std::vector<std::size_t> &qubits) {
+std::vector<std::complex<double>> DDSimulation::readLocal(const dd::MatrixDD &op, const std::vector<std::size_t> &qubits) {
     // op = P (x) I with P on the listed qubits: P[r][c] is the entry of op at
     // the global indices of r and c, every other qubit |0>
     const auto basis = subspace::localBasisBits(nqubits, qubits);
@@ -322,7 +317,7 @@ QOperator DDSimulation::projIdentity() {
 }
 
 QOperator DDSimulation::projZero() {
-    return qc::MatrixDD::zero();
+    return dd::MatrixDD::zero();
 }
 
 QOperator DDSimulation::projMultiply(const QOperator &a, const QOperator &b) {
@@ -336,7 +331,7 @@ QOperator DDSimulation::projAdd(const QOperator &a, const QOperator &b) {
 QOperator DDSimulation::projNegate(const QOperator &a) {
     const auto &e = a.mqt();
     const auto w = static_cast<dd::ComplexValue>(e.w);
-    return qc::MatrixDD{e.p, dd->cn.lookup(-w.r, -w.i)};
+    return dd::MatrixDD{e.p, dd->cn.lookup(-w.r, -w.i)};
 }
 
 QOperator DDSimulation::projAdjoint(const QOperator &a) {
@@ -364,14 +359,14 @@ bool DDSimulation::testProjector(const QState &v, const QOperator &p) {
     // return std::abs(fd - 1) < Configuration::fidelityThreshold;
 }
 
-qc::fp DDSimulation::fidelity(qc::VectorDD v1, qc::VectorDD v2) {
+qc::fp DDSimulation::fidelity(dd::VectorDD v1, dd::VectorDD v2) {
     return dd->fidelity(v1, v2);
 }
 
 void DDSimulation::printState(const QState &v) const {
     const auto precision = std::cout.precision(3);
     stateOutput::printVector(v.mqt(), nqubits,
-                             [](const qc::VectorDD &e, std::size_t q) { return !e.isTerminal() && e.p->v == q; },
+                             [](const dd::VectorDD &e, std::size_t q) { return !e.isTerminal() && e.p->v == q; },
                              [&](const std::string &path) { std::cout << v.mqt().getValueByPath(nqubits, path); });
     std::cout.precision(precision);
 }
@@ -399,14 +394,14 @@ void DDSimulation::dump() {
     }
     for (auto &qVarVal: initStateMap) {
         std::cout << revQVarMap.at(qVarVal.first) << " -> " << std::endl;
-        qVarVal.second.printVector<dd::vNode>();
+        qVarVal.second.printVector();
     }
     std::cout << "Initial state: " << std::endl;
-    initialState.printVector<dd::vNode>();
+    initialState.printVector();
     std::cout << "Projectors " << std::endl;
     for (auto &projector: projectorMap) {
         std::cout << "Property: " << std::endl;
         projector.first->dump(true);
-        projector.second.printMatrix<dd::mNode>(nqubits);
+        projector.second.printMatrix(nqubits);
     }
 }

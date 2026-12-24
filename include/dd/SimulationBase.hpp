@@ -40,8 +40,6 @@ public:
 
     virtual void decRef(const QState &v) = 0;
 
-    [[nodiscard]] virtual bool isUnreferenced(const QState &v) const = 0;
-
     virtual bool garbageCollect(bool force = false) = 0;
 
     struct MeasureResult {

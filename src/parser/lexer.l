@@ -31,7 +31,7 @@
 #include "ast/SpanExpNode.hpp"
 #include "dd/DDOperation.hpp"
 
-#include "Definitions.hpp"
+#include "ir/Definitions.hpp"
 #include <vector>
 
 DeclMode declFlag = NONE_DECL;

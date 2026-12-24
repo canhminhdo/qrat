@@ -1,4 +1,4 @@
-FROM ubuntu:22.04
+FROM ubuntu:24.04
 
 RUN apt-get -y update && apt-get install -y \
     vim \
@@ -10,7 +10,8 @@ RUN apt-get -y update && apt-get install -y \
     g++ \
     bison \
     flex \
-    cmake
+    cmake \
+    libgmp-dev
 
 RUN mkdir -p /app
 

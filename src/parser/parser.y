@@ -42,7 +42,7 @@
 #include "ast/MathConstExpNode.hpp"
 #include "dd/DDOperation.hpp"
 
-#include "Definitions.hpp"
+#include "ir/Definitions.hpp"
 #include <vector>
 #include <algorithm>
 #include <cerrno>

@@ -9,7 +9,7 @@
 #include "ast/StmNode.hpp"
 #include "core/SyntaxProg.hpp"
 #include "ir/operations/OpType.hpp"
-#include "Definitions.hpp"
+#include "ir/Definitions.hpp"
 
 class UnitaryStmNode : public StmNode {
 public:

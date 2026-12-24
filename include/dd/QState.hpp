@@ -15,31 +15,31 @@
 // active alternative never changes within a run, since the backend is fixed
 // at startup.
 struct QState {
-    std::variant<qc::VectorDD, dd::exact::DwVEdge> v;
+    std::variant<dd::VectorDD, dd::exact::DwVEdge> v;
 
     QState() = default;
-    QState(qc::VectorDD e) : v{e} {}
+    QState(dd::VectorDD e) : v{e} {}
     QState(dd::exact::DwVEdge e) : v{std::move(e)} {}
 
     // Canonical node pointer, used for state hashing/deduplication. Both
     // backends hash-cons nodes, so structurally identical states (up to a
     // global scalar factor) share one node pointer.
     [[nodiscard]] const void *node() const {
-        if (const auto *e = std::get_if<qc::VectorDD>(&v)) {
+        if (const auto *e = std::get_if<dd::VectorDD>(&v)) {
             return e->p;
         }
         return std::get<dd::exact::DwVEdge>(v).p;
     }
 
     [[nodiscard]] bool isZeroTerminal() const {
-        if (const auto *e = std::get_if<qc::VectorDD>(&v)) {
+        if (const auto *e = std::get_if<dd::VectorDD>(&v)) {
             return e->isZeroTerminal();
         }
         return std::get<dd::exact::DwVEdge>(v).isZeroTerminal();
     }
 
-    [[nodiscard]] qc::VectorDD &mqt() { return std::get<qc::VectorDD>(v); }
-    [[nodiscard]] const qc::VectorDD &mqt() const { return std::get<qc::VectorDD>(v); }
+    [[nodiscard]] dd::VectorDD &mqt() { return std::get<dd::VectorDD>(v); }
+    [[nodiscard]] const dd::VectorDD &mqt() const { return std::get<dd::VectorDD>(v); }
     [[nodiscard]] dd::exact::DwVEdge &exact() { return std::get<dd::exact::DwVEdge>(v); }
     [[nodiscard]] const dd::exact::DwVEdge &exact() const { return std::get<dd::exact::DwVEdge>(v); }
 };

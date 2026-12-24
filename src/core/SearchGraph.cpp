@@ -138,9 +138,6 @@ qc::Qubit SearchGraph::measuredQubit(MeasExpNode *meas, StmNode *stm, const CSta
 void SearchGraph::procUnitaryStm(const ControlFlowGraph::Location &loc, State *currentState, const Timer &timer) {
     auto v = currentState->current;
     auto v1 = ddSim->applyGate(loc.gate, gateQubits(loc.gate, loc.stm, currentState->classical), v);
-    if (ddSim->isUnreferenced(v1)) {
-        ddSim->incRef(v1);
-    }
     auto [newState, inCache] = makeState(new State(loc.next[0], currentState->classical, v1, currentState->stateNr,
                                                    currentState->depth + 1));
     currentState->nextStates.push_back(std::make_pair(newState->stateNr, 1));
@@ -225,7 +222,6 @@ void SearchGraph::procAtomicStm(const ControlFlowGraph::Location &loc, State *cu
                 throw std::logic_error("Unexpected statement in an atomic statement");
         }
     }
-    ddSim->garbageCollect(true);
     auto cState = cStateTab.intern(values);
     auto [newState, inCache] = makeState(new State(loc.next[0], cState, v, currentState->stateNr,
                                                    currentState->depth + 1));
@@ -245,9 +241,6 @@ void SearchGraph::procCondBranch(State *currentState, int nextLoc, CState cState
     if (!checkSearchCondition()) {
         skippedBranch = {currentState->stateNr, prob};
         return;
-    }
-    if (ddSim->isUnreferenced(v)) {
-        ddSim->incRef(v);
     }
     auto [newState, inCache] = makeState(new StateWithOutcome(nextLoc, cState, v,
                                                               currentState->stateNr, currentState->depth + 1,
@@ -393,6 +386,8 @@ std::pair<SearchGraph::State *, bool> SearchGraph::makeState(State *s) {
     s->stateNr = seenStates.size();
     stateTab[s] = s->stateNr;
     seenStates.push_back(s);
+    // keep the quantum state of every stored state from garbage collection
+    ddSim->incRef(s->current);
     return {s, false};
 }
 

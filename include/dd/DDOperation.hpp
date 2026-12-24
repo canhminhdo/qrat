@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -104,8 +105,13 @@ public:
                                          const std::vector<qc::fp> &params, std::string &errorMsg) {
         const auto spec = signature(gate.type);
         const std::string name = gate.token.name();
-        const auto op = qc::OP_NAME_TO_TYPE.find(baseName(name, spec.controls));
-        if (spec.targets == 0 || op == qc::OP_NAME_TO_TYPE.end()) {
+        auto op = qc::OpType::None;
+        try {
+            op = qc::opTypeFromString(baseName(name, spec.controls));
+        } catch (const std::invalid_argument &) {
+            // not a gate of MQT, reported below
+        }
+        if (spec.targets == 0 || op == qc::OpType::None) {
             errorMsg = "Unsupported operation " + name;
             return nullptr;
         }
@@ -126,7 +132,7 @@ public:
             return nullptr;
         }
         const auto firstTarget = operands.end() - static_cast<std::ptrdiff_t>(spec.targets);
-        return new UnitaryStmNode(gate.token.code(), op->second, {operands.begin(), firstTarget},
+        return new UnitaryStmNode(gate.token.code(), op, {operands.begin(), firstTarget},
                                   {firstTarget, operands.end()}, params);
     }
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-QRAT is a C++17 probabilistic reachability analysis tool for quantum programs. It parses a small imperative quantum while
+QRAT is a C++20 probabilistic reachability analysis tool for quantum programs. It parses a small imperative quantum while
 programming language (`.qw` files), simulates program execution symbolically using decision diagrams via one of two
 pluggable backends (MQT Core's floating-point package, or exact-dd's exact-arithmetic package), builds a state
 space/transition graph, and can either search that graph directly or export it as a DTMC model to be verified by an
@@ -12,7 +12,7 @@ external probabilistic model checker (PRISM or Storm).
 
 ## Build
 
-Requires a C++17 compiler, CMake >= 3.19/3.20, Flex 2.6.4, and Bison 3.8.2. Dependencies (MQT Core, exact-dd,
+Requires a C++20 compiler, CMake >= 3.24, Flex 2.6.4, and Bison 3.8.2. Dependencies (MQT Core, exact-dd,
 googletest) are git submodules under `extern/` — cloned automatically by `cmake/ExternalDependencies.cmake` if
 missing (`git submodule update --init --recursive`).
 
@@ -151,7 +151,7 @@ cmake --install build --config Release
 cpack -G "ZIP" --config build/CPackConfig.cmake -B package
 ```
 
-Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside `ubuntu:22.04`.
+Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside `ubuntu:24.04`.
 
 ## Architecture
 
@@ -195,7 +195,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    "quantum state"; its classical counterpart is `CState`, see Graph search below; the backends never see
    classical variables, so they apply a gate to and measure resolved qubit positions: `applyGate(gate, qubits, v)`
    with the controls then the targets, and `measureWithProb(qubit, v)`; the search evaluates qubit array indices)
-   (`include/dd/QState.hpp`, a `std::variant<qc::VectorDD, dd::exact::DwVEdge>`)
+   (`include/dd/QState.hpp`, a `std::variant<dd::VectorDD, dd::exact::DwVEdge>`)
    and the probability type `Prob`
    (`include/utility/Prob.hpp`, a double plus optional exact `Dw`; `raw()` returns the plain double and throws if an
    exact value is attached, `approx()` always succeeds via `Dw::toComplexFloat()`, `exactValue()` promotes literal
@@ -205,7 +205,7 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
    `Interpreter::initDDSimulation()` on every `search`/`psearch`/`pcheck`, so a script can switch backends between
    commands; distinct from pcheck's `--backend=PRISM|Storm` runner argument). Two implementations:
    - `DDSimulation` (`include/dd/mqt/DDSimulation.hpp`) — the default, wraps MQT Core's floating-point
-     `dd::Package<DDSimulationPackageConfig>` and supports the full gate set including parametrized rotations.
+     `dd::Package` and supports the full gate set including parametrized rotations.
    - `DwSimulation` (`include/dd/exact/DwSimulation.hpp`) — exact backend on exact-dd's `dd::exact::DwPackage`;
      amplitudes are exact elements of Q[ω]. Clifford+T only — `validateProgram()` rejects parametrized/unsupported
      gates at construction by throwing, which `initDDSimulation()` catches. Post-measurement states stay
@@ -254,6 +254,8 @@ Docker: `docker build --no-cache -t qrat .` builds and packages the tool inside 
      the interval width at state 0.
    - `StateSpaceGraph` (`pcheck` command) — builds the reachable state space (up to an optional depth bound, which
      records the cut states), tagging states by which named property they satisfy, for export to an external model checker.
+   `SearchGraph::makeState()` protects the quantum state of every newly stored state from garbage collection with
+   one `incRef`; MQT Core tracks protected DDs in a root set, so nodes carry no reference count to inspect.
    Both share `SearchGraph`'s state deduplication (`stateTab`, hashed and compared by the location index
    `State::pc`, the classical store pointer `CState::node()` and the canonical DD node pointer via
    `QState::node()`; both backends hash-cons, so dedup-up-to-global-scalar carries over) and dispatch on the location's kind in `procState` via
@@ -477,7 +479,7 @@ a matching `.expected` file under `test/`.
 
 ### External dependencies
 
-- **MQT Core** (`extern/mqt-core`, fork at `canhminhdo/mqt-core`) — the default (`mqt`) backend's decision-diagram
+- **MQT Core** (`extern/mqt-core`, unmodified upstream release 3.12.0) — the default (`mqt`) backend's decision-diagram
   quantum computation backbone; version pinned via `MQT_CORE_VERSION` in `cmake/ExternalDependencies.cmake`.
 - **exact-dd** (`extern/exact-dd`, `canhminhdo/exact-dd`) — the exact (`dw`) backend's decision-diagram package;
   linked as `ExactDD` into the `Parser` static library.

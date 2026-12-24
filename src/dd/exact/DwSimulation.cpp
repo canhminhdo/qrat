@@ -152,11 +152,6 @@ void DwSimulation::decRef(const QState &v) {
     dd->decRef(v.exact());
 }
 
-bool DwSimulation::isUnreferenced(const QState &v) const {
-    const auto &e = v.exact();
-    return e.p != nullptr && e.p->ref == 0;
-}
-
 bool DwSimulation::garbageCollect(bool force) {
     return dd->garbageCollect(force);
 }

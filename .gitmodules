@@ -1,7 +1,6 @@
 [submodule "extern/mqt-core"]
 	path = extern/mqt-core
-	url = https://github.com/canhminhdo/mqt-core.git
-	branch = main
+	url = https://github.com/munich-quantum-toolkit/core.git
 [submodule "extern/googletest"]
 	path = extern/googletest
 	url = https://github.com/google/googletest.git

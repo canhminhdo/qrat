@@ -5,7 +5,6 @@
 #ifndef DDSIMULATION_HPP
 #define DDSIMULATION_HPP
 
-#include "DDSimulationPackageConfig.hpp"
 #include "ast/MeasExpNode.hpp"
 #include "ast/PropExpNode.hpp"
 #include "ast/UnitaryStmNode.hpp"
@@ -20,7 +19,6 @@
 
 using qc::Control;
 using qc::Controls;
-using qc::OP_NAME_TO_TYPE;
 using qc::Qubit;
 using qc::StandardOperation;
 
@@ -36,7 +34,7 @@ public:
 
     QState getInitialState() const override;
 
-    qc::VectorDD generateRandomState();
+    dd::VectorDD generateRandomState();
 
     void initialize();
 
@@ -46,33 +44,31 @@ public:
 
     qc::Targets buildTargets(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits);
 
-    qc::MatrixDD buildProjector(PropExpNode *propNode);
+    dd::MatrixDD buildProjector(PropExpNode *propNode);
 
-    qc::MatrixDD buildProjectorOne(PropExpNode *propNode);
+    dd::MatrixDD buildProjectorOne(PropExpNode *propNode);
 
-    qc::MatrixDD buildProjectorTwo(PropExpNode *propNode);
+    dd::MatrixDD buildProjectorTwo(PropExpNode *propNode);
 
-    qc::VectorDD applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, qc::VectorDD v);
+    dd::VectorDD applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, dd::VectorDD v);
 
     QState applyGate(UnitaryStmNode *stm, const std::vector<qc::Qubit> &qubits, const QState &v) override;
 
-    void incRef(qc::VectorDD &v);
+    void incRef(dd::VectorDD &v);
 
-    void decRef(qc::VectorDD &v);
+    void decRef(dd::VectorDD &v);
 
     void incRef(const QState &v) override;
 
     void decRef(const QState &v) override;
 
-    bool isUnreferenced(const QState &v) const override;
-
     bool garbageCollect(bool force = false) override;
 
     MeasureResult measureWithProb(qc::Qubit qubit, const QState &v) override;
 
-    qc::VectorDD project(qc::MatrixDD projector, qc::VectorDD v);
+    dd::VectorDD project(dd::MatrixDD projector, dd::VectorDD v);
 
-    qc::fp fidelity(qc::VectorDD v1, qc::VectorDD v2);
+    qc::fp fidelity(dd::VectorDD v1, dd::VectorDD v2);
 
     void printState(const QState &v) const override;
 
@@ -88,7 +84,7 @@ public:
         }
     }
 
-    std::unordered_map<PropExpNode *, qc::MatrixDD, ::DDSimulation::PropHash, ::DDSimulation::PropEqual>
+    std::unordered_map<PropExpNode *, dd::MatrixDD, ::DDSimulation::PropHash, ::DDSimulation::PropEqual>
     getProjectorMap();
 
     ///---------------------------------------------------------------------------
@@ -104,7 +100,7 @@ public:
     }                                                                        \
     StandardOperation mc##op(const Controls &controls, const Qubit target) { \
         checkQubitRange(target);                                             \
-        return StandardOperation(controls, target, OP_NAME_TO_TYPE.at(#op)); \
+        return StandardOperation(controls, target, qc::opTypeFromString(#op)); \
     }
 
     DEFINE_SINGLE_TARGET_OPERATION(i)
@@ -152,27 +148,26 @@ private:
     void ensureProjector(PropExpNode *propNode);
 
     // |v><v| of a one-qubit state
-    qc::MatrixDD outerProduct(const qc::VectorDD &v, qc::Qubit target);
+    dd::MatrixDD outerProduct(const dd::VectorDD &v, qc::Qubit target);
 
     // a two-qubit projector given by its matrix
-    qc::MatrixDD outerProduct(const dd::TwoQubitGateMatrix &mat, qc::Qubit target1, qc::Qubit target2);
+    dd::MatrixDD outerProduct(const dd::TwoQubitGateMatrix &mat, qc::Qubit target1, qc::Qubit target2);
 
     // dense local operator on the listed qubits, tensored with the identity on the others
-    qc::MatrixDD liftLocal(const std::vector<std::size_t> &qubits, const std::vector<std::complex<double>> &mat);
+    dd::MatrixDD liftLocal(const std::vector<std::size_t> &qubits, const std::vector<std::complex<double>> &mat);
 
     // local matrix of an operator that acts as the identity outside qubits
-    std::vector<std::complex<double>> readLocal(const qc::MatrixDD &op, const std::vector<std::size_t> &qubits);
+    std::vector<std::complex<double>> readLocal(const dd::MatrixDD &op, const std::vector<std::size_t> &qubits);
 
     // mqt dd package
-    using DDPackage = typename dd::Package<DDSimulationPackageConfig>;
-    std::unique_ptr<DDPackage> dd;
+    std::unique_ptr<dd::Package> dd;
 
     // the initial one-qubit state of each position, placed at that position
-    using VectorDDMap = std::map<int, qc::VectorDD>;
+    using VectorDDMap = std::map<int, dd::VectorDD>;
     VectorDDMap initStateMap;
-    qc::VectorDD initialState{};
+    dd::VectorDD initialState{};
 
     // for properties
-    std::unordered_map<PropExpNode *, qc::MatrixDD, PropHash, PropEqual> projectorMap;
+    std::unordered_map<PropExpNode *, dd::MatrixDD, PropHash, PropEqual> projectorMap;
 };
 #endif//DDSIMULATION_HPP
