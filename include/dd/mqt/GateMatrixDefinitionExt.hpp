@@ -7,6 +7,10 @@
 
 #include "dd/DDDefinitions.hpp"
 
+// projectors onto the outcomes of a measurement
+constexpr dd::GateMatrix PROJ_ZERO_MAT{1, 0, 0, 0};
+constexpr dd::GateMatrix PROJ_ONE_MAT{0, 0, 0, 1};
+
 constexpr dd::TwoQubitGateMatrix PHI_PLUS_MAT{
     {
         {0.5, 0, 0, 0.5},

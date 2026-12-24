@@ -68,8 +68,6 @@ public:
 
     bool garbageCollect(bool force = false) override;
 
-    std::pair<qc::VectorDD, qc::VectorDD> measure(qc::Qubit qubit, qc::VectorDD v);
-
     MeasureResult measureWithProb(qc::Qubit qubit, const QState &v) override;
 
     qc::VectorDD project(qc::MatrixDD projector, qc::VectorDD v);
@@ -83,8 +81,6 @@ public:
     std::string basisAmplitude(const QState &v, const std::string &basis) const override;
 
     void dump() override;
-
-    void analyze();
 
     void checkQubitRange(dd::Qubit qubit) {
         if (qubit > nqubits) {
@@ -154,6 +150,12 @@ protected:
 
 private:
     void ensureProjector(PropExpNode *propNode);
+
+    // |v><v| of a one-qubit state
+    qc::MatrixDD outerProduct(const qc::VectorDD &v, qc::Qubit target);
+
+    // a two-qubit projector given by its matrix
+    qc::MatrixDD outerProduct(const dd::TwoQubitGateMatrix &mat, qc::Qubit target1, qc::Qubit target2);
 
     // dense local operator on the listed qubits, tensored with the identity on the others
     qc::MatrixDD liftLocal(const std::vector<std::size_t> &qubits, const std::vector<std::complex<double>> &mat);

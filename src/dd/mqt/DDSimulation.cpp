@@ -16,7 +16,11 @@
 #include "dd/mqt/GateMatrixDefinitionExt.hpp"
 #include "dd/StateOutput.hpp"
 #include "dd/SubspaceAlgebra.hpp"
+#include <cmath>
+#include <complex>
 #include <sstream>
+#include <stdexcept>
+#include <string>
 
 // using DDPackage = typename dd::Package<DDSimulationPackageConfig>;
 DDSimulation::DDSimulation(SyntaxProg *prog) : SimulationBase{prog},
@@ -74,6 +78,24 @@ qc::Targets DDSimulation::buildTargets(UnitaryStmNode *stm, const std::vector<qc
     return {qubits.begin() + static_cast<std::ptrdiff_t>(stm->getControls().size()), qubits.end()};
 }
 
+qc::MatrixDD DDSimulation::outerProduct(const qc::VectorDD &v, qc::Qubit target) {
+    if (v.isTerminal() || !v.p->e[0].isTerminal() || !v.p->e[1].isTerminal()) {
+        throw std::runtime_error("Only support the outer product of a one-qubit state");
+    }
+    const auto a = static_cast<std::complex<dd::fp>>(dd->cn.lookup(v.w * v.p->e[0].w));
+    const auto b = static_cast<std::complex<dd::fp>>(dd->cn.lookup(v.w * v.p->e[1].w));
+    const dd::GateMatrix mat{std::norm(a), a * std::conj(b), b * std::conj(a), std::norm(b)};
+    const auto projector = dd->makeGateDD(mat, target);
+    dd->incRef(projector);
+    return projector;
+}
+
+qc::MatrixDD DDSimulation::outerProduct(const dd::TwoQubitGateMatrix &mat, qc::Qubit target1, qc::Qubit target2) {
+    const auto projector = dd->makeTwoQubitGateDD(mat, target1, target2);
+    dd->incRef(projector);
+    return projector;
+}
+
 qc::MatrixDD DDSimulation::buildProjector(PropExpNode *propNode) {
     auto size = propNode->getVars().size();
     if (size == 1) {
@@ -90,24 +112,24 @@ qc::MatrixDD DDSimulation::buildProjectorOne(PropExpNode *propNode) {
     if (auto *ketNode = dynamic_cast<KetExpNode *>(propNode->getExpr())) {
         if (ketNode->getType() == KetType::KET_ZERO) {
             auto v0 = dd->makeBasisState(1, std::vector<bool>{false});
-            return dd->outerProduct(v0, target);
+            return outerProduct(v0, target);
         }
         if (ketNode->getType() == KetType::KET_ONE) {
             auto v1 = dd->makeBasisState(1, std::vector<bool>{true});
-            return dd->outerProduct(v1, target);
+            return outerProduct(v1, target);
         }
         if (ketNode->getType() == KetType::KET_PLUS) {
             auto v1 = dd->makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::plus});
-            return dd->outerProduct(v1, target);
+            return outerProduct(v1, target);
         }
         if (ketNode->getType() == KetType::KET_MINUS) {
             auto v1 = dd->makeBasisState(1, std::vector<dd::BasisStates>{dd::BasisStates::minus});
-            return dd->outerProduct(v1, target);
+            return outerProduct(v1, target);
         }
         throw std::runtime_error("Only support initialization with |0>, |1>, |+>, |->, or initial state");
     }
     if (auto *initNode = dynamic_cast<InitExpNode *>(propNode->getExpr())) {
-        return dd->outerProduct(initStateMap.at(static_cast<int>(getQubit(initNode->getVar()))), target);
+        return outerProduct(initStateMap.at(static_cast<int>(getQubit(initNode->getVar()))), target);
     }
     throw std::runtime_error("Only support projector from |0>, |1>, |+>, |->, or the initial state");
 }
@@ -118,16 +140,16 @@ qc::MatrixDD DDSimulation::buildProjectorTwo(PropExpNode *propNode) {
     // assert(target1 == target2 - 1);
     if (auto *ketNode = dynamic_cast<KetExpNode *>(propNode->getExpr())) {
         if (ketNode->getType() == KetType::KET_PHI_PLUS) {
-            return dd->outerProduct(PHI_PLUS_MAT, target1, target2);
+            return outerProduct(PHI_PLUS_MAT, target1, target2);
         }
         if (ketNode->getType() == KetType::KET_PHI_MINUS) {
-            return dd->outerProduct(PHI_MINUS_MAT, target1, target2);
+            return outerProduct(PHI_MINUS_MAT, target1, target2);
         }
         if (ketNode->getType() == KetType::KET_PSI_PLUS) {
-            return dd->outerProduct(PSI_PLUS_MAT, target1, target2);
+            return outerProduct(PSI_PLUS_MAT, target1, target2);
         }
         if (ketNode->getType() == KetType::KET_PSI_MINUS) {
-            return dd->outerProduct(PSI_MINUS_MAT, target1, target2);
+            return outerProduct(PSI_MINUS_MAT, target1, target2);
         }
     }
     throw std::runtime_error("Only support projector from |phi+>, |phi->, |psi+>, or |psi->");
@@ -204,17 +226,26 @@ bool DDSimulation::garbageCollect(bool force) {
     return dd->garbageCollect(force);
 }
 
-std::pair<qc::VectorDD, qc::VectorDD> DDSimulation::measure(qc::Qubit qubit, qc::VectorDD v) {
-    const auto target = static_cast<dd::Qubit>(qubit);
-    auto v0 = dd->measureOneQubit(v, target, true);
-    auto v1 = dd->measureOneQubit(v, target, false);
-    return {v0, v1};
-}
-
 SimulationBase::MeasureResult DDSimulation::measureWithProb(qc::Qubit qubit, const QState &v) {
     const auto target = static_cast<dd::Qubit>(qubit);
-    auto e = v.mqt();
-    auto [v0, pZero, v1, pOne] = dd->measureOneQubit(e, target);
+    const auto &state = v.mqt();
+    const auto [pZero, pOne] = dd->determineMeasurementProbabilities(state, target);
+    if (std::abs(pZero + pOne - 1) > 0.001) {
+        throw std::runtime_error("Numerical instability occurred during measurement: |alpha|^2 + |beta|^2 = " +
+                                 std::to_string(pZero) + " + " + std::to_string(pOne) + " = " +
+                                 std::to_string(pZero + pOne) + ", but should be 1!");
+    }
+    // the state after an outcome, scaled to unit length
+    const auto collapse = [&](const dd::GateMatrix &outcome, dd::fp prob) {
+        if (prob == 0.0) {
+            return qc::VectorDD::zero();
+        }
+        auto e = dd->multiply(dd->makeGateDD(outcome, target), state);
+        e.w = dd->cn.lookup(e.w / std::sqrt(prob));
+        return e;
+    };
+    const auto v0 = collapse(PROJ_ZERO_MAT, pZero);
+    const auto v1 = collapse(PROJ_ONE_MAT, pOne);
     return {QState{v0}, Prob{pZero}, QState{v1}, Prob{pOne}};
 }
 
@@ -378,8 +409,4 @@ void DDSimulation::dump() {
         projector.first->dump(true);
         projector.second.printMatrix<dd::mNode>(nqubits);
     }
-}
-
-void DDSimulation::analyze() {
-    dd->analyze();
 }
